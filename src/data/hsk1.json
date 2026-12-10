@@ -1,0 +1,1502 @@
+[
+  {
+    "id": 1,
+    "lesson": 1,
+    "hanzi": "你好",
+    "pinyin": "nǐ hǎo",
+    "meaning": "Xin chào",
+    "example_hanzi": "你好！",
+    "example_pinyin": "Nǐ hǎo!",
+    "example_meaning": "Xin chào!"
+  },
+  {
+    "id": 2,
+    "lesson": 1,
+    "hanzi": "你",
+    "pinyin": "nǐ",
+    "meaning": "Bạn, anh, chị",
+    "example_hanzi": "你是学生吗？",
+    "example_pinyin": "Nǐ shì xuésheng ma?",
+    "example_meaning": "Bạn là học sinh phải không?"
+  },
+  {
+    "id": 3,
+    "lesson": 1,
+    "hanzi": "好",
+    "pinyin": "hǎo",
+    "meaning": "Tốt, khỏe, được",
+    "example_hanzi": "今天天气很好。",
+    "example_pinyin": "Jīntiān tiānqì hěn hǎo.",
+    "example_meaning": "Thời tiết hôm nay rất tốt."
+  },
+  {
+    "id": 4,
+    "lesson": 1,
+    "hanzi": "没关系",
+    "pinyin": "méi guānxi",
+    "meaning": "Không sao đâu",
+    "example_hanzi": "没关系，别客气。",
+    "example_pinyin": "Méi guānxi, bié kèqi.",
+    "example_meaning": "Không sao đâu, đừng khách sáo."
+  },
+  {
+    "id": 5,
+    "lesson": 1,
+    "hanzi": "对不起",
+    "pinyin": "duìbuqǐ",
+    "meaning": "Xin lỗi",
+    "example_hanzi": "对不起，我来晚了。",
+    "example_pinyin": "Duìbuqǐ, wǒ lái wǎn le.",
+    "example_meaning": "Xin lỗi, tôi đến muộn rồi."
+  },
+  {
+    "id": 6,
+    "lesson": 1,
+    "hanzi": "再见",
+    "pinyin": "zàijiàn",
+    "meaning": "Tạm biệt",
+    "example_hanzi": "老师，再见！",
+    "example_pinyin": "Lǎoshī, zàijiàn!",
+    "example_meaning": "Chào tạm biệt thầy/cô!"
+  },
+  {
+    "id": 7,
+    "lesson": 1,
+    "hanzi": "谢谢",
+    "pinyin": "xièxie",
+    "meaning": "Cảm ơn",
+    "example_hanzi": "谢谢你的帮助。",
+    "example_pinyin": "Xièxie nǐ de bāngzhù.",
+    "example_meaning": "Cảm ơn sự giúp đỡ của bạn."
+  },
+  {
+    "id": 8,
+    "lesson": 1,
+    "hanzi": "不客气",
+    "pinyin": "bú kèqi",
+    "meaning": "Đừng khách sáo, không có gì",
+    "example_hanzi": "不客气，应该的。",
+    "example_pinyin": "Bú kèqi, yīnggāi de.",
+    "example_meaning": "Không có gì, việc nên làm mà."
+  },
+  {
+    "id": 9,
+    "lesson": 1,
+    "hanzi": "不",
+    "pinyin": "bù",
+    "meaning": "Không",
+    "example_hanzi": "我不是老师。",
+    "example_pinyin": "Wǒ bú shì lǎoshī.",
+    "example_meaning": "Tôi không phải là giáo viên."
+  },
+  {
+    "id": 10,
+    "lesson": 1,
+    "hanzi": "请",
+    "pinyin": "qǐng",
+    "meaning": "Mời, xin vui lòng",
+    "example_hanzi": "请坐，请喝茶。",
+    "example_pinyin": "Qǐng zuò, qǐng hē chá.",
+    "example_meaning": "Mời ngồi, mời uống trà."
+  },
+  {
+    "id": 11,
+    "lesson": 2,
+    "hanzi": "叫",
+    "pinyin": "jiào",
+    "meaning": "Gọi, tên là",
+    "example_hanzi": "你叫什么名字？",
+    "example_pinyin": "Nǐ jiào shénme míngzi?",
+    "example_meaning": "Bạn tên là gì?"
+  },
+  {
+    "id": 12,
+    "lesson": 2,
+    "hanzi": "什么",
+    "pinyin": "shénme",
+    "meaning": "Cái gì",
+    "example_hanzi": "这是什么书？",
+    "example_pinyin": "Zhè shì shénme shū?",
+    "example_meaning": "Đây là sách gì?"
+  },
+  {
+    "id": 13,
+    "lesson": 2,
+    "hanzi": "名字",
+    "pinyin": "míngzi",
+    "meaning": "Tên",
+    "example_hanzi": "我的名字叫小明。",
+    "example_pinyin": "Wǒ de míngzi jiào Xiǎomíng.",
+    "example_meaning": "Tên tôi là Tiểu Minh."
+  },
+  {
+    "id": 14,
+    "lesson": 2,
+    "hanzi": "我",
+    "pinyin": "wǒ",
+    "meaning": "Tôi, mình",
+    "example_hanzi": "我是大学生。",
+    "example_pinyin": "Wǒ shì dàxuéshēng.",
+    "example_meaning": "Tôi là sinh viên đại học."
+  },
+  {
+    "id": 15,
+    "lesson": 2,
+    "hanzi": "是",
+    "pinyin": "shì",
+    "meaning": "Là",
+    "example_hanzi": "他是我的好朋友。",
+    "example_pinyin": "Tā shì wǒ de hǎo péngyou.",
+    "example_meaning": "Anh ấy là bạn tốt của tôi."
+  },
+  {
+    "id": 16,
+    "lesson": 2,
+    "hanzi": "老师",
+    "pinyin": "lǎoshī",
+    "meaning": "Giáo viên, thầy cô",
+    "example_hanzi": "王老师教我们汉语。",
+    "example_pinyin": "Wáng lǎoshī jiāo wǒmen Hànyǔ.",
+    "example_meaning": "Thầy Vương dạy chúng tôi tiếng Trung."
+  },
+  {
+    "id": 17,
+    "lesson": 2,
+    "hanzi": "吗",
+    "pinyin": "ma",
+    "meaning": "Không, à (trợ từ nghi vấn)",
+    "example_hanzi": "你喜欢喝茶吗？",
+    "example_pinyin": "Nǐ xǐhuan hē chá ma?",
+    "example_meaning": "Bạn thích uống trà không?"
+  },
+  {
+    "id": 18,
+    "lesson": 2,
+    "hanzi": "学生",
+    "pinyin": "xuésheng",
+    "meaning": "Học sinh, sinh viên",
+    "example_hanzi": "学校里有很多学生。",
+    "example_pinyin": "Xuéxiào lǐ yǒu hěn duō xuésheng.",
+    "example_meaning": "Trong trường có rất nhiều học sinh."
+  },
+  {
+    "id": 19,
+    "lesson": 2,
+    "hanzi": "人",
+    "pinyin": "rén",
+    "meaning": "Người",
+    "example_hanzi": "商店里人很多。",
+    "example_pinyin": "Shāngdiàn lǐ rén hěn duō.",
+    "example_meaning": "Trong cửa hàng rất đông người."
+  },
+  {
+    "id": 20,
+    "lesson": 2,
+    "hanzi": "中国",
+    "pinyin": "Zhōngguó",
+    "meaning": "Trung Quốc",
+    "example_hanzi": "我明年想去中国。",
+    "example_pinyin": "Wǒ míngnián xiǎng qù Zhōngguó.",
+    "example_meaning": "Năm sau tôi muốn đi Trung Quốc."
+  },
+  {
+    "id": 21,
+    "lesson": 3,
+    "hanzi": "她",
+    "pinyin": "tā",
+    "meaning": "Cô ấy, chị ấy, bà ấy",
+    "example_hanzi": "她是我的汉语老师。",
+    "example_pinyin": "Tā shì wǒ de Hànyǔ lǎoshī.",
+    "example_meaning": "Cô ấy là giáo viên tiếng Trung của tôi."
+  },
+  {
+    "id": 22,
+    "lesson": 3,
+    "hanzi": "他",
+    "pinyin": "tā",
+    "meaning": "Anh ấy, ông ấy",
+    "example_hanzi": "他在医院工作。",
+    "example_pinyin": "Tā zài yīyuàn gōngzuò.",
+    "example_meaning": "Anh ấy làm việc ở bệnh viện."
+  },
+  {
+    "id": 23,
+    "lesson": 3,
+    "hanzi": "谁",
+    "pinyin": "shéi",
+    "meaning": "Ai",
+    "example_hanzi": "那个人是谁？",
+    "example_pinyin": "Nàge rén shì shéi?",
+    "example_meaning": "Người kia là ai vậy?"
+  },
+  {
+    "id": 24,
+    "lesson": 3,
+    "hanzi": "的",
+    "pinyin": "de",
+    "meaning": "Của (trợ từ kết cấu)",
+    "example_hanzi": "这是我的电脑。",
+    "example_pinyin": "Zhè shì wǒ de diànnǎo.",
+    "example_meaning": "Đây là máy tính của tôi."
+  },
+  {
+    "id": 25,
+    "lesson": 3,
+    "hanzi": "汉语",
+    "pinyin": "Hànyǔ",
+    "meaning": "Tiếng Trung, Hán ngữ",
+    "example_hanzi": "我会说一点儿汉语。",
+    "example_pinyin": "Wǒ huì shuō yìdiǎnr Hànyǔ.",
+    "example_meaning": "Tôi biết nói một chút tiếng Trung."
+  },
+  {
+    "id": 26,
+    "lesson": 3,
+    "hanzi": "哪",
+    "pinyin": "nǎ",
+    "meaning": "Nào",
+    "example_hanzi": "你是哪国人？",
+    "example_pinyin": "Nǐ shì nǎ guó rén?",
+    "example_meaning": "Bạn là người nước nào?"
+  },
+  {
+    "id": 27,
+    "lesson": 3,
+    "hanzi": "同学",
+    "pinyin": "tóngxué",
+    "meaning": "Bạn học",
+    "example_hanzi": "他们都是我的同学。",
+    "example_pinyin": "Tāmen dōu shì wǒ de tóngxué.",
+    "example_meaning": "Họ đều là bạn học của tôi."
+  },
+  {
+    "id": 28,
+    "lesson": 3,
+    "hanzi": "朋友",
+    "pinyin": "péngyou",
+    "meaning": "Bạn bè",
+    "example_hanzi": "我有很多中国朋友。",
+    "example_pinyin": "Wǒ yǒu hěn duō Zhōngguó péngyou.",
+    "example_meaning": "Tôi có rất nhiều bạn Trung Quốc."
+  },
+  {
+    "id": 29,
+    "lesson": 3,
+    "hanzi": "我们",
+    "pinyin": "wǒmen",
+    "meaning": "Chúng tôi, chúng ta",
+    "example_hanzi": "我们一起去吃饭吧。",
+    "example_pinyin": "Wǒmen yìqǐ qù chīfàn ba.",
+    "example_meaning": "Chúng ta cùng đi ăn cơm nhé."
+  },
+  {
+    "id": 30,
+    "lesson": 3,
+    "hanzi": "呢",
+    "pinyin": "ne",
+    "meaning": "Còn... thì sao, nhé (trợ từ)",
+    "example_hanzi": "我很好，你呢？",
+    "example_pinyin": "Wǒ hěn hǎo, nǐ ne?",
+    "example_meaning": "Tôi rất khỏe, còn bạn thì sao?"
+  },
+  {
+    "id": 31,
+    "lesson": 4,
+    "hanzi": "家",
+    "pinyin": "jiā",
+    "meaning": "Nhà, gia đình",
+    "example_hanzi": "我家有四口人。",
+    "example_pinyin": "Wǒ jiā yǒu sì kǒu rén.",
+    "example_meaning": "Nhà tôi có bốn người."
+  },
+  {
+    "id": 32,
+    "lesson": 4,
+    "hanzi": "有",
+    "pinyin": "yǒu",
+    "meaning": "Có",
+    "example_hanzi": "桌子上有一本书。",
+    "example_pinyin": "Zhuōzi shàng yǒu yì běn shū.",
+    "example_meaning": "Trên bàn có một quyển sách."
+  },
+  {
+    "id": 33,
+    "lesson": 4,
+    "hanzi": "口",
+    "pinyin": "kǒu",
+    "meaning": "Nhân khẩu (lượng từ cho người trong gia đình), miệng",
+    "example_hanzi": "你家有几口人？",
+    "example_pinyin": "Nǐ jiā yǒu jǐ kǒu rén?",
+    "example_meaning": "Nhà bạn có mấy người?"
+  },
+  {
+    "id": 34,
+    "lesson": 4,
+    "hanzi": "女儿",
+    "pinyin": "nǚ'ér",
+    "meaning": "Con gái",
+    "example_hanzi": "她女儿今年十岁了。",
+    "example_pinyin": "Tā nǚ'ér jīnnián shí suì le.",
+    "example_meaning": "Con gái cô ấy năm nay 10 tuổi rồi."
+  },
+  {
+    "id": 35,
+    "lesson": 4,
+    "hanzi": "儿子",
+    "pinyin": "érzi",
+    "meaning": "Con trai",
+    "example_hanzi": "他儿子是医生。",
+    "example_pinyin": "Tā érzi shì yīshēng.",
+    "example_meaning": "Con trai ông ấy là bác sĩ."
+  },
+  {
+    "id": 36,
+    "lesson": 4,
+    "hanzi": "爸爸",
+    "pinyin": "bàba",
+    "meaning": "Bố, ba",
+    "example_hanzi": "我爸爸喜欢看书。",
+    "example_pinyin": "Wǒ bàba xǐhuan kànshū.",
+    "example_meaning": "Bố tôi thích đọc sách."
+  },
+  {
+    "id": 37,
+    "lesson": 4,
+    "hanzi": "妈妈",
+    "pinyin": "māma",
+    "meaning": "Mẹ, má",
+    "example_hanzi": "妈妈做的菜很好吃。",
+    "example_pinyin": "Māma zuò de cài hěn hǎochī.",
+    "example_meaning": "Món ăn mẹ nấu rất ngon."
+  },
+  {
+    "id": 38,
+    "lesson": 4,
+    "hanzi": "几",
+    "pinyin": "jǐ",
+    "meaning": "Mấy, vài",
+    "example_hanzi": "现在几点了？",
+    "example_pinyin": "Xiànzài jǐ diǎn le?",
+    "example_meaning": "Bây giờ là mấy giờ rồi?"
+  },
+  {
+    "id": 39,
+    "lesson": 4,
+    "hanzi": "岁",
+    "pinyin": "suì",
+    "meaning": "Tuổi",
+    "example_hanzi": "你今年多大岁数？我二十岁。",
+    "example_pinyin": "Nǐ jīnnián duō dà suìshu? Wǒ èrshí suì.",
+    "example_meaning": "Năm nay bạn bao nhiêu tuổi? Tôi 20 tuổi."
+  },
+  {
+    "id": 40,
+    "lesson": 4,
+    "hanzi": "了",
+    "pinyin": "le",
+    "meaning": "Rồi (trợ từ biểu thị sự thay đổi/hoàn thành)",
+    "example_hanzi": "下雨了，我们回家吧。",
+    "example_pinyin": "Xiàyǔ le, wǒmen huí jiā ba.",
+    "example_meaning": "Trời mưa rồi, chúng ta về nhà thôi."
+  },
+  {
+    "id": 41,
+    "lesson": 5,
+    "hanzi": "今年",
+    "pinyin": "jīnnián",
+    "meaning": "Năm nay",
+    "example_hanzi": "她今年二十五岁。",
+    "example_pinyin": "Tā jīnnián èrshíwǔ suì.",
+    "example_meaning": "Năm nay cô ấy 25 tuổi."
+  },
+  {
+    "id": 42,
+    "lesson": 5,
+    "hanzi": "多",
+    "pinyin": "duō",
+    "meaning": "Nhiều, bao nhiêu",
+    "example_hanzi": "这个苹果多少钱？",
+    "example_pinyin": "Zhège píngguǒ duōshao qián?",
+    "example_meaning": "Quả táo này bao nhiêu tiền?"
+  },
+  {
+    "id": 43,
+    "lesson": 5,
+    "hanzi": "大",
+    "pinyin": "dà",
+    "meaning": "To, lớn",
+    "example_hanzi": "这件衣服太大了。",
+    "example_pinyin": "Zhè jiàn yīfu tài dà le.",
+    "example_meaning": "Bộ quần áo này to quá rồi."
+  },
+  {
+    "id": 44,
+    "lesson": 5,
+    "hanzi": "一",
+    "pinyin": "yī",
+    "meaning": "Số một (1)",
+    "example_hanzi": "我想买一个杯子。",
+    "example_pinyin": "Wǒ xiǎng mǎi yí gè bēizi.",
+    "example_meaning": "Tôi muốn mua một cái cốc."
+  },
+  {
+    "id": 45,
+    "lesson": 5,
+    "hanzi": "二",
+    "pinyin": "èr",
+    "meaning": "Số hai (2)",
+    "example_hanzi": "今天是二月三号。",
+    "example_pinyin": "Jīntiān shì èr yuè sān hào.",
+    "example_meaning": "Hôm nay là ngày 3 tháng 2."
+  },
+  {
+    "id": 46,
+    "lesson": 5,
+    "hanzi": "三",
+    "pinyin": "sān",
+    "meaning": "Số ba (3)",
+    "example_hanzi": "我每天学三个小时汉语。",
+    "example_pinyin": "Wǒ měitiān xué sān gè xiǎoshí Hànyǔ.",
+    "example_meaning": "Mỗi ngày tôi học tiếng Trung ba tiếng."
+  },
+  {
+    "id": 47,
+    "lesson": 5,
+    "hanzi": "四",
+    "pinyin": "sì",
+    "meaning": "Số bốn (4)",
+    "example_hanzi": "下午四点我们去看电影。",
+    "example_pinyin": "Xiàwǔ sì diǎn wǒmen qù kàn diànyǐng.",
+    "example_meaning": "4 giờ chiều chúng ta đi xem phim."
+  },
+  {
+    "id": 48,
+    "lesson": 5,
+    "hanzi": "五",
+    "pinyin": "wǔ",
+    "meaning": "Số năm (5)",
+    "example_hanzi": "这本汉语书五块钱。",
+    "example_pinyin": "Zhè běn Hànyǔ shū wǔ kuài qián.",
+    "example_meaning": "Quyển sách tiếng Trung này năm tệ."
+  },
+  {
+    "id": 49,
+    "lesson": 5,
+    "hanzi": "六",
+    "pinyin": "liù",
+    "meaning": "Số sáu (6)",
+    "example_hanzi": "明天是星期六。",
+    "example_pinyin": "Míngtiān shì xīngqīliù.",
+    "example_meaning": "Ngày mai là thứ Bảy."
+  },
+  {
+    "id": 50,
+    "lesson": 5,
+    "hanzi": "七",
+    "pinyin": "qī",
+    "meaning": "Số bảy (7)",
+    "example_hanzi": "我早上七点起床。",
+    "example_pinyin": "Wǒ zǎoshang qī diǎn qǐchuáng.",
+    "example_meaning": "Tôi thức dậy lúc 7 giờ sáng."
+  },
+  {
+    "id": 51,
+    "lesson": 6,
+    "hanzi": "八",
+    "pinyin": "bā",
+    "meaning": "Số tám (8)",
+    "example_hanzi": "上午八点开始上课。",
+    "example_pinyin": "Shàngwǔ bā diǎn kāishǐ shàngkè.",
+    "example_meaning": "8 giờ sáng bắt đầu vào lớp."
+  },
+  {
+    "id": 52,
+    "lesson": 6,
+    "hanzi": "九",
+    "pinyin": "jiǔ",
+    "meaning": "Số chín (9)",
+    "example_hanzi": "现在九点十分。",
+    "example_pinyin": "Xiànzài jiǔ diǎn shí fēn.",
+    "example_meaning": "Bây giờ là 9 giờ 10 phút."
+  },
+  {
+    "id": 53,
+    "lesson": 6,
+    "hanzi": "十",
+    "pinyin": "shí",
+    "meaning": "Số mười (10)",
+    "example_hanzi": "我有十个好朋友。",
+    "example_pinyin": "Wǒ yǒu shí gè hǎo péngyou.",
+    "example_meaning": "Tôi có mười người bạn tốt."
+  },
+  {
+    "id": 54,
+    "lesson": 6,
+    "hanzi": "会",
+    "pinyin": "huì",
+    "meaning": "Biết, có thể (qua học tập), sẽ",
+    "example_hanzi": "你会写汉字吗？",
+    "example_pinyin": "Nǐ huì xiě Hànzì ma?",
+    "example_meaning": "Bạn biết viết chữ Hán không?"
+  },
+  {
+    "id": 55,
+    "lesson": 6,
+    "hanzi": "说",
+    "pinyin": "shuō",
+    "meaning": "Nói",
+    "example_hanzi": "请再说一遍。",
+    "example_pinyin": "Qǐng zài shuō yí biàn.",
+    "example_meaning": "Xin vui lòng nói lại một lần nữa."
+  },
+  {
+    "id": 56,
+    "lesson": 6,
+    "hanzi": "菜",
+    "pinyin": "cài",
+    "meaning": "Món ăn, rau",
+    "example_hanzi": "我最喜欢吃中国菜。",
+    "example_pinyin": "Wǒ zuì xǐhuan chī Zhōngguó cài.",
+    "example_meaning": "Tôi thích nhất ăn món Trung Quốc."
+  },
+  {
+    "id": 57,
+    "lesson": 6,
+    "hanzi": "很",
+    "pinyin": "hěn",
+    "meaning": "Rất",
+    "example_hanzi": "今天我很忙。",
+    "example_pinyin": "Jīntiān wǒ hěn máng.",
+    "example_meaning": "Hôm nay tôi rất bận."
+  },
+  {
+    "id": 58,
+    "lesson": 6,
+    "hanzi": "好吃",
+    "pinyin": "hǎochī",
+    "meaning": "Ngon",
+    "example_hanzi": "这个水果真好吃！",
+    "example_pinyin": "Zhège shuǐguǒ zhēn hǎochī!",
+    "example_meaning": "Loại hoa quả này thật ngon!"
+  },
+  {
+    "id": 59,
+    "lesson": 6,
+    "hanzi": "做",
+    "pinyin": "zuò",
+    "meaning": "Làm, nấu",
+    "example_hanzi": "周末我在家做饭。",
+    "example_pinyin": "Zhōumò wǒ zài jiā zuòfàn.",
+    "example_meaning": "Cuối tuần tôi ở nhà nấu cơm."
+  },
+  {
+    "id": 60,
+    "lesson": 6,
+    "hanzi": "写",
+    "pinyin": "xiě",
+    "meaning": "Viết",
+    "example_hanzi": "这个汉字怎么写？",
+    "example_pinyin": "Zhège Hànzì zěnme xiě?",
+    "example_meaning": "Chữ Hán này viết như thế nào?"
+  },
+  {
+    "id": 61,
+    "lesson": 7,
+    "hanzi": "字",
+    "pinyin": "zì",
+    "meaning": "Chữ, ký tự",
+    "example_hanzi": "他的字写得很漂亮。",
+    "example_pinyin": "Tā de zì xiě de hěn piàoliang.",
+    "example_meaning": "Chữ anh ấy viết rất đẹp."
+  },
+  {
+    "id": 62,
+    "lesson": 7,
+    "hanzi": "怎么",
+    "pinyin": "zěnme",
+    "meaning": "Như thế nào, làm sao",
+    "example_hanzi": "去火车站怎么走？",
+    "example_pinyin": "Qù huǒchēzhàn zěnme zǒu?",
+    "example_meaning": "Đi đến ga tàu hỏa đi như thế nào?"
+  },
+  {
+    "id": 63,
+    "lesson": 7,
+    "hanzi": "读",
+    "pinyin": "dú",
+    "meaning": "Đọc",
+    "example_hanzi": "请跟我一起读。",
+    "example_pinyin": "Qǐng gēn wǒ yìqǐ dú.",
+    "example_meaning": "Xin hãy đọc cùng tôi."
+  },
+  {
+    "id": 64,
+    "lesson": 7,
+    "hanzi": "今天",
+    "pinyin": "jīntiān",
+    "meaning": "Hôm nay",
+    "example_hanzi": "今天是星期一。",
+    "example_pinyin": "Jīntiān shì xīngqīyī.",
+    "example_meaning": "Hôm nay là thứ Hai."
+  },
+  {
+    "id": 65,
+    "lesson": 7,
+    "hanzi": "昨天",
+    "pinyin": "zuótiān",
+    "meaning": "Hôm qua",
+    "example_hanzi": "昨天我去商店买衣服了。",
+    "example_pinyin": "Zuótiān wǒ qù shāngdiàn mǎi yīfu le.",
+    "example_meaning": "Hôm qua tôi đã đi cửa hàng mua quần áo."
+  },
+  {
+    "id": 66,
+    "lesson": 7,
+    "hanzi": "明天",
+    "pinyin": "míngtiān",
+    "meaning": "Ngày mai",
+    "example_hanzi": "明天上午我有汉语课。",
+    "example_pinyin": "Míngtiān shàngwǔ wǒ yǒu Hànyǔ kè.",
+    "example_meaning": "Sáng mai tôi có tiết tiếng Trung."
+  },
+  {
+    "id": 67,
+    "lesson": 7,
+    "hanzi": "月",
+    "pinyin": "yuè",
+    "meaning": "Tháng, mặt trăng",
+    "example_hanzi": "九月一日开学。",
+    "example_pinyin": "Jiǔ yuè yī rì kāixué.",
+    "example_meaning": "Ngày 1 tháng 9 khai giảng."
+  },
+  {
+    "id": 68,
+    "lesson": 7,
+    "hanzi": "号",
+    "pinyin": "hào",
+    "meaning": "Ngày (trong tháng), số hiệu",
+    "example_hanzi": "今天几月几号？",
+    "example_pinyin": "Jīntiān jǐ yuè jǐ hào?",
+    "example_meaning": "Hôm nay là ngày mấy tháng mấy?"
+  },
+  {
+    "id": 69,
+    "lesson": 7,
+    "hanzi": "星期",
+    "pinyin": "xīngqī",
+    "meaning": "Tuần, thứ",
+    "example_hanzi": "一个星期有七天。",
+    "example_pinyin": "Yí gè xīngqī yǒu qī tiān.",
+    "example_meaning": "Một tuần có bảy ngày."
+  },
+  {
+    "id": 70,
+    "lesson": 7,
+    "hanzi": "去",
+    "pinyin": "qù",
+    "meaning": "Đi",
+    "example_hanzi": "星期天我去朋友家玩。",
+    "example_pinyin": "Xīngqītiān wǒ qù péngyou jiā wán.",
+    "example_meaning": "Chủ nhật tôi đi nhà bạn chơi."
+  },
+  {
+    "id": 71,
+    "lesson": 8,
+    "hanzi": "学校",
+    "pinyin": "xuéxiào",
+    "meaning": "Trường học",
+    "example_hanzi": "我们学校很漂亮。",
+    "example_pinyin": "Wǒmen xuéxiào hěn piàoliang.",
+    "example_meaning": "Trường học của chúng tôi rất đẹp."
+  },
+  {
+    "id": 72,
+    "lesson": 8,
+    "hanzi": "看",
+    "pinyin": "kàn",
+    "meaning": "Nhìn, xem, đọc",
+    "example_hanzi": "晚上我喜欢看电视。",
+    "example_pinyin": "Wǎnshang wǒ xǐhuan kàn diànshì.",
+    "example_meaning": "Buổi tối tôi thích xem TV."
+  },
+  {
+    "id": 73,
+    "lesson": 8,
+    "hanzi": "书",
+    "pinyin": "shū",
+    "meaning": "Sách",
+    "example_hanzi": "我正在看一本中文书。",
+    "example_pinyin": "Wǒ zhèngzài kàn yì běn Zhōngwén shū.",
+    "example_meaning": "Tôi đang đọc một quyển sách tiếng Trung."
+  },
+  {
+    "id": 74,
+    "lesson": 8,
+    "hanzi": "想",
+    "pinyin": "xiǎng",
+    "meaning": "Muốn, nhớ, nghĩ",
+    "example_hanzi": "我想喝一杯热茶。",
+    "example_pinyin": "Wǒ xiǎng hē yì bēi rè chá.",
+    "example_meaning": "Tôi muốn uống một tách trà nóng."
+  },
+  {
+    "id": 75,
+    "lesson": 8,
+    "hanzi": "喝",
+    "pinyin": "hē",
+    "meaning": "Uống",
+    "example_hanzi": "多喝水对身体好。",
+    "example_pinyin": "Duō hē shuǐ duì shēntǐ hǎo.",
+    "example_meaning": "Uống nhiều nước tốt cho sức khỏe."
+  },
+  {
+    "id": 76,
+    "lesson": 8,
+    "hanzi": "茶",
+    "pinyin": "chá",
+    "meaning": "Trà",
+    "example_hanzi": "中国茶很有名。",
+    "example_pinyin": "Zhōngguó chá hěn yǒumíng.",
+    "example_meaning": "Trà Trung Quốc rất nổi tiếng."
+  },
+  {
+    "id": 77,
+    "lesson": 8,
+    "hanzi": "吃",
+    "pinyin": "chī",
+    "meaning": "Ăn",
+    "example_hanzi": "你中午想吃什么？",
+    "example_pinyin": "Nǐ zhōngwǔ xiǎng chī shénme?",
+    "example_meaning": "Buổi trưa bạn muốn ăn gì?"
+  },
+  {
+    "id": 78,
+    "lesson": 8,
+    "hanzi": "米饭",
+    "pinyin": "mǐfàn",
+    "meaning": "Cơm",
+    "example_hanzi": "我每天中午都吃米饭。",
+    "example_pinyin": "Wǒ měitiān zhōngwǔ dōu chī mǐfàn.",
+    "example_meaning": "Trưa nào tôi cũng ăn cơm."
+  },
+  {
+    "id": 79,
+    "lesson": 8,
+    "hanzi": "下午",
+    "pinyin": "xiàwǔ",
+    "meaning": "Buổi chiều",
+    "example_hanzi": "下午我去商店买东西。",
+    "example_pinyin": "Xiàwǔ wǒ qù shāngdiàn mǎi dōngxi.",
+    "example_meaning": "Chiều nay tôi đi cửa hàng mua đồ."
+  },
+  {
+    "id": 80,
+    "lesson": 8,
+    "hanzi": "商店",
+    "pinyin": "shāngdiàn",
+    "meaning": "Cửa hàng",
+    "example_hanzi": "这家商店的东西不贵。",
+    "example_pinyin": "Zhè jiā shāngdiàn de dōngxi bú guì.",
+    "example_meaning": "Đồ ở cửa hàng này không đắt."
+  },
+  {
+    "id": 81,
+    "lesson": 9,
+    "hanzi": "买",
+    "pinyin": "mǎi",
+    "meaning": "Mua",
+    "example_hanzi": "我想买两个苹果。",
+    "example_pinyin": "Wǒ xiǎng mǎi liǎng gè píngguǒ.",
+    "example_meaning": "Tôi muốn mua hai quả táo."
+  },
+  {
+    "id": 82,
+    "lesson": 9,
+    "hanzi": "个",
+    "pinyin": "gè",
+    "meaning": "Cái, chiếc, người (lượng từ phổ biến)",
+    "example_hanzi": "我有一个妹妹。",
+    "example_pinyin": "Wǒ yǒu yí gè mèimei.",
+    "example_meaning": "Tôi có một em gái."
+  },
+  {
+    "id": 83,
+    "lesson": 9,
+    "hanzi": "杯子",
+    "pinyin": "bēizi",
+    "meaning": "Cái cốc, cái ly",
+    "example_hanzi": "桌子上的杯子是我的。",
+    "example_pinyin": "Zhuōzi shàng de bēizi shì wǒ de.",
+    "example_meaning": "Cái cốc trên bàn là của tôi."
+  },
+  {
+    "id": 84,
+    "lesson": 9,
+    "hanzi": "这",
+    "pinyin": "zhè",
+    "meaning": "Này, đây",
+    "example_hanzi": "这是我买的礼物。",
+    "example_pinyin": "Zhè shì wǒ mǎi de lǐwù.",
+    "example_meaning": "Đây là món quà tôi mua."
+  },
+  {
+    "id": 85,
+    "lesson": 9,
+    "hanzi": "多少",
+    "pinyin": "duōshao",
+    "meaning": "Bao nhiêu",
+    "example_hanzi": "你们班有多少学生？",
+    "example_pinyin": "Nǐmen bān yǒu duōshao xuésheng?",
+    "example_meaning": "Lớp các bạn có bao nhiêu học sinh?"
+  },
+  {
+    "id": 86,
+    "lesson": 9,
+    "hanzi": "钱",
+    "pinyin": "qián",
+    "meaning": "Tiền",
+    "example_hanzi": "这件衣服多少钱？",
+    "example_pinyin": "Zhè jiàn yīfu duōshao qián?",
+    "example_meaning": "Chiếc áo này bao nhiêu tiền?"
+  },
+  {
+    "id": 87,
+    "lesson": 9,
+    "hanzi": "块",
+    "pinyin": "kuài",
+    "meaning": "Tệ, đồng (đơn vị tiền tệ), miếng",
+    "example_hanzi": "这个杯子二十块钱。",
+    "example_pinyin": "Zhège bēizi èrshí kuài qián.",
+    "example_meaning": "Cái cốc này 20 tệ."
+  },
+  {
+    "id": 88,
+    "lesson": 9,
+    "hanzi": "那",
+    "pinyin": "nà",
+    "meaning": "Kia, đó",
+    "example_hanzi": "那是一只小猫。",
+    "example_pinyin": "Nà shì yì zhī xiǎo māo.",
+    "example_meaning": "Kia là một chú mèo con."
+  },
+  {
+    "id": 89,
+    "lesson": 9,
+    "hanzi": "小",
+    "pinyin": "xiǎo",
+    "meaning": "Nhỏ, bé",
+    "example_hanzi": "这只小狗很可爱。",
+    "example_pinyin": "Zhè zhī xiǎo gǒu hěn kě'ài.",
+    "example_meaning": "Chú chó nhỏ này rất đáng yêu."
+  },
+  {
+    "id": 90,
+    "lesson": 9,
+    "hanzi": "猫",
+    "pinyin": "māo",
+    "meaning": "Con mèo",
+    "example_hanzi": "小猫在椅子下面睡觉。",
+    "example_pinyin": "Xiǎo māo zài yǐzi xiàmiàn shuìjiào.",
+    "example_meaning": "Chú mèo con đang ngủ dưới ghế."
+  },
+  {
+    "id": 91,
+    "lesson": 10,
+    "hanzi": "狗",
+    "pinyin": "gǒu",
+    "meaning": "Con chó",
+    "example_hanzi": "我家养了一只大狗。",
+    "example_pinyin": "Wǒ jiā yǎng le yì zhī dà gǒu.",
+    "example_meaning": "Nhà tôi nuôi một con chó lớn."
+  },
+  {
+    "id": 92,
+    "lesson": 10,
+    "hanzi": "在",
+    "pinyin": "zài",
+    "meaning": "Ở, tại, đang",
+    "example_hanzi": "你在哪儿工作？",
+    "example_pinyin": "Nǐ zài nǎr gōngzuò?",
+    "example_meaning": "Bạn làm việc ở đâu?"
+  },
+  {
+    "id": 93,
+    "lesson": 10,
+    "hanzi": "哪儿",
+    "pinyin": "nǎr",
+    "meaning": "Ở đâu",
+    "example_hanzi": "我的书在哪儿？",
+    "example_pinyin": "Wǒ de shū zài nǎr?",
+    "example_meaning": "Sách của tôi ở đâu?"
+  },
+  {
+    "id": 94,
+    "lesson": 10,
+    "hanzi": "这儿",
+    "pinyin": "zhèr",
+    "meaning": "Ở đây",
+    "example_hanzi": "我能坐这儿吗？",
+    "example_pinyin": "Wǒ néng zuò zhèr ma?",
+    "example_meaning": "Tôi có thể ngồi ở đây không?"
+  },
+  {
+    "id": 95,
+    "lesson": 10,
+    "hanzi": "那儿",
+    "pinyin": "nàr",
+    "meaning": "Ở kia, ở đó",
+    "example_hanzi": "医院在学校那儿。",
+    "example_pinyin": "Yīyuàn zài xuéxiào nàr.",
+    "example_meaning": "Bệnh viện ở phía trường học kia."
+  },
+  {
+    "id": 96,
+    "lesson": 10,
+    "hanzi": "椅子",
+    "pinyin": "yǐzi",
+    "meaning": "Cái ghế",
+    "example_hanzi": "请把椅子搬过来。",
+    "example_pinyin": "Qǐng bǎ yǐzi bān guòlái.",
+    "example_meaning": "Xin hãy mang cái ghế lại đây."
+  },
+  {
+    "id": 97,
+    "lesson": 10,
+    "hanzi": "下面",
+    "pinyin": "xiàmiàn",
+    "meaning": "Bên dưới",
+    "example_hanzi": "桌子下面有一只猫。",
+    "example_pinyin": "Zhuōzi xiàmiàn yǒu yì zhī māo.",
+    "example_meaning": "Bên dưới cái bàn có một con mèo."
+  },
+  {
+    "id": 98,
+    "lesson": 10,
+    "hanzi": "上面",
+    "pinyin": "shàngmiàn",
+    "meaning": "Bên trên",
+    "example_hanzi": "桌子上面放着电脑。",
+    "example_pinyin": "Zhuōzi shàngmiàn fàngzhe diànnǎo.",
+    "example_meaning": "Bên trên cái bàn đặt máy tính."
+  },
+  {
+    "id": 99,
+    "lesson": 10,
+    "hanzi": "前面",
+    "pinyin": "qiánmiàn",
+    "meaning": "Phía trước",
+    "example_hanzi": "前面那个人是我同学。",
+    "example_pinyin": "Qiánmiàn nàge rén shì wǒ tóngxué.",
+    "example_meaning": "Người phía trước kia là bạn học của tôi."
+  },
+  {
+    "id": 100,
+    "lesson": 10,
+    "hanzi": "后面",
+    "pinyin": "hòumiàn",
+    "meaning": "Phía sau",
+    "example_hanzi": "商店在学校后面。",
+    "example_pinyin": "Shāngdiàn zài xuéxiào hòumiàn.",
+    "example_meaning": "Cửa hàng ở phía sau trường học."
+  },
+  {
+    "id": 101,
+    "lesson": 11,
+    "hanzi": "里面",
+    "pinyin": "lǐmiàn",
+    "meaning": "Bên trong",
+    "example_hanzi": "房间里面很安静。",
+    "example_pinyin": "Fángjiān lǐmiàn hěn ānjìng.",
+    "example_meaning": "Bên trong phòng rất yên tĩnh."
+  },
+  {
+    "id": 102,
+    "lesson": 11,
+    "hanzi": "桌子",
+    "pinyin": "zhuōzi",
+    "meaning": "Cái bàn",
+    "example_hanzi": "这张桌子很大。",
+    "example_pinyin": "Zhè zhāng zhuōzi hěn dà.",
+    "example_meaning": "Chiếc bàn này rất to."
+  },
+  {
+    "id": 103,
+    "lesson": 11,
+    "hanzi": "电脑",
+    "pinyin": "diànnǎo",
+    "meaning": "Máy tính",
+    "example_hanzi": "我每天用电脑工作。",
+    "example_pinyin": "Wǒ měitiān yòng diànnǎo gōngzuò.",
+    "example_meaning": "Mỗi ngày tôi đều dùng máy tính làm việc."
+  },
+  {
+    "id": 104,
+    "lesson": 11,
+    "hanzi": "和",
+    "pinyin": "hé",
+    "meaning": "Và, cùng với",
+    "example_hanzi": "我和朋友一起看电影。",
+    "example_pinyin": "Wǒ hé péngyou yìqǐ kàn diànyǐng.",
+    "example_meaning": "Tôi và bạn cùng đi xem phim."
+  },
+  {
+    "id": 105,
+    "lesson": 11,
+    "hanzi": "本",
+    "pinyin": "běn",
+    "meaning": "Quyển, cuốn (lượng từ cho sách vở)",
+    "example_hanzi": "我买了三本汉语书。",
+    "example_pinyin": "Wǒ mǎi le sān běn Hànyǔ shū.",
+    "example_meaning": "Tôi đã mua ba quyển sách tiếng Trung."
+  },
+  {
+    "id": 106,
+    "lesson": 11,
+    "hanzi": "能",
+    "pinyin": "néng",
+    "meaning": "Có thể",
+    "example_hanzi": "明天你能来我家吗？",
+    "example_pinyin": "Míngtiān nǐ néng lái wǒ jiā ma?",
+    "example_meaning": "Ngày mai bạn có thể đến nhà tôi không?"
+  },
+  {
+    "id": 107,
+    "lesson": 11,
+    "hanzi": "坐",
+    "pinyin": "zuò",
+    "meaning": "Ngồi, đi (bằng phương tiện)",
+    "example_hanzi": "我是坐飞机来的。",
+    "example_pinyin": "Wǒ shì zuò fēijī lái de.",
+    "example_meaning": "Tôi đi máy bay đến."
+  },
+  {
+    "id": 108,
+    "lesson": 11,
+    "hanzi": "工作",
+    "pinyin": "gōngzuò",
+    "meaning": "Công việc, làm việc",
+    "example_hanzi": "我很喜欢现在的工作。",
+    "example_pinyin": "Wǒ hěn xǐhuan xiànzài de gōngzuò.",
+    "example_meaning": "Tôi rất thích công việc hiện tại."
+  },
+  {
+    "id": 109,
+    "lesson": 11,
+    "hanzi": "医院",
+    "pinyin": "yīyuàn",
+    "meaning": "Bệnh viện",
+    "example_hanzi": "他爸爸在医院当医生。",
+    "example_pinyin": "Tā bàba zài yīyuàn dāng yīshēng.",
+    "example_meaning": "Bố anh ấy làm bác sĩ ở bệnh viện."
+  },
+  {
+    "id": 110,
+    "lesson": 11,
+    "hanzi": "医生",
+    "pinyin": "yīshēng",
+    "meaning": "Bác sĩ",
+    "example_hanzi": "医生让我多休息。",
+    "example_pinyin": "Yīshēng ràng wǒ duō xiūxi.",
+    "example_meaning": "Bác sĩ bảo tôi nghỉ ngơi nhiều hơn."
+  },
+  {
+    "id": 111,
+    "lesson": 12,
+    "hanzi": "现在",
+    "pinyin": "xiànzài",
+    "meaning": "Bây giờ, hiện tại",
+    "example_hanzi": "现在是下午三点。",
+    "example_pinyin": "Xiànzài shì xiàwǔ sān diǎn.",
+    "example_meaning": "Bây giờ là 3 giờ chiều."
+  },
+  {
+    "id": 112,
+    "lesson": 12,
+    "hanzi": "点",
+    "pinyin": "diǎn",
+    "meaning": "Giờ (đồng hồ), chút",
+    "example_hanzi": "我们中午十二点吃饭。",
+    "example_pinyin": "Wǒmen zhōngwǔ shí'èr diǎn chīfàn.",
+    "example_meaning": "Chúng tôi ăn cơm lúc 12 giờ trưa."
+  },
+  {
+    "id": 113,
+    "lesson": 12,
+    "hanzi": "分",
+    "pinyin": "fēn",
+    "meaning": "Phút, điểm số",
+    "example_hanzi": "现在八点二十分。",
+    "example_pinyin": "Xiànzài bā diǎn èrshí fēn.",
+    "example_meaning": "Bây giờ là 8 giờ 20 phút."
+  },
+  {
+    "id": 114,
+    "lesson": 12,
+    "hanzi": "中午",
+    "pinyin": "zhōngwǔ",
+    "meaning": "Buổi trưa",
+    "example_hanzi": "今天中午我请你吃饭。",
+    "example_pinyin": "Jīntiān zhōngwǔ wǒ qǐng nǐ chīfàn.",
+    "example_meaning": "Trưa nay tôi mời bạn ăn cơm."
+  },
+  {
+    "id": 115,
+    "lesson": 12,
+    "hanzi": "上午",
+    "pinyin": "shàngwǔ",
+    "meaning": "Buổi sáng",
+    "example_hanzi": "上午我在家看书。",
+    "example_pinyin": "Shàngwǔ wǒ zài jiā kànshū.",
+    "example_meaning": "Buổi sáng tôi ở nhà đọc sách."
+  },
+  {
+    "id": 116,
+    "lesson": 12,
+    "hanzi": "吃饭",
+    "pinyin": "chīfàn",
+    "meaning": "Ăn cơm",
+    "example_hanzi": "你吃饭了吗？",
+    "example_pinyin": "Nǐ chīfàn le ma?",
+    "example_meaning": "Bạn đã ăn cơm chưa?"
+  },
+  {
+    "id": 117,
+    "lesson": 12,
+    "hanzi": "时候",
+    "pinyin": "shíhou",
+    "meaning": "Lúc, khi",
+    "example_hanzi": "你什么时候回北京？",
+    "example_pinyin": "Nǐ shénme shíhou huí Běijīng?",
+    "example_meaning": "Khi nào bạn về Bắc Kinh?"
+  },
+  {
+    "id": 118,
+    "lesson": 12,
+    "hanzi": "回",
+    "pinyin": "huí",
+    "meaning": "Về, trở về",
+    "example_hanzi": "我五点回家。",
+    "example_pinyin": "Wǒ wǔ diǎn huí jiā.",
+    "example_meaning": "Tôi về nhà lúc 5 giờ."
+  },
+  {
+    "id": 119,
+    "lesson": 12,
+    "hanzi": "电影",
+    "pinyin": "diànyǐng",
+    "meaning": "Phim điện ảnh",
+    "example_hanzi": "这部电影非常有意思。",
+    "example_pinyin": "Zhè bù diànyǐng fēicháng yǒuyìsi.",
+    "example_meaning": "Bộ phim này vô cùng thú vị."
+  },
+  {
+    "id": 120,
+    "lesson": 12,
+    "hanzi": "住",
+    "pinyin": "zhù",
+    "meaning": "Sống, cư trú, ở",
+    "example_hanzi": "我住在学校附近。",
+    "example_pinyin": "Wǒ zhù zài xuéxiào fùjìn.",
+    "example_meaning": "Tôi sống ở gần trường học."
+  },
+  {
+    "id": 121,
+    "lesson": 13,
+    "hanzi": "天气",
+    "pinyin": "tiānqì",
+    "meaning": "Thời tiết",
+    "example_hanzi": "明天天气怎么样？",
+    "example_pinyin": "Míngtiān tiānqì zěnmeyàng?",
+    "example_meaning": "Thời tiết ngày mai thế nào?"
+  },
+  {
+    "id": 122,
+    "lesson": 13,
+    "hanzi": "怎么样",
+    "pinyin": "zěnmeyàng",
+    "meaning": "Như thế nào, ra sao",
+    "example_hanzi": "你最近身体怎么样？",
+    "example_pinyin": "Nǐ zuìjìn shēntǐ zěnmeyàng?",
+    "example_meaning": "Gần đây sức khỏe bạn thế nào?"
+  },
+  {
+    "id": 123,
+    "lesson": 13,
+    "hanzi": "太",
+    "pinyin": "tài",
+    "meaning": "Quá, lắm",
+    "example_hanzi": "今天太热了！",
+    "example_pinyin": "Jīntiān tài rè le!",
+    "example_meaning": "Hôm nay nóng quá!"
+  },
+  {
+    "id": 124,
+    "lesson": 13,
+    "hanzi": "热",
+    "pinyin": "rè",
+    "meaning": "Nóng",
+    "example_hanzi": "请给我一杯热水。",
+    "example_pinyin": "Qǐng gěi wǒ yì bēi rè shuǐ.",
+    "example_meaning": "Xin cho tôi một cốc nước nóng."
+  },
+  {
+    "id": 125,
+    "lesson": 13,
+    "hanzi": "冷",
+    "pinyin": "lěng",
+    "meaning": "Lạnh",
+    "example_hanzi": "冬天北京很冷。",
+    "example_pinyin": "Dōngtiān Běijīng hěn lěng.",
+    "example_meaning": "Mùa đông Bắc Kinh rất lạnh."
+  },
+  {
+    "id": 126,
+    "lesson": 13,
+    "hanzi": "下雨",
+    "pinyin": "xiàyǔ",
+    "meaning": "Đổ mưa, trời mưa",
+    "example_hanzi": "外面正在下雨呢。",
+    "example_pinyin": "Wàimiàn zhèngzài xiàyǔ ne.",
+    "example_meaning": "Bên ngoài trời đang mưa đấy."
+  },
+  {
+    "id": 127,
+    "lesson": 13,
+    "hanzi": "小姐",
+    "pinyin": "xiǎojiě",
+    "meaning": "Tiểu thư, cô (cách gọi lịch sự)",
+    "example_hanzi": "李小姐今天不在办公室。",
+    "example_pinyin": "Lǐ xiǎojiě jīntiān bú zài bàngōngshì.",
+    "example_meaning": "Cô Lý hôm nay không có ở văn phòng."
+  },
+  {
+    "id": 128,
+    "lesson": 13,
+    "hanzi": "先生",
+    "pinyin": "xiānsheng",
+    "meaning": "Ông, ngài, tiên sinh",
+    "example_hanzi": "王先生是我们的经理。",
+    "example_pinyin": "Wáng xiānsheng shì wǒmen de jīnglǐ.",
+    "example_meaning": "Ông Vương là giám đốc của chúng tôi."
+  },
+  {
+    "id": 129,
+    "lesson": 13,
+    "hanzi": "来",
+    "pinyin": "lái",
+    "meaning": "Đến, tới",
+    "example_hanzi": "欢迎你来中国玩。",
+    "example_pinyin": "Huānyíng nǐ lái Zhōngguó wán.",
+    "example_meaning": "Hoan nghênh bạn đến Trung Quốc chơi."
+  },
+  {
+    "id": 130,
+    "lesson": 13,
+    "hanzi": "水果",
+    "pinyin": "shuǐguǒ",
+    "meaning": "Hoa quả, trái cây",
+    "example_hanzi": "桌子上有很多新鲜水果。",
+    "example_pinyin": "Zhuōzi shàng yǒu hěn duō xīnxiān shuǐguǒ.",
+    "example_meaning": "Trên bàn có rất nhiều hoa quả tươi."
+  },
+  {
+    "id": 131,
+    "lesson": 14,
+    "hanzi": "水",
+    "pinyin": "shuǐ",
+    "meaning": "Nước",
+    "example_hanzi": "我渴了，想喝水。",
+    "example_pinyin": "Wǒ kě le, xiǎng hē shuǐ.",
+    "example_meaning": "Tôi khát rồi, muốn uống nước."
+  },
+  {
+    "id": 132,
+    "lesson": 14,
+    "hanzi": "苹果",
+    "pinyin": "píngguǒ",
+    "meaning": "Quả táo",
+    "example_hanzi": "我每天吃一个苹果。",
+    "example_pinyin": "Wǒ měitiān chī yí gè píngguǒ.",
+    "example_meaning": "Mỗi ngày tôi ăn một quả táo."
+  },
+  {
+    "id": 133,
+    "lesson": 14,
+    "hanzi": "爱",
+    "pinyin": "ài",
+    "meaning": "Yêu, thích",
+    "example_hanzi": "我爱我的家人。",
+    "example_pinyin": "Wǒ ài wǒ de jiārén.",
+    "example_meaning": "Tôi yêu gia đình của tôi."
+  },
+  {
+    "id": 134,
+    "lesson": 14,
+    "hanzi": "喜欢",
+    "pinyin": "xǐhuan",
+    "meaning": "Thích",
+    "example_hanzi": "我非常喜欢学汉语。",
+    "example_pinyin": "Wǒ fēicháng xǐhuan xué Hànyǔ.",
+    "example_meaning": "Tôi vô cùng thích học tiếng Trung."
+  },
+  {
+    "id": 135,
+    "lesson": 14,
+    "hanzi": "喂",
+    "pinyin": "wèi",
+    "meaning": "Alo (khi nghe điện thoại)",
+    "example_hanzi": "喂，请问是张老师吗？",
+    "example_pinyin": "Wèi, qǐngwèn shì Zhāng lǎoshī ma?",
+    "example_meaning": "Alo, xin hỏi có phải thầy Trương không ạ?"
+  },
+  {
+    "id": 136,
+    "lesson": 14,
+    "hanzi": "打电话",
+    "pinyin": "dǎ diànhuà",
+    "meaning": "Gọi điện thoại",
+    "example_hanzi": "我在给妈妈打电话。",
+    "example_pinyin": "Wǒ zài gěi māma dǎ diànhuà.",
+    "example_meaning": "Tôi đang gọi điện thoại cho mẹ."
+  },
+  {
+    "id": 137,
+    "lesson": 14,
+    "hanzi": "睡觉",
+    "pinyin": "shuìjiào",
+    "meaning": "Ngủ",
+    "example_hanzi": "晚上十一点我睡觉。",
+    "example_pinyin": "Wǎnshang shíyī diǎn wǒ shuìjiào.",
+    "example_meaning": "11 giờ tối tôi đi ngủ."
+  },
+  {
+    "id": 138,
+    "lesson": 14,
+    "hanzi": "电视",
+    "pinyin": "diànshì",
+    "meaning": "Tivi",
+    "example_hanzi": "爸爸正在客厅看电视。",
+    "example_pinyin": "Bàba zhèngzài kètīng kàn diànshì.",
+    "example_meaning": "Bố đang xem TV ở phòng khách."
+  },
+  {
+    "id": 139,
+    "lesson": 14,
+    "hanzi": "衣服",
+    "pinyin": "yīfu",
+    "meaning": "Quần áo",
+    "example_hanzi": "她买了不少新衣服。",
+    "example_pinyin": "Tā mǎi le bùshǎo xīn yīfu.",
+    "example_meaning": "Cô ấy đã mua không ít quần áo mới."
+  },
+  {
+    "id": 140,
+    "lesson": 14,
+    "hanzi": "漂亮",
+    "pinyin": "piàoliang",
+    "meaning": "Đẹp, xinh đẹp",
+    "example_hanzi": "你今天穿得真漂亮！",
+    "example_pinyin": "Nǐ jīntiān chuān de zhēn piàoliang!",
+    "example_meaning": "Hôm nay bạn mặc thật đẹp!"
+  },
+  {
+    "id": 141,
+    "lesson": 15,
+    "hanzi": "东西",
+    "pinyin": "dōngxi",
+    "meaning": "Đồ đạc, đồ vật",
+    "example_hanzi": "我在超市买了很多东西。",
+    "example_pinyin": "Wǒ zài chāoshì mǎi le hěn duō dōngxi.",
+    "example_meaning": "Tôi đã mua rất nhiều đồ ở siêu thị."
+  },
+  {
+    "id": 142,
+    "lesson": 15,
+    "hanzi": "一点儿",
+    "pinyin": "yìdiǎnr",
+    "meaning": "Một chút, một ít",
+    "example_hanzi": "今天有点儿冷。",
+    "example_pinyin": "Jīntiān yǒudiǎnr lěng.",
+    "example_meaning": "Hôm nay hơi lạnh một chút."
+  },
+  {
+    "id": 143,
+    "lesson": 15,
+    "hanzi": "少",
+    "pinyin": "shǎo",
+    "meaning": "Ít",
+    "example_hanzi": "今天来的人很少。",
+    "example_pinyin": "Jīntiān lái de rén hěn shǎo.",
+    "example_meaning": "Hôm nay người đến rất ít."
+  },
+  {
+    "id": 144,
+    "lesson": 15,
+    "hanzi": "都",
+    "pinyin": "dōu",
+    "meaning": "Đều, tất cả",
+    "example_hanzi": "我们都是好朋友。",
+    "example_pinyin": "Wǒmen dōu shì hǎo péngyou.",
+    "example_meaning": "Chúng tôi đều là bạn tốt."
+  },
+  {
+    "id": 145,
+    "lesson": 15,
+    "hanzi": "认识",
+    "pinyin": "rènshi",
+    "meaning": "Quen biết, nhận biết",
+    "example_hanzi": "很高兴认识你！",
+    "example_pinyin": "Hěn gāoxìng rènshi nǐ!",
+    "example_meaning": "Rất vui được làm quen với bạn!"
+  },
+  {
+    "id": 146,
+    "lesson": 15,
+    "hanzi": "高兴",
+    "pinyin": "gāoxìng",
+    "meaning": "Vui vẻ, phấn khởi",
+    "example_hanzi": "听说你来了，我很高兴。",
+    "example_pinyin": "Tīngshuō nǐ lái le, wǒ hěn gāoxìng.",
+    "example_meaning": "Nghe nói bạn đến, tôi rất vui."
+  },
+  {
+    "id": 147,
+    "lesson": 15,
+    "hanzi": "飞机",
+    "pinyin": "fēijī",
+    "meaning": "Máy bay",
+    "example_hanzi": "飞机十点起飞。",
+    "example_pinyin": "Fēijī shí diǎn qǐfēi.",
+    "example_meaning": "Máy bay cất cánh lúc 10 giờ."
+  },
+  {
+    "id": 148,
+    "lesson": 15,
+    "hanzi": "出租车",
+    "pinyin": "chūzūchē",
+    "meaning": "Xe taxi",
+    "example_hanzi": "我们坐出租车去机场吧。",
+    "example_pinyin": "Wǒmen zuò chūzūchē qù jīchǎng ba.",
+    "example_meaning": "Chúng ta đi taxi ra sân bay nhé."
+  },
+  {
+    "id": 149,
+    "lesson": 15,
+    "hanzi": "火车站",
+    "pinyin": "huǒchēzhàn",
+    "meaning": "Ga tàu hỏa",
+    "example_hanzi": "火车站离这儿不远。",
+    "example_pinyin": "Huǒchēzhàn lí zhèr bù yuǎn.",
+    "example_meaning": "Ga tàu hỏa cách đây không xa."
+  },
+  {
+    "id": 150,
+    "lesson": 15,
+    "hanzi": "听",
+    "pinyin": "tīng",
+    "meaning": "Nghe",
+    "example_hanzi": "我喜欢听中国音乐。",
+    "example_pinyin": "Wǒ xǐhuan tīng Zhōngguó yīnyuè.",
+    "example_meaning": "Tôi thích nghe nhạc Trung Quốc."
+  }
+]
