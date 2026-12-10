@@ -14,7 +14,7 @@ export default function Sidebar({
   activeTab,
   onTabChange,
   totalWords = 150,
-  checkInDays = 0,
+  completedDaysCount = 0,
   user = null,
   onOpenAuth,
   onLogout,
@@ -22,9 +22,9 @@ export default function Sidebar({
   const navItems = [
     {
       id: 'roadmap',
-      label: 'Lộ trình & Điểm danh',
+      label: 'Lộ trình học',
       icon: CalendarCheck,
-      badge: `${checkInDays} ngày`,
+      badge: `${completedDaysCount}/15`,
     },
     {
       id: 'explore',
@@ -34,7 +34,7 @@ export default function Sidebar({
     },
     {
       id: 'battle',
-      label: 'Đấu trí',
+      label: 'Thi đấu',
       icon: Swords,
       badge: '3D',
     },
@@ -52,10 +52,10 @@ export default function Sidebar({
         </div>
         <div className="min-w-0">
           <h1 className="truncate text-[15px] font-extrabold tracking-tight text-[#1E293B]">
-            HSK 1 Đấu Trí
+            Học HSK 1
           </h1>
           <p className="truncate text-[11px] font-medium text-[#64748B]">
-            Học từ vựng & Võ đài
+            Tiếng Trung 150 từ
           </p>
         </div>
       </div>

@@ -88,24 +88,15 @@ export default function RoadmapTab({
               Lộ trình 15 ngày cho người mới bắt đầu từ con số 0
             </div>
             <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#1E293B]">
-              Học HSK 1 Từng Ngày &amp; Điểm Danh Nhận Trang Phục
+              Lộ Trình Học HSK 1 Từng Ngày
             </h1>
             <p className="mt-1 text-sm text-[#64748B]">
-              Mỗi ngày chỉ cần 10–15 phút: học 10 từ mới, nắm 1 mẫu câu, rồi vào Đấu trí 3D để nhớ lâu gấp đôi!
+              Mỗi ngày chỉ cần 10–15 phút: học 10 từ mới và nắm 1 mẫu câu cơ bản.
             </p>
           </div>
 
           {/* Quick Stats */}
-          <div className="grid grid-cols-3 gap-2.5 sm:min-w-[300px]">
-            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2.5 text-center">
-              <div className="flex items-center justify-center gap-1 text-xs font-semibold text-[#64748B]">
-                <Flame className="h-3.5 w-3.5 text-[#F97316]" />
-                Điểm danh
-              </div>
-              <div className="mt-0.5 text-lg font-extrabold text-[#1E293B]">
-                {checkInDays} <span className="text-xs font-semibold text-[#64748B]">ngày</span>
-              </div>
-            </div>
+          <div className="grid grid-cols-2 gap-2.5 sm:min-w-[220px]">
             <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2.5 text-center">
               <div className="flex items-center justify-center gap-1 text-xs font-semibold text-[#64748B]">
                 <Star className="h-3.5 w-3.5 fill-[#F59E0B] text-[#F59E0B]" />
@@ -125,210 +116,7 @@ export default function RoadmapTab({
           </div>
         </header>
 
-        {/* SECTION 1: Daily Check-in & Outfit Unlock */}
-        <section className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#ECFDF5] text-[#10B981]">
-                  <CalendarCheck className="h-4 w-4" />
-                </span>
-                <h2 className="text-lg font-bold text-[#1E293B]">
-                  1. Điểm danh hàng ngày &amp; Mở khóa Trang phục 3D
-                </h2>
-              </div>
-              <p className="mt-1 text-sm text-[#64748B]">
-                Điểm danh đều đặn để tích Sao HSK và mở khóa trang phục cổ trang, ngân hà, Trạng Nguyên cho nhân vật chiến đấu!
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => onCheckIn && onCheckIn()}
-                disabled={checkedInToday}
-                className={`inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-bold transition ${
-                  checkedInToday
-                    ? 'cursor-default border border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]'
-                    : 'bg-[#10B981] text-white shadow-sm hover:bg-[#059669] active:scale-[0.99]'
-                }`}
-              >
-                {checkedInToday ? (
-                  <>
-                    <CheckCircle2 className="h-4 w-4" />
-                    Đã điểm danh hôm nay ✓
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="h-4 w-4" />
-                    Điểm danh hôm nay (+50 ⭐)
-                  </>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onSimulateNextDay && onSimulateNextDay()}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-3 text-xs font-bold text-[#475569] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#047857]"
-                title="Tăng nhanh 1 ngày điểm danh để trải nghiệm mở khóa trang phục"
-              >
-                <Gift className="h-4 w-4 text-[#10B981]" />
-                +1 ngày (Thử mở quà)
-              </button>
-            </div>
-          </div>
-
-          {/* Progress Bar toward 14-day milestone */}
-          <div className="mt-5">
-            <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-[#64748B]">
-              <span>Hành trình điểm danh mở full bộ trang phục</span>
-              <span className="text-[#047857]">
-                {Math.min(checkInDays, 14)} / 14 ngày ({checkInProgressPct}%)
-              </span>
-            </div>
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
-              <div
-                className="h-full rounded-full bg-[#10B981] transition-all duration-500"
-                style={{ width: `${checkInProgressPct}%` }}
-              />
-            </div>
-          </div>
-
-          {/* 4 Milestone Reward Cards */}
-          <div className="mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-            {CHECKIN_MILESTONES.map((milestone) => {
-              const reached = checkInDays >= milestone.days;
-              const skin = milestone.skinId
-                ? OUTFIT_SKINS.find((s) => s.id === milestone.skinId)
-                : null;
-              const isEquipped = skin && activeSkinId === skin.id;
-              const accentColor = skin?.accent || '#10B981';
-
-              return (
-                <div
-                  key={milestone.days}
-                  className={`flex flex-col justify-between rounded-xl border p-4 transition ${
-                    reached
-                      ? 'border-[#A7F3D0] bg-[#F0FDF9]'
-                      : 'border-[#E2E8F0] bg-[#F8FAFC]'
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold"
-                        style={{
-                          backgroundColor: reached ? `${accentColor}1A` : '#E2E8F0',
-                          color: reached ? accentColor : '#475569',
-                        }}
-                      >
-                        <Award className="h-3.5 w-3.5" />
-                        Ngày {milestone.days}
-                      </span>
-                      {reached ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-bold text-[#059669]">
-                          <Check className="h-3.5 w-3.5" />
-                          Đã đạt
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#94A3B8]">
-                          <Lock className="h-3 w-3" />
-                          Còn {milestone.days - checkInDays} ngày
-                        </span>
-                      )}
-                    </div>
-
-                    <h3 className="mt-2.5 text-sm font-bold text-[#1E293B]">{milestone.title}</h3>
-                    <p className="mt-1 text-xs leading-relaxed text-[#64748B]">{milestone.reward}</p>
-                    {skin && (
-                      <p className="mt-1.5 text-[11px] font-medium text-[#475569]">
-                        {skin.description}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="mt-3.5 pt-2.5 border-t border-[#E2E8F0]/70">
-                    {skin ? (
-                      reached ? (
-                        <button
-                          type="button"
-                          onClick={() => onSelectSkin && onSelectSkin(skin.id)}
-                          className={`w-full rounded-lg px-3 py-2 text-xs font-bold transition ${
-                            isEquipped
-                              ? 'border border-[#10B981] bg-[#ECFDF5] text-[#047857]'
-                              : 'bg-[#10B981] text-white hover:bg-[#059669]'
-                          }`}
-                        >
-                          {isEquipped ? 'Đang mặc ✓' : 'Mặc trang phục'}
-                        </button>
-                      ) : (
-                        <div className="flex items-center justify-center gap-1.5 rounded-lg border border-dashed border-[#CBD5E1] bg-white px-3 py-2 text-xs font-semibold text-[#94A3B8]">
-                          <Lock className="h-3.5 w-3.5" />
-                          Mở ở mốc {milestone.days} ngày
-                        </div>
-                      )
-                    ) : (
-                      <div className="flex items-center justify-between text-xs font-semibold text-[#475569]">
-                        <span>Trang phục mặc định</span>
-                        <button
-                          type="button"
-                          onClick={() => onSelectSkin && onSelectSkin('classic')}
-                          className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${
-                            activeSkinId === 'classic'
-                              ? 'bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0]'
-                              : 'border border-[#CBD5E1] bg-white text-[#475569] hover:border-[#10B981] hover:text-[#047857]'
-                          }`}
-                        >
-                          {activeSkinId === 'classic' ? 'Đang mặc ✓' : 'Mặc Nguyên bản'}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Unlocked Wardrobe Summary Strip */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5 text-xs">
-            <span className="font-semibold text-[#475569]">
-              Tủ trang phục đã mở:{' '}
-              <strong className="text-[#047857]">
-                {unlockedSkinIds.length}/{OUTFIT_SKINS.length}
-              </strong>
-            </span>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {OUTFIT_SKINS.map((skin) => {
-                const isUnlocked = unlockedSkinIds.includes(skin.id);
-                const isActive = activeSkinId === skin.id;
-                return (
-                  <button
-                    key={skin.id}
-                    type="button"
-                    disabled={!isUnlocked}
-                    onClick={() => isUnlocked && onSelectSkin && onSelectSkin(skin.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold transition ${
-                      isActive
-                        ? 'bg-[#10B981] text-white'
-                        : isUnlocked
-                        ? 'border border-[#CBD5E1] bg-white text-[#334155] hover:border-[#10B981] hover:text-[#047857]'
-                        : 'cursor-not-allowed border border-[#E2E8F0] bg-[#F1F5F9] text-[#94A3B8]'
-                    }`}
-                  >
-                    <span
-                      className="h-2 w-2 rounded-full"
-                      style={{ backgroundColor: isActive ? '#FFFFFF' : skin.accent }}
-                    />
-                    {skin.name}
-                    {!isUnlocked && <Lock className="h-3 w-3" />}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* SECTION 2: Day 0 — Beginner Pinyin & 4 Tones */}
+        {/* SECTION 1: Day 0 — Beginner Pinyin & 4 Tones */}
         <section className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm">
           <button
             type="button"
@@ -341,7 +129,7 @@ export default function RoadmapTab({
               </span>
               <div>
                 <h2 className="text-lg font-bold text-[#1E293B]">
-                  2. Ngày 0 — Nhập môn cho người chưa biết gì (4 Thanh điệu &amp; Pinyin)
+                  1. Ngày 0 — Nhập môn cho người chưa biết gì (4 Thanh điệu &amp; Pinyin)
                 </h2>
                 <p className="text-sm text-[#64748B]">
                   Chưa từng học tiếng Trung? Nghe thử 4 thanh điệu kinh điển này trước khi vào Ngày 1 nhé!
@@ -520,7 +308,7 @@ export default function RoadmapTab({
                     className="inline-flex items-center gap-2 rounded-xl bg-[#10B981] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#059669]"
                   >
                     <Swords className="h-4 w-4" />
-                    Vào Đấu trí ôn Ngày {selectedDay}
+                    Luyện tập ôn Ngày {selectedDay}
                   </button>
                 </div>
               </div>

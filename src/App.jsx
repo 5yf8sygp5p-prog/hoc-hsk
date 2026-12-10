@@ -22,6 +22,7 @@ import Explorer from './components/Explorer';
 import Lobby from './components/Lobby';
 import BattleScreen from './components/BattleScreen';
 import AuthModal from './components/AuthModal';
+import MusicPlayer from './components/MusicPlayer';
 
 function pickBotHero(playerHeroId) {
   const others = HERO_CLASSES.filter((h) => h.id !== playerHeroId);
@@ -171,92 +172,93 @@ export default function App() {
     setScreen('battle');
   };
 
-  if (screen === 'battle') {
-    return (
-      <BattleScreen
-        playerHero={selectedHero}
-        botHero={botHero}
-        playerSkin={selectedSkinId}
-        botSkin="classic"
-        arenaBg={arenaBg}
-        playerName={user?.nickname || null}
-        scope={selectedScope}
-        scopeWords={scopeWords}
-        onExitToLobby={() => {
-          setCustomBattleDay(null);
-          setScreen('lobby');
-        }}
-      />
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-[#F5F7FA] text-[#1E293B]">
-      <Sidebar
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        totalWords={hsk1Words.length}
-        checkInDays={progress.checkInDays}
-        user={user}
-        onOpenAuth={() => setIsAuthModalOpen(true)}
-        onLogout={handleLogout}
-      />
+    <>
+      {screen === 'battle' ? (
+        <BattleScreen
+          playerHero={selectedHero}
+          botHero={botHero}
+          playerSkin="classic"
+          botSkin="classic"
+          arenaBg="starry"
+          playerName={user?.nickname || null}
+          scope={selectedScope}
+          scopeWords={scopeWords}
+          onExitToLobby={() => {
+            setCustomBattleDay(null);
+            setScreen('lobby');
+          }}
+        />
+      ) : (
+        <div className="min-h-screen bg-[#F5F7FA] text-[#1E293B]">
+          <Sidebar
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+            totalWords={hsk1Words.length}
+            completedDaysCount={progress.completedDays.length}
+            user={user}
+            onOpenAuth={() => setIsAuthModalOpen(true)}
+            onLogout={handleLogout}
+          />
 
-      {toastMessage && (
-        <div className="fixed right-6 top-5 z-50 rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm font-semibold text-[#1E293B] shadow-lg">
-          {toastMessage}
+          {toastMessage && (
+            <div className="fixed right-6 top-5 z-50 rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm font-semibold text-[#1E293B] shadow-lg">
+              {toastMessage}
+            </div>
+          )}
+
+          <main className="min-h-screen pl-[220px]">
+            <div className="mx-auto max-w-[1280px] px-6 py-6 lg:px-8">
+              {activeTab === 'roadmap' && (
+                <RoadmapTab
+                  words={hsk1Words}
+                  progress={progress}
+                  onCheckIn={handleCheckIn}
+                  onSimulateNextDay={handleSimulateNextDay}
+                  onToggleDayComplete={handleToggleDayComplete}
+                  selectedSkinId="classic"
+                  onSelectSkin={handleSelectSkin}
+                  onPracticeDayInBattle={handlePracticeDayInBattle}
+                />
+              )}
+
+              {activeTab === 'explore' && <Explorer words={hsk1Words} />}
+
+              {activeTab === 'battle' && (
+                <Lobby
+                  words={hsk1Words}
+                  selectedScopeId={selectedScopeId}
+                  onSelectScope={(id) => {
+                    setCustomBattleDay(null);
+                    setSelectedScopeId(id);
+                  }}
+                  selectedHeroId={selectedHeroId}
+                  onSelectHero={setSelectedHeroId}
+                  selectedSkinId="classic"
+                  onSelectSkin={handleSelectSkin}
+                  unlockedSkinIds={unlockedSkinIds}
+                  arenaBg="starry"
+                  onSelectArenaBg={setArenaBg}
+                  user={user}
+                  onStartBattle={handleStartBattle}
+                  onGoToRoadmap={() => setActiveTab('roadmap')}
+                />
+              )}
+            </div>
+          </main>
+
+          <AuthModal
+            isOpen={isAuthModalOpen}
+            onClose={() => setIsAuthModalOpen(false)}
+            currentUser={user}
+            progress={progress}
+            onLoginSuccess={handleLoginSuccess}
+            onUpdateNickname={handleUpdateNickname}
+            onImportProgress={handleImportProgress}
+          />
         </div>
       )}
-
-      <main className="min-h-screen pl-[220px]">
-        <div className="mx-auto max-w-[1280px] px-6 py-6 lg:px-8">
-          {activeTab === 'roadmap' && (
-            <RoadmapTab
-              words={hsk1Words}
-              progress={progress}
-              onCheckIn={handleCheckIn}
-              onSimulateNextDay={handleSimulateNextDay}
-              onToggleDayComplete={handleToggleDayComplete}
-              selectedSkinId={selectedSkinId}
-              onSelectSkin={handleSelectSkin}
-              onPracticeDayInBattle={handlePracticeDayInBattle}
-            />
-          )}
-
-          {activeTab === 'explore' && <Explorer words={hsk1Words} />}
-
-          {activeTab === 'battle' && (
-            <Lobby
-              words={hsk1Words}
-              selectedScopeId={selectedScopeId}
-              onSelectScope={(id) => {
-                setCustomBattleDay(null);
-                setSelectedScopeId(id);
-              }}
-              selectedHeroId={selectedHeroId}
-              onSelectHero={setSelectedHeroId}
-              selectedSkinId={selectedSkinId}
-              onSelectSkin={handleSelectSkin}
-              unlockedSkinIds={unlockedSkinIds}
-              arenaBg={arenaBg}
-              onSelectArenaBg={setArenaBg}
-              user={user}
-              onStartBattle={handleStartBattle}
-              onGoToRoadmap={() => setActiveTab('roadmap')}
-            />
-          )}
-        </div>
-      </main>
-
-      <AuthModal
-        isOpen={isAuthModalOpen}
-        onClose={() => setIsAuthModalOpen(false)}
-        currentUser={user}
-        progress={progress}
-        onLoginSuccess={handleLoginSuccess}
-        onUpdateNickname={handleUpdateNickname}
-        onImportProgress={handleImportProgress}
-      />
-    </div>
+      <MusicPlayer isBattle={screen === 'battle'} />
+    </>
   );
 }
