@@ -27,11 +27,11 @@ function getGroundShadowTexture() {
 }
 
 const CHARACTER_SPRITES = {
-  // Blossom naturally faces LEFT (-1) in the source artwork
+  // Blossom naturally faces RIGHT (+1) in the new pose
   swordsman: {
     name: 'Blossom',
     url: '/characters/blossom.png',
-    naturalFacing: -1,
+    naturalFacing: 1,
     aura: 0xff5da2,
     size: 2.35,
   },
@@ -88,9 +88,19 @@ function createExtrudedStarGeometry(outerR = 0.16, innerR = 0.07, depth = 0.045,
   return geo;
 }
 
+function createPetalShape(width = 0.11, height = 0.18) {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, -height * 0.5);
+  shape.bezierCurveTo(width, -height * 0.2, width * 0.9, height * 0.45, 0, height * 0.55);
+  shape.bezierCurveTo(-width * 0.9, height * 0.45, -width, -height * 0.2, 0, -height * 0.5);
+  shape.closePath();
+  return shape;
+}
+
 /**
- * Builds 3D unlockable outfit accessories mounted directly on spritePivot so they
- * move, tilt, squash, and flip cleanly with the hero.
+ * Builds elegant, character-tailored 3D glowing aura & orbiting ornaments mounted on
+ * spritePivot behind/around the hero so they move, tilt, squash, and flip cleanly without
+ * ever covering the character's head, bow, or face.
  */
 function buildSkinAccessories(skinId, cfg, glowAccents) {
   const normalizedSkin =
@@ -98,108 +108,29 @@ function buildSkinAccessories(skinId, cfg, glowAccents) {
 
   const skinGroup = new THREE.Group();
   skinGroup.name = `skin_${normalizedSkin}`;
-  const headTopY = cfg.size * 0.43;
 
   if (normalizedSkin === 'hanfu') {
-    const goldMat = new THREE.MeshStandardMaterial({
-      color: 0xfbbf24,
-      emissive: new THREE.Color(0xf59e0b),
-      emissiveIntensity: 0.42,
-      roughness: 0.28,
-      metalness: 0.65,
-    });
-    goldMat.userData.origEmissive = goldMat.emissive.clone();
-    goldMat.userData.origEmissiveIntensity = goldMat.emissiveIntensity;
-    glowAccents.push({ material: goldMat, baseIntensity: 0.42, speed: 2.6, pulseAmp: 0.14 });
-
-    const crimsonMat = new THREE.MeshStandardMaterial({
-      color: 0xdc2626,
-      emissive: new THREE.Color(0xef4444),
-      emissiveIntensity: 0.55,
-      roughness: 0.32,
-      metalness: 0.18,
-    });
-    crimsonMat.userData.origEmissive = crimsonMat.emissive.clone();
-    crimsonMat.userData.origEmissiveIntensity = crimsonMat.emissiveIntensity;
-    glowAccents.push({ material: crimsonMat, baseIntensity: 0.55, speed: 3.1, pulseAmp: 0.2 });
-
-    // Golden Chinese hairpin / tiara ornament above the head
-    const headOrnament = new THREE.Group();
-    headOrnament.position.set(0, headTopY + 0.04, 0.09);
-
-    const tiaraArch = new THREE.Mesh(
-      new THREE.TorusGeometry(0.32, 0.032, 8, 22, Math.PI),
-      goldMat
-    );
-    headOrnament.add(tiaraArch);
-
-    const centerCrest = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.24, 5), goldMat);
-    centerCrest.position.set(0, 0.36, 0);
-    headOrnament.add(centerCrest);
-
-    const leftPetal = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.18, 5), goldMat);
-    leftPetal.position.set(-0.15, 0.29, 0);
-    leftPetal.rotation.z = 0.45;
-    headOrnament.add(leftPetal);
-
-    const rightPetal = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.18, 5), goldMat);
-    rightPetal.position.set(0.15, 0.29, 0);
-    rightPetal.rotation.z = -0.45;
-    headOrnament.add(rightPetal);
-
-    const jadeGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), crimsonMat);
-    jadeGem.position.set(0, 0.22, 0.05);
-    headOrnament.add(jadeGem);
-
-    const hairpinRod = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.96, 8), goldMat);
-    hairpinRod.rotation.z = Math.PI / 2;
-    hairpinRod.position.set(0, 0.12, -0.02);
-    headOrnament.add(hairpinRod);
-
-    const tassels = [];
-    [-1, 1].forEach((dir) => {
-      const tipBead = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), goldMat);
-      tipBead.position.set(dir * 0.48, 0.12, -0.01);
-      headOrnament.add(tipBead);
-
-      const tasselPivot = new THREE.Group();
-      tasselPivot.position.set(dir * 0.48, 0.08, -0.01);
-
-      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.14, 6), goldMat);
-      cord.position.y = -0.07;
-      tasselPivot.add(cord);
-
-      const tasselCone = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.18, 6), crimsonMat);
-      tasselCone.position.y = -0.2;
-      tasselPivot.add(tasselCone);
-
-      headOrnament.add(tasselPivot);
-      tassels.push({ group: tasselPivot, phase: dir < 0 ? 0 : Math.PI * 0.7 });
-    });
-
-    skinGroup.add(headOrnament);
-
-    // Glowing crimson-gold silk ribbon ring behind the hero
+    // Flowing crimson-gold silk ribbon ring behind the character + 4 gentle orbiting golden sakura petals
     const ribbonRing = new THREE.Group();
-    ribbonRing.position.set(0, 0.04, -0.09);
+    ribbonRing.position.set(0, 0.02, -0.1);
 
     const crimsonRibbonMat = new THREE.MeshStandardMaterial({
       color: 0xdc2626,
       emissive: new THREE.Color(0xef4444),
       emissiveIntensity: 0.72,
       transparent: true,
-      opacity: 0.86,
+      opacity: 0.85,
       side: THREE.DoubleSide,
       depthWrite: false,
     });
     crimsonRibbonMat.userData.origEmissive = crimsonRibbonMat.emissive.clone();
     crimsonRibbonMat.userData.origEmissiveIntensity = crimsonRibbonMat.emissiveIntensity;
-    glowAccents.push({ material: crimsonRibbonMat, baseIntensity: 0.72, speed: 2.9, pulseAmp: 0.22 });
+    glowAccents.push({ material: crimsonRibbonMat, baseIntensity: 0.72, speed: 2.8, pulseAmp: 0.2 });
 
     const goldRibbonMat = new THREE.MeshStandardMaterial({
       color: 0xfbbf24,
       emissive: new THREE.Color(0xf59e0b),
-      emissiveIntensity: 0.78,
+      emissiveIntensity: 0.82,
       transparent: true,
       opacity: 0.9,
       side: THREE.DoubleSide,
@@ -207,85 +138,134 @@ function buildSkinAccessories(skinId, cfg, glowAccents) {
     });
     goldRibbonMat.userData.origEmissive = goldRibbonMat.emissive.clone();
     goldRibbonMat.userData.origEmissiveIntensity = goldRibbonMat.emissiveIntensity;
-    glowAccents.push({ material: goldRibbonMat, baseIntensity: 0.78, speed: 3.4, pulseAmp: 0.24 });
+    glowAccents.push({ material: goldRibbonMat, baseIntensity: 0.82, speed: 3.3, pulseAmp: 0.24 });
 
-    const outerSilk = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.052, 8, 36), crimsonRibbonMat);
+    const charGlowMat = new THREE.MeshBasicMaterial({
+      color: cfg.aura,
+      transparent: true,
+      opacity: 0.28,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+
+    const outerSilk = new THREE.Mesh(new THREE.TorusGeometry(0.96, 0.048, 10, 42), crimsonRibbonMat);
     outerSilk.scale.set(1.06, 0.96, 1);
-    const innerGoldSilk = new THREE.Mesh(new THREE.TorusGeometry(0.98, 0.026, 8, 36), goldRibbonMat);
-    innerGoldSilk.rotation.x = 0.28;
-    innerGoldSilk.rotation.y = 0.2;
-    const secondarySilk = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.022, 8, 32), goldRibbonMat);
-    secondarySilk.rotation.x = -0.24;
-    secondarySilk.rotation.y = -0.18;
 
-    ribbonRing.add(outerSilk, innerGoldSilk, secondarySilk);
+    const innerGoldSilk = new THREE.Mesh(new THREE.TorusGeometry(1.02, 0.024, 8, 42), goldRibbonMat);
+    innerGoldSilk.rotation.x = 0.26;
+    innerGoldSilk.rotation.y = 0.18;
+
+    const secondarySilk = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.02, 8, 36), goldRibbonMat);
+    secondarySilk.rotation.x = -0.22;
+    secondarySilk.rotation.y = -0.16;
+
+    const softBackingGlow = new THREE.Mesh(new THREE.RingGeometry(0.76, 0.94, 36), charGlowMat);
+    ribbonRing.add(outerSilk, innerGoldSilk, secondarySilk, softBackingGlow);
     skinGroup.add(ribbonRing);
+
+    // 4 gentle orbiting golden sakura / cloud petals behind the character
+    const petalGeo = new THREE.ShapeGeometry(createPetalShape(0.1, 0.17));
+    const petalColors = [0xfef08a, 0xfbbf24, 0xfca5a5, cfg.aura];
+    const orbitPetals = petalColors.map((pColor, idx) => {
+      const petalMat = new THREE.MeshStandardMaterial({
+        color: pColor,
+        emissive: new THREE.Color(idx % 2 === 0 ? 0xf59e0b : 0xef4444),
+        emissiveIntensity: 0.72,
+        transparent: true,
+        opacity: 0.92,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      petalMat.userData.origEmissive = petalMat.emissive.clone();
+      petalMat.userData.origEmissiveIntensity = petalMat.emissiveIntensity;
+      glowAccents.push({ material: petalMat, baseIntensity: 0.72, speed: 3.0 + idx * 0.35, pulseAmp: 0.18 });
+
+      const petalGroup = new THREE.Group();
+      const petalMesh = new THREE.Mesh(petalGeo, petalMat);
+      const glowDot = new THREE.Mesh(
+        new THREE.CircleGeometry(0.13, 12),
+        new THREE.MeshBasicMaterial({
+          color: 0xfde68a,
+          transparent: true,
+          opacity: 0.38,
+          blending: THREE.AdditiveBlending,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        })
+      );
+      glowDot.position.z = -0.01;
+      petalGroup.add(petalMesh, glowDot);
+      skinGroup.add(petalGroup);
+
+      return {
+        group: petalGroup,
+        mesh: petalMesh,
+        phase: (idx / 4) * Math.PI * 2,
+        rx: 1.08 + (idx % 2) * 0.1,
+        ry: 0.88 + (idx % 2) * 0.08,
+        zOffset: -0.14 - (idx % 2) * 0.04,
+      };
+    });
 
     skinGroup.userData = {
       skinId: 'hanfu',
-      headOrnament,
-      headBaseY: headOrnament.position.y,
       ribbonRing,
-      tassels,
+      orbitPetals,
     };
   } else if (normalizedSkin === 'starlight') {
-    const crownGoldMat = new THREE.MeshStandardMaterial({
-      color: 0xfacc15,
-      emissive: new THREE.Color(0xf59e0b),
-      emissiveIntensity: 0.58,
-      roughness: 0.24,
-      metalness: 0.62,
-    });
-    crownGoldMat.userData.origEmissive = crownGoldMat.emissive.clone();
-    crownGoldMat.userData.origEmissiveIntensity = crownGoldMat.emissiveIntensity;
-    glowAccents.push({ material: crownGoldMat, baseIntensity: 0.58, speed: 3.2, pulseAmp: 0.22 });
+    // Glowing rainbow-gold starlight halo behind the hero + 4 twinkling mini-stars orbiting cleanly around outer perimeter
+    const starlightHalo = new THREE.Group();
+    starlightHalo.position.set(0, 0.04, -0.11);
 
-    const brightStarMat = new THREE.MeshStandardMaterial({
+    const goldHaloMat = new THREE.MeshStandardMaterial({
       color: 0xfef08a,
       emissive: new THREE.Color(0xfacc15),
-      emissiveIntensity: 0.9,
-      roughness: 0.2,
-      metalness: 0.45,
+      emissiveIntensity: 0.88,
+      transparent: true,
+      opacity: 0.9,
+      depthWrite: false,
     });
-    brightStarMat.userData.origEmissive = brightStarMat.emissive.clone();
-    brightStarMat.userData.origEmissiveIntensity = brightStarMat.emissiveIntensity;
-    glowAccents.push({ material: brightStarMat, baseIntensity: 0.9, speed: 3.8, pulseAmp: 0.28 });
+    goldHaloMat.userData.origEmissive = goldHaloMat.emissive.clone();
+    goldHaloMat.userData.origEmissiveIntensity = goldHaloMat.emissiveIntensity;
+    glowAccents.push({ material: goldHaloMat, baseIntensity: 0.88, speed: 3.4, pulseAmp: 0.25 });
 
-    // Bright golden 3D Star Crown floating above the head
-    const starCrown = new THREE.Group();
-    starCrown.position.set(0, headTopY + 0.16, 0.1);
-
-    const crownBand = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.036, 8, 24), crownGoldMat);
-    crownBand.rotation.x = Math.PI / 2;
-    starCrown.add(crownBand);
-
-    const centerStar = new THREE.Mesh(
-      createExtrudedStarGeometry(0.18, 0.078, 0.048, 5),
-      brightStarMat
-    );
-    centerStar.position.set(0, 0.16, 0.04);
-    starCrown.add(centerStar);
-
-    [-1, 1].forEach((dir) => {
-      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.058, 0.19, 5), crownGoldMat);
-      spike.position.set(dir * 0.22, 0.1, 0.02);
-      spike.rotation.z = -dir * 0.35;
-      starCrown.add(spike);
-
-      const miniGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.052, 0), brightStarMat);
-      miniGem.position.set(dir * 0.25, 0.2, 0.02);
-      starCrown.add(miniGem);
+    const rainbowAccentMat = new THREE.MeshBasicMaterial({
+      color: cfg.aura,
+      transparent: true,
+      opacity: 0.45,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false,
     });
 
-    skinGroup.add(starCrown);
+    const cyanShimmerMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.42,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
 
-    // 3 orbiting glowing cyan/gold mini-stars
-    const miniStarGeo = createExtrudedStarGeometry(0.11, 0.048, 0.032, 5);
+    const mainHaloRing = new THREE.Mesh(new THREE.TorusGeometry(0.98, 0.036, 10, 44), goldHaloMat);
+    const rainbowBand = new THREE.Mesh(new THREE.RingGeometry(0.8, 0.95, 40), rainbowAccentMat);
+    const outerCyanRing = new THREE.Mesh(new THREE.TorusGeometry(1.06, 0.018, 8, 44), cyanShimmerMat);
+    outerCyanRing.rotation.x = 0.2;
+    outerCyanRing.rotation.y = -0.16;
+
+    starlightHalo.add(mainHaloRing, rainbowBand, outerCyanRing);
+    skinGroup.add(starlightHalo);
+
+    // 4 twinkling mini-stars orbiting cleanly around the outer perimeter
+    const miniStarGeo = createExtrudedStarGeometry(0.105, 0.045, 0.028, 4);
     const orbitColors = [
-      { color: 0x38bdf8, emissive: 0x0ea5e9, halo: 0x7dd3fc },
       { color: 0xfef08a, emissive: 0xfacc15, halo: 0xfde047 },
-      { color: 0x67e8f9, emissive: 0x22d3ee, halo: 0xa5f3fc },
+      { color: 0x38bdf8, emissive: 0x0ea5e9, halo: 0x7dd3fc },
+      { color: cfg.aura, emissive: cfg.aura, halo: cfg.aura },
+      { color: 0xf0abfc, emissive: 0xe879f9, halo: 0xf5d0fe },
     ];
+
     const orbitStars = orbitColors.map((pal, idx) => {
       const sMat = new THREE.MeshStandardMaterial({
         color: pal.color,
@@ -296,16 +276,16 @@ function buildSkinAccessories(skinId, cfg, glowAccents) {
       });
       sMat.userData.origEmissive = sMat.emissive.clone();
       sMat.userData.origEmissiveIntensity = sMat.emissiveIntensity;
-      glowAccents.push({ material: sMat, baseIntensity: 0.95, speed: 4.0 + idx * 0.5, pulseAmp: 0.25 });
+      glowAccents.push({ material: sMat, baseIntensity: 0.95, speed: 3.8 + idx * 0.45, pulseAmp: 0.26 });
 
       const starHolder = new THREE.Group();
       const starMesh = new THREE.Mesh(miniStarGeo, sMat);
       const halo = new THREE.Mesh(
-        new THREE.CircleGeometry(0.17, 14),
+        new THREE.CircleGeometry(0.16, 14),
         new THREE.MeshBasicMaterial({
           color: pal.halo,
           transparent: true,
-          opacity: 0.5,
+          opacity: 0.48,
           blending: THREE.AdditiveBlending,
           side: THREE.DoubleSide,
           depthWrite: false,
@@ -318,134 +298,119 @@ function buildSkinAccessories(skinId, cfg, glowAccents) {
       return {
         group: starHolder,
         starMesh,
-        phase: (idx / 3) * Math.PI * 2,
-        centerY: 0.2 + idx * 0.14,
-        rx: 0.88 + idx * 0.08,
-        ry: 0.22,
-        rz: 0.22,
+        phase: (idx / 4) * Math.PI * 2,
+        rx: 1.12 + (idx % 2) * 0.08,
+        ry: 0.96 + (idx % 2) * 0.06,
+        zOffset: -0.08 - (idx % 2) * 0.06,
       };
     });
 
     skinGroup.userData = {
       skinId: 'starlight',
-      starCrown,
-      crownBaseY: starCrown.position.y,
+      starlightHalo,
       orbitStars,
     };
   } else if (normalizedSkin === 'champion') {
-    const imperialGoldMat = new THREE.MeshStandardMaterial({
-      color: 0xfbbf24,
-      emissive: new THREE.Color(0xf59e0b),
-      emissiveIntensity: 0.56,
-      roughness: 0.25,
-      metalness: 0.68,
-    });
-    imperialGoldMat.userData.origEmissive = imperialGoldMat.emissive.clone();
-    imperialGoldMat.userData.origEmissiveIntensity = imperialGoldMat.emissiveIntensity;
-    glowAccents.push({ material: imperialGoldMat, baseIntensity: 0.56, speed: 2.8, pulseAmp: 0.2 });
+    // Radiant double golden dragon-gold energy ring + rising golden sparkle motes behind the character
+    const outerDragonRing = new THREE.Group();
+    outerDragonRing.position.set(0, 0.04, -0.11);
 
-    const royalRedMat = new THREE.MeshStandardMaterial({
-      color: 0xb91c1c,
-      emissive: new THREE.Color(0x991b1b),
-      emissiveIntensity: 0.28,
-      roughness: 0.38,
-      metalness: 0.18,
-    });
+    const innerDragonRing = new THREE.Group();
+    innerDragonRing.position.set(0, 0.04, -0.09);
 
-    // Imperial Golden Scholar Hat (Mũ Trạng Nguyên with golden side wings) above the head
-    const scholarHat = new THREE.Group();
-    scholarHat.position.set(0, headTopY + 0.08, 0.1);
-
-    const capBase = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.17, 14), royalRedMat);
-    scholarHat.add(capBase);
-
-    const capRim = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.032, 8, 24), imperialGoldMat);
-    capRim.rotation.x = Math.PI / 2;
-    capRim.position.y = -0.07;
-    scholarHat.add(capRim);
-
-    const upperTier = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.2, 0.24), royalRedMat);
-    upperTier.position.set(0, 0.16, -0.02);
-    scholarHat.add(upperTier);
-
-    const topPlate = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.045, 0.28), imperialGoldMat);
-    topPlate.position.set(0, 0.27, -0.02);
-    scholarHat.add(topPlate);
-
-    const frontMedallion = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), imperialGoldMat);
-    frontMedallion.position.set(0, 0.06, 0.24);
-    scholarHat.add(frontMedallion);
-
-    // Iconic two horizontal golden scholar side wings
-    [-1, 1].forEach((dir) => {
-      const wing = new THREE.Group();
-      wing.position.set(dir * 0.32, 0.04, 0);
-      wing.rotation.z = dir * 0.12;
-
-      const wingArm = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.095, 0.038), imperialGoldMat);
-      wingArm.position.x = dir * 0.2;
-      wing.add(wingArm);
-
-      const wingTip = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.042, 12), imperialGoldMat);
-      wingTip.rotation.x = Math.PI / 2;
-      wingTip.position.x = dir * 0.42;
-      wing.add(wingTip);
-
-      const wingInner = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.042, 0.045), royalRedMat);
-      wingInner.position.x = dir * 0.18;
-      wing.add(wingInner);
-
-      scholarHat.add(wing);
-    });
-
-    skinGroup.add(scholarHat);
-
-    // Radiant golden halo ring behind the hero
-    const haloRing = new THREE.Group();
-    haloRing.position.set(0, 0.08, -0.09);
-
-    const haloTorusMat = new THREE.MeshStandardMaterial({
+    const dragonGoldMat = new THREE.MeshStandardMaterial({
       color: 0xfacc15,
       emissive: new THREE.Color(0xf59e0b),
-      emissiveIntensity: 0.9,
+      emissiveIntensity: 0.95,
+      roughness: 0.22,
+      metalness: 0.65,
       transparent: true,
       opacity: 0.92,
       depthWrite: false,
     });
-    haloTorusMat.userData.origEmissive = haloTorusMat.emissive.clone();
-    haloTorusMat.userData.origEmissiveIntensity = haloTorusMat.emissiveIntensity;
-    glowAccents.push({ material: haloTorusMat, baseIntensity: 0.9, speed: 3.0, pulseAmp: 0.26 });
+    dragonGoldMat.userData.origEmissive = dragonGoldMat.emissive.clone();
+    dragonGoldMat.userData.origEmissiveIntensity = dragonGoldMat.emissiveIntensity;
+    glowAccents.push({ material: dragonGoldMat, baseIntensity: 0.95, speed: 3.0, pulseAmp: 0.26 });
 
-    const haloTorus = new THREE.Mesh(new THREE.TorusGeometry(0.94, 0.052, 10, 36), haloTorusMat);
-    const haloGlow = new THREE.Mesh(
-      new THREE.RingGeometry(0.72, 0.9, 32),
+    const brightGoldMat = new THREE.MeshStandardMaterial({
+      color: 0xfef08a,
+      emissive: new THREE.Color(0xfbbf24),
+      emissiveIntensity: 1.0,
+      transparent: true,
+      opacity: 0.9,
+      depthWrite: false,
+    });
+    brightGoldMat.userData.origEmissive = brightGoldMat.emissive.clone();
+    brightGoldMat.userData.origEmissiveIntensity = brightGoldMat.emissiveIntensity;
+    glowAccents.push({ material: brightGoldMat, baseIntensity: 1.0, speed: 3.6, pulseAmp: 0.25 });
+
+    const outerTorus = new THREE.Mesh(new THREE.TorusGeometry(1.04, 0.044, 10, 44), dragonGoldMat);
+    const outerAuraGlow = new THREE.Mesh(
+      new THREE.RingGeometry(0.84, 1.02, 40),
       new THREE.MeshBasicMaterial({
         color: 0xfef08a,
         transparent: true,
-        opacity: 0.44,
+        opacity: 0.36,
         blending: THREE.AdditiveBlending,
         side: THREE.DoubleSide,
         depthWrite: false,
       })
     );
-    haloRing.add(haloTorus, haloGlow);
+    outerDragonRing.add(outerTorus, outerAuraGlow);
 
-    const rayGeo = new THREE.ConeGeometry(0.055, 0.24, 4);
+    // 8 radiant golden crest spikes around the outer dragon ring
+    const rayGeo = new THREE.ConeGeometry(0.048, 0.22, 4);
     for (let i = 0; i < 8; i++) {
       const ang = (i / 8) * Math.PI * 2;
-      const ray = new THREE.Mesh(rayGeo, haloTorusMat);
-      ray.position.set(Math.cos(ang) * 1.08, Math.sin(ang) * 1.08, 0);
+      const ray = new THREE.Mesh(rayGeo, i % 2 === 0 ? dragonGoldMat : brightGoldMat);
+      ray.position.set(Math.cos(ang) * 1.15, Math.sin(ang) * 1.15, 0);
       ray.rotation.z = ang - Math.PI / 2;
-      haloRing.add(ray);
+      outerDragonRing.add(ray);
     }
 
-    skinGroup.add(haloRing);
+    const innerTorus = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.026, 8, 36), brightGoldMat);
+    const charAccentRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.7, 0.82, 36),
+      new THREE.MeshBasicMaterial({
+        color: cfg.aura,
+        transparent: true,
+        opacity: 0.34,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      })
+    );
+    innerDragonRing.add(innerTorus, charAccentRing);
+
+    skinGroup.add(outerDragonRing, innerDragonRing);
+
+    // Rising golden sparkle motes behind the character
+    const moteGeo = new THREE.OctahedronGeometry(0.055, 0);
+    const risingMotes = Array.from({ length: 6 }, (_, idx) => {
+      const moteMat = new THREE.MeshBasicMaterial({
+        color: idx % 2 === 0 ? 0xfef08a : 0xfbbf24,
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const mote = new THREE.Mesh(moteGeo, moteMat);
+      const baseX = (idx - 2.5) * 0.38;
+      mote.position.set(baseX, -0.7 + idx * 0.25, -0.15);
+      skinGroup.add(mote);
+      return {
+        mesh: mote,
+        baseX,
+        speed: 0.55 + (idx % 3) * 0.2,
+        phase: idx * 1.15,
+      };
+    });
 
     skinGroup.userData = {
       skinId: 'champion',
-      scholarHat,
-      hatBaseY: scholarHat.position.y,
-      haloRing,
+      outerDragonRing,
+      innerDragonRing,
+      risingMotes,
     };
   } else {
     skinGroup.userData = { skinId: 'classic' };
@@ -564,7 +529,7 @@ function buildActionFXGroup(cfg, desiredFacing) {
  * Renders the exact Powerpuff Girls (Power of Four) artwork as a crisp 2.5D floating
  * superhero inside the 3D BattleArena, oriented cleanly toward the front camera and
  * facing their opponent, with soft ground shadow blob, 3D glowing aura ring,
- * unlockable 3D outfit accessories, attachable action energy FX, and full
+ * unlockable 3D skin aura ornaments, attachable action energy FX, and full
  * BattleArena animation/hit-flash compatibility.
  */
 export function createChibiCharacter(classType = 'swordsman', options = {}) {
@@ -653,7 +618,7 @@ export function createChibiCharacter(classType = 'swordsman', options = {}) {
   spritePlane.scale.set(baseFlipX, 1, 1);
   spritePivot.add(spritePlane);
 
-  // 3D Unlockable Outfit Accessories mounted on spritePivot
+  // 3D Unlockable Character-Tailored Aura & Ornaments mounted on spritePivot
   const { skinGroup, skinId } = buildSkinAccessories(requestedSkin, cfg, glowAccents);
   spritePivot.add(skinGroup);
 
@@ -674,7 +639,7 @@ export function createChibiCharacter(classType = 'swordsman', options = {}) {
   auraMat.userData.origEmissive = auraMat.emissive.clone();
   auraMat.userData.origEmissiveIntensity = auraMat.emissiveIntensity;
 
-  const auraRing = new THREE.Mesh(new THREE.RingGeometry(0.68, 0.80, 36), auraMat);
+  const auraRing = new THREE.Mesh(new THREE.RingGeometry(0.68, 0.8, 36), auraMat);
   auraRing.position.set(side === 'bot' ? -0.14 : 0.14, cfg.size * 0.48, 0);
   auraRing.rotation.y = side === 'bot' ? Math.PI / 2 : -Math.PI / 2;
   bodyGroup.add(auraRing);

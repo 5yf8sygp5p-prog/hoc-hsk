@@ -196,12 +196,12 @@ function normalizeProgress(raw) {
   };
 }
 
-export function loadProgress() {
+export function loadProgress(storageKey = STORAGE_KEY) {
   try {
     if (typeof window === 'undefined' || !window.localStorage) {
       return { ...DEFAULT_PROGRESS, completedDays: [], rewardedDays: [] };
     }
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(storageKey);
     if (!raw) {
       return { ...DEFAULT_PROGRESS, completedDays: [], rewardedDays: [] };
     }
@@ -211,11 +211,11 @@ export function loadProgress() {
   }
 }
 
-export function saveProgress(state) {
+export function saveProgress(state, storageKey = STORAGE_KEY) {
   const normalized = normalizeProgress(state);
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+      window.localStorage.setItem(storageKey, JSON.stringify(normalized));
     }
   } catch {
     // Ignore storage quota or private browsing errors

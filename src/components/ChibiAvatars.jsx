@@ -1,256 +1,311 @@
-import React from 'react';
+import React, { useId } from 'react';
 
 const CHARACTER_MEDIA = {
   swordsman: {
     src: '/characters/blossom.png',
     alt: 'Blossom',
     bg: 'bg-pink-50',
+    classicRing: 'ring-2 ring-pink-300 shadow-[0_0_10px_rgba(255,93,162,0.28)]',
+    accent: '#FF5DA2',
+    accentLight: '#FBCFE8',
+    accentDeep: '#DB2777',
+    glowRgba: 'rgba(255, 93, 162, 0.42)',
   },
   archer: {
     src: '/characters/bubbles.png',
     alt: 'Bubbles',
     bg: 'bg-sky-50',
+    classicRing: 'ring-2 ring-sky-300 shadow-[0_0_10px_rgba(56,189,248,0.28)]',
+    accent: '#38BDF8',
+    accentLight: '#BAE6FD',
+    accentDeep: '#0284C7',
+    glowRgba: 'rgba(56, 189, 248, 0.42)',
   },
   mage: {
     src: '/characters/bliss.png',
     alt: 'Bliss',
     bg: 'bg-purple-50',
+    classicRing: 'ring-2 ring-purple-300 shadow-[0_0_10px_rgba(168,85,247,0.28)]',
+    accent: '#A855F7',
+    accentLight: '#E9D5FF',
+    accentDeep: '#7E22CE',
+    glowRgba: 'rgba(168, 85, 247, 0.42)',
   },
   monk: {
     src: '/characters/buttercup.png',
     alt: 'Buttercup',
     bg: 'bg-emerald-50',
+    classicRing: 'ring-2 ring-emerald-300 shadow-[0_0_10px_rgba(34,197,94,0.28)]',
+    accent: '#22C55E',
+    accentLight: '#BBF7D0',
+    accentDeep: '#15803D',
+    glowRgba: 'rgba(34, 197, 94, 0.42)',
   },
 };
 
-const SKIN_RING_STYLES = {
-  classic: '',
-  hanfu:
-    'ring-[2.5px] ring-amber-400 shadow-[0_0_12px_rgba(245,158,11,0.35)]',
-  starlight:
-    'ring-[2.5px] ring-amber-300 shadow-[0_0_14px_rgba(251,191,36,0.45)]',
-  champion:
-    'ring-[2.5px] ring-purple-500 shadow-[0_0_16px_rgba(168,85,247,0.45),0_0_8px_rgba(245,158,11,0.45)]',
-};
-
-function SkinAccessoryOverlay({ skinId }) {
+function getSkinFrameClass(skinId, info) {
   if (skinId === 'hanfu') {
-    // Red-gold Chinese hairpin / tiara ornament + warm gold rim detail
+    return 'ring-[2.5px] ring-amber-400 shadow-[0_0_12px_rgba(239,68,68,0.28),0_0_8px_rgba(245,158,11,0.38)]';
+  }
+  if (skinId === 'starlight') {
+    return 'ring-[2.5px] ring-amber-300 shadow-[0_0_14px_rgba(250,204,21,0.42)]';
+  }
+  if (skinId === 'champion') {
+    return 'ring-[2.5px] ring-amber-400 shadow-[0_0_16px_rgba(245,158,11,0.48),0_0_6px_rgba(254,240,138,0.65)]';
+  }
+  return info.classicRing;
+}
+
+function SkinFrameOrnament({ skinId, info, uid }) {
+  if (skinId === 'hanfu') {
+    const ringGradId = `hanfu-ring-${uid}`;
+    const badgeGradId = `hanfu-badge-${uid}`;
+    // Refined golden-crimson Chinese cloud border ring + small glowing corner sakura/lantern badge (bottom-right)
     return (
       <svg
         viewBox="0 0 100 100"
         className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
         aria-hidden="true"
       >
-        {/* Subtle warm gold inner rim */}
+        <defs>
+          <linearGradient id={ringGradId} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#FBBF24" />
+            <stop offset="45%" stopColor="#EF4444" />
+            <stop offset="80%" stopColor={info.accent} />
+            <stop offset="100%" stopColor="#F59E0B" />
+          </linearGradient>
+          <radialGradient id={badgeGradId} cx="35%" cy="35%" r="70%">
+            <stop offset="0%" stopColor="#FEF3C7" />
+            <stop offset="55%" stopColor="#EF4444" />
+            <stop offset="100%" stopColor="#B91C1C" />
+          </radialGradient>
+        </defs>
+
+        {/* Outer golden-crimson Chinese silk border ring */}
         <circle
           cx="50"
           cy="50"
-          r="48.5"
+          r="50.5"
+          fill="none"
+          stroke={`url(#${ringGradId})`}
+          strokeWidth="2.4"
+        />
+        {/* Delicate dashed gold inner filigree */}
+        <circle
+          cx="50"
+          cy="50"
+          r="47.2"
+          fill="none"
+          stroke="#FDE68A"
+          strokeWidth="1.1"
+          strokeDasharray="5 4"
+          opacity="0.88"
+        />
+
+        {/* Left & Right subtle Chinese cloud scroll accents along the outer rim */}
+        <path
+          d="M 1 42 C -3 45, -3 55, 1 58"
           fill="none"
           stroke="#F59E0B"
           strokeWidth="1.8"
-          strokeDasharray="6 3"
-          opacity="0.7"
+          strokeLinecap="round"
         />
-        {/* Hairpin horizontal gold rod */}
-        <g transform="translate(0, -4)">
-          <line
-            x1="22"
-            y1="14"
-            x2="78"
-            y2="14"
-            stroke="#D97706"
-            strokeWidth="2.8"
-            strokeLinecap="round"
-          />
-          <line
-            x1="24"
-            y1="13.2"
-            x2="76"
-            y2="13.2"
+        <path
+          d="M 99 42 C 103 45, 103 55, 99 58"
+          fill="none"
+          stroke="#F59E0B"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+        <circle cx="-1" cy="50" r="2.1" fill="#FDE68A" stroke="#DC2626" strokeWidth="0.9" />
+        <circle cx="101" cy="50" r="2.1" fill="#FDE68A" stroke="#DC2626" strokeWidth="0.9" />
+
+        {/* Small glowing corner sakura / lantern medallion badge at bottom-right */}
+        <g transform="translate(82, 82)">
+          <circle
+            cx="0"
+            cy="0"
+            r="11.5"
+            fill={`url(#${badgeGradId})`}
             stroke="#FDE68A"
-            strokeWidth="1"
-            strokeLinecap="round"
+            strokeWidth="1.6"
           />
-          {/* Left & Right dangling red tassels */}
-          <line x1="25" y1="15" x2="22" y2="26" stroke="#DC2626" strokeWidth="2.2" strokeLinecap="round" />
-          <circle cx="25" cy="14" r="2.6" fill="#FBBF24" stroke="#B45309" strokeWidth="0.9" />
-          <circle cx="22" cy="27" r="2.2" fill="#EF4444" />
-
-          <line x1="75" y1="15" x2="78" y2="26" stroke="#DC2626" strokeWidth="2.2" strokeLinecap="round" />
-          <circle cx="75" cy="14" r="2.6" fill="#FBBF24" stroke="#B45309" strokeWidth="0.9" />
-          <circle cx="78" cy="27" r="2.2" fill="#EF4444" />
-
-          {/* Center golden phoenix hairpin crown */}
-          <path
-            d="M35 16 Q42 4 50 3 Q58 4 65 16 Q57 13 50 15 Q43 13 35 16 Z"
-            fill="#F59E0B"
-            stroke="#B45309"
-            strokeWidth="1.2"
-            strokeLinejoin="round"
-          />
-          {/* Floral gold petals */}
-          <circle cx="42" cy="11" r="2.5" fill="#FDE68A" stroke="#D97706" strokeWidth="0.8" />
-          <circle cx="58" cy="11" r="2.5" fill="#FDE68A" stroke="#D97706" strokeWidth="0.8" />
-          {/* Center ruby jewel */}
-          <ellipse cx="50" cy="10.5" rx="4" ry="4.5" fill="#DC2626" stroke="#FDE68A" strokeWidth="1.2" />
-          <circle cx="48.8" cy="9" r="1.2" fill="#FCA5A5" />
+          {/* 5-petal golden sakura blossom inside badge */}
+          {[0, 72, 144, 216, 288].map((deg) => (
+            <ellipse
+              key={deg}
+              cx="0"
+              cy="-4.2"
+              rx="2.3"
+              ry="3.6"
+              fill="#FEF3C7"
+              transform={`rotate(${deg})`}
+            />
+          ))}
+          <circle cx="0" cy="0" r="2.1" fill="#F59E0B" />
         </g>
       </svg>
     );
   }
 
   if (skinId === 'starlight') {
-    // Sparkling golden star crown + twinkling stars around rim
+    const starGradId = `starlight-ring-${uid}`;
+    // Dreamy glowing gradient ring + twinkling 4-point stars around the outer rim
     return (
       <svg
         viewBox="0 0 100 100"
         className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
         aria-hidden="true"
       >
-        {/* Top sparkling star crown */}
-        <g transform="translate(0, -6)">
-          <path
-            d="M32 18 L36 6 L44 13 L50 2 L56 13 L64 6 L68 18 Z"
-            fill="#FBBF24"
-            stroke="#D97706"
-            strokeWidth="1.4"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M34 16.5 L66 16.5"
-            stroke="#FEF3C7"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-          />
-          {/* Crown gems */}
-          <circle cx="50" cy="12" r="2.4" fill="#38BDF8" stroke="#FFFFFF" strokeWidth="0.8" />
-          <circle cx="39" cy="14" r="1.6" fill="#FEF08A" />
-          <circle cx="61" cy="14" r="1.6" fill="#FEF08A" />
-          {/* Top star tip */}
-          <path
-            d="M50 -3 L51.5 0.5 L55 2 L51.5 3.5 L50 7 L48.5 3.5 L45 2 L48.5 0.5 Z"
-            fill="#FEF08A"
-            stroke="#F59E0B"
-            strokeWidth="0.6"
-          />
-        </g>
+        <defs>
+          <linearGradient id={starGradId} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor={info.accent} />
+            <stop offset="35%" stopColor="#FDE047" />
+            <stop offset="70%" stopColor="#38BDF8" />
+            <stop offset="100%" stopColor={info.accent} />
+          </linearGradient>
+        </defs>
 
-        {/* Twinkling stars around the rim */}
-        <path
-          d="M11 24 L12.8 28.2 L17 30 L12.8 31.8 L11 36 L9.2 31.8 L5 30 L9.2 28.2 Z"
-          fill="#FDE047"
-          stroke="#F59E0B"
-          strokeWidth="0.7"
+        {/* Outer dreamy starlight gradient halo */}
+        <circle
+          cx="50"
+          cy="50"
+          r="50.8"
+          fill="none"
+          stroke={`url(#${starGradId})`}
+          strokeWidth="2.8"
         />
-        <path
-          d="M89 22 L90.6 25.8 L94.5 27.5 L90.6 29.2 L89 33 L87.4 29.2 L83.5 27.5 L87.4 25.8 Z"
-          fill="#FDE047"
-          stroke="#F59E0B"
-          strokeWidth="0.7"
+        <circle
+          cx="50"
+          cy="50"
+          r="53.5"
+          fill="none"
+          stroke={info.accentLight}
+          strokeWidth="1"
+          strokeDasharray="2 5"
+          opacity="0.75"
         />
+
+        {/* Twinkling 4-point stars neatly placed outside the circle rim */}
         <path
-          d="M14 73 L15.2 75.8 L18 77 L15.2 78.2 L14 81 L12.8 78.2 L10 77 L12.8 75.8 Z"
+          d="M 8 18 L 10 22.5 L 14.5 24.5 L 10 26.5 L 8 31 L 6 26.5 L 1.5 24.5 L 6 22.5 Z"
           fill="#FEF08A"
           stroke="#F59E0B"
-          strokeWidth="0.6"
+          strokeWidth="0.7"
         />
         <path
-          d="M86 72 L87.5 75.5 L91 77 L87.5 78.5 L86 82 L84.5 78.5 L81 77 L84.5 75.5 Z"
-          fill="#38BDF8"
+          d="M 92 16 L 93.8 20 L 97.8 21.8 L 93.8 23.6 L 92 27.6 L 90.2 23.6 L 86.2 21.8 L 90.2 20 Z"
+          fill="#FFFFFF"
+          stroke={info.accent}
+          strokeWidth="0.8"
+        />
+        <path
+          d="M 10 74 L 11.4 77.2 L 14.6 78.6 L 11.4 80 L 10 83.2 L 8.6 80 L 5.4 78.6 L 8.6 77.2 Z"
+          fill="#7DD3FC"
           stroke="#FFFFFF"
           strokeWidth="0.6"
         />
-        <circle cx="22" cy="14" r="1.8" fill="#FEF08A" />
-        <circle cx="79" cy="14" r="1.8" fill="#FEF08A" />
+        <path
+          d="M 88 73 L 90.2 78 L 95.2 80.2 L 90.2 82.4 L 88 87.4 L 85.8 82.4 L 80.8 80.2 L 85.8 78 Z"
+          fill="#FDE047"
+          stroke="#F59E0B"
+          strokeWidth="0.75"
+        />
+
+        {/* Subtle outer sparkle dots */}
+        <circle cx="24" cy="4" r="1.8" fill="#FEF08A" />
+        <circle cx="77" cy="4" r="1.6" fill={info.accentLight} />
+        <circle cx="98" cy="54" r="1.7" fill="#FEF08A" />
       </svg>
     );
   }
 
   if (skinId === 'champion') {
-    // Imperial golden scholar crown (Mũ Trạng Nguyên) + radiant gold/purple glow
+    const champRingId = `champion-ring-${uid}`;
+    const champBadgeId = `champion-badge-${uid}`;
+    // Radiant golden laurel/crown crest neatly framing the outer border + golden shimmer badge (bottom-right)
     return (
       <svg
         viewBox="0 0 100 100"
         className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
         aria-hidden="true"
       >
-        {/* Radiant inner gold ring */}
+        <defs>
+          <linearGradient id={champRingId} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#FEF08A" />
+            <stop offset="35%" stopColor="#F59E0B" />
+            <stop offset="68%" stopColor={info.accent} />
+            <stop offset="100%" stopColor="#FBBF24" />
+          </linearGradient>
+          <radialGradient id={champBadgeId} cx="35%" cy="30%" r="75%">
+            <stop offset="0%" stopColor="#FEF9C3" />
+            <stop offset="55%" stopColor="#F59E0B" />
+            <stop offset="100%" stopColor="#B45309" />
+          </radialGradient>
+        </defs>
+
+        {/* Double radiant golden border */}
         <circle
           cx="50"
           cy="50"
-          r="48"
+          r="50.8"
+          fill="none"
+          stroke={`url(#${champRingId})`}
+          strokeWidth="2.8"
+        />
+        <circle
+          cx="50"
+          cy="50"
+          r="47.4"
+          fill="none"
+          stroke="#FEF08A"
+          strokeWidth="1.1"
+          opacity="0.9"
+        />
+
+        {/* Left & Right golden laurel arcs framing the outer rim */}
+        <path
+          d="M 8 78 A 48 48 0 0 1 6 24"
           fill="none"
           stroke="#FBBF24"
           strokeWidth="2"
-          opacity="0.85"
+          strokeLinecap="round"
         />
-        {/* Mũ Trạng Nguyên at top */}
-        <g transform="translate(0, -8)">
-          {/* Left & Right iconic wing flaps (cánh chuồn) */}
-          <path
-            d="M32 18 C20 16, 12 11, 13 6 C14 2, 24 6, 33 13 Z"
-            fill="#7C3AED"
-            stroke="#FBBF24"
-            strokeWidth="1.6"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M68 18 C80 16, 88 11, 87 6 C86 2, 76 6, 67 13 Z"
-            fill="#7C3AED"
-            stroke="#FBBF24"
-            strokeWidth="1.6"
-            strokeLinejoin="round"
-          />
-          {/* Wing gold filigree lines */}
-          <path d="M18 9 Q24 10 30 14" fill="none" stroke="#FDE68A" strokeWidth="1" strokeLinecap="round" />
-          <path d="M82 9 Q76 10 70 14" fill="none" stroke="#FDE68A" strokeWidth="1" strokeLinecap="round" />
+        <path
+          d="M 92 78 A 48 48 0 0 0 94 24"
+          fill="none"
+          stroke="#FBBF24"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+        {/* Golden laurel leaf accents along left rim */}
+        <ellipse cx="1.5" cy="36" rx="2.2" ry="4" transform="rotate(-24 1.5 36)" fill="#FDE047" stroke="#B45309" strokeWidth="0.6" />
+        <ellipse cx="-1" cy="50" rx="2.2" ry="4.2" transform="rotate(-6 -1 50)" fill="#FBBF24" stroke="#B45309" strokeWidth="0.6" />
+        <ellipse cx="1.5" cy="64" rx="2.2" ry="4" transform="rotate(18 1.5 64)" fill="#FDE047" stroke="#B45309" strokeWidth="0.6" />
+        {/* Golden laurel leaf accents along right rim */}
+        <ellipse cx="98.5" cy="36" rx="2.2" ry="4" transform="rotate(24 98.5 36)" fill="#FDE047" stroke="#B45309" strokeWidth="0.6" />
+        <ellipse cx="101" cy="50" rx="2.2" ry="4.2" transform="rotate(6 101 50)" fill="#FBBF24" stroke="#B45309" strokeWidth="0.6" />
+        <ellipse cx="98.5" cy="64" rx="2.2" ry="4" transform="rotate(-18 98.5 64)" fill="#FDE047" stroke="#B45309" strokeWidth="0.6" />
 
-          {/* Main imperial cap dome */}
-          <path
-            d="M33 20 L35 6 Q50 0 65 6 L67 20 Z"
-            fill="#DC2626"
-            stroke="#F59E0B"
+        {/* Subtle golden crown shimmer badge at bottom-right (never covers character's head!) */}
+        <g transform="translate(83, 83)">
+          <circle
+            cx="0"
+            cy="0"
+            r="12"
+            fill={`url(#${champBadgeId})`}
+            stroke="#FEF9C3"
             strokeWidth="1.6"
+          />
+          <path
+            d="M -5.8 3.6 L -6.8 -3.2 L -2.6 0.4 L 0 -4.8 L 2.6 0.4 L 6.8 -3.2 L 5.8 3.6 Z"
+            fill="#FEF9C3"
+            stroke="#92400E"
+            strokeWidth="0.7"
             strokeLinejoin="round"
           />
-          {/* Upper crown tier */}
-          <path
-            d="M39 7 Q50 -2 61 7 L59 12 Q50 8 41 12 Z"
-            fill="#5B21B6"
-            stroke="#FBBF24"
-            strokeWidth="1.3"
-          />
-          {/* Golden headband */}
-          <rect
-            x="32"
-            y="16"
-            width="36"
-            height="4.5"
-            rx="2"
-            fill="#FBBF24"
-            stroke="#B45309"
-            strokeWidth="1"
-          />
-          {/* Central imperial jade/gold emblem */}
-          <circle cx="50" cy="13.5" r="4.2" fill="#FDE047" stroke="#B45309" strokeWidth="1.1" />
-          <circle cx="50" cy="13.5" r="2" fill="#DC2626" />
+          <circle cx="0" cy="1.2" r="1.2" fill={info.accentDeep} />
         </g>
-
-        {/* Radiant corner sparkles */}
-        <path
-          d="M12 78 L13.5 81.5 L17 83 L13.5 84.5 L12 88 L10.5 84.5 L7 83 L10.5 81.5 Z"
-          fill="#FDE047"
-          stroke="#A855F7"
-          strokeWidth="0.6"
-        />
-        <path
-          d="M88 78 L89.5 81.5 L93 83 L89.5 84.5 L88 88 L86.5 84.5 L83 83 L86.5 81.5 Z"
-          fill="#FDE047"
-          stroke="#A855F7"
-          strokeWidth="0.6"
-        />
       </svg>
     );
   }
@@ -264,12 +319,19 @@ export function ChibiAvatar({
   skinId = 'classic',
   className = '',
 }) {
+  const uid = useId().replace(/:/g, '');
   const info = CHARACTER_MEDIA[classId] || CHARACTER_MEDIA.swordsman;
-  const ringStyle = SKIN_RING_STYLES[skinId] || SKIN_RING_STYLES.classic;
+  const ringStyle = getSkinFrameClass(skinId, info);
 
   return (
     <div
-      style={{ width: size, height: size }}
+      style={{
+        width: size,
+        height: size,
+        ...(skinId === 'starlight'
+          ? { boxShadow: `0 0 14px ${info.glowRgba}, 0 0 8px rgba(250, 204, 21, 0.42)` }
+          : null),
+      }}
       className={`relative inline-flex shrink-0 items-center justify-center rounded-full ${ringStyle} ${className}`}
     >
       <div
@@ -284,7 +346,7 @@ export function ChibiAvatar({
       </div>
 
       {skinId && skinId !== 'classic' && (
-        <SkinAccessoryOverlay skinId={skinId} />
+        <SkinFrameOrnament skinId={skinId} info={info} uid={uid} />
       )}
     </div>
   );

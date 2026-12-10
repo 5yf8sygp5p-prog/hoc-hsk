@@ -9,11 +9,19 @@ import {
   simulateNextDayCheckIn,
   toggleDayComplete,
 } from './data/skinsAndProgress';
+import {
+  loadUser,
+  saveUser,
+  logoutUser,
+  updateNickname,
+  getProgressStorageKey,
+} from './data/authStore';
 import Sidebar from './components/Sidebar';
 import RoadmapTab from './components/RoadmapTab';
 import Explorer from './components/Explorer';
 import Lobby from './components/Lobby';
 import BattleScreen from './components/BattleScreen';
+import AuthModal from './components/AuthModal';
 
 function pickBotHero(playerHeroId) {
   const others = HERO_CLASSES.filter((h) => h.id !== playerHeroId);
@@ -21,14 +29,21 @@ function pickBotHero(playerHeroId) {
 }
 
 export default function App() {
+  const [user, setUser] = useState(() => loadUser());
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+
   const [screen, setScreen] = useState('lobby'); // 'lobby' | 'battle'
-  const [activeTab, setActiveTab] = useState('roadmap'); // 'roadmap' | 'explore' | 'battle'
+  const [activeTab, setActiveTab] = useState('battle'); // 'roadmap' | 'explore' | 'battle'
   const [selectedScopeId, setSelectedScopeId] = useState('all');
   const [customBattleDay, setCustomBattleDay] = useState(null); // number | null
   const [selectedHeroId, setSelectedHeroId] = useState('swordsman');
+  const [arenaBg, setArenaBg] = useState('starry'); // 'starry' | 'townsville'
   const [botHero, setBotHero] = useState(() => pickBotHero('swordsman'));
-  const [progress, setProgress] = useState(() => loadProgress());
+
+  const [progress, setProgress] = useState(() => loadProgress(getProgressStorageKey(loadUser())));
   const [toastMessage, setToastMessage] = useState(null);
+
+  const storageKey = useMemo(() => getProgressStorageKey(user), [user]);
 
   const unlockedSkinIds = useMemo(
     () => getUnlockedSkinIds(progress.checkInDays),
@@ -45,16 +60,55 @@ export default function App() {
     window.__hsk1ToastTimer = window.setTimeout(() => setToastMessage(null), 3500);
   };
 
+  const persistProgress = (nextState, keyOverride = storageKey) => {
+    const saved = saveProgress(nextState, keyOverride);
+    setProgress(saved);
+    return saved;
+  };
+
+  const handleLoginSuccess = (loggedInUser) => {
+    saveUser(loggedInUser);
+    setUser(loggedInUser);
+    const userKey = getProgressStorageKey(loggedInUser);
+    const existingAccountProgress = loadProgress(userKey);
+    // If new account has 0 progress, carry over current guest progress seamlessly!
+    const hasAccountData =
+      existingAccountProgress.checkInDays > 0 ||
+      existingAccountProgress.completedDays.length > 0 ||
+      existingAccountProgress.stars > 0;
+    const merged = hasAccountData ? existingAccountProgress : saveProgress(progress, userKey);
+    setProgress(merged);
+    setIsAuthModalOpen(false);
+    showToast(`👋 Xin chào ${loggedInUser.nickname}! Đã lưu tiến độ vào tài khoản.`);
+  };
+
+  const handleUpdateNickname = (newNickname) => {
+    if (!user) return;
+    const updated = updateNickname(user, newNickname);
+    setUser(updated);
+    showToast(`✅ Đã đổi tên hiển thị thành "${updated.nickname}"!`);
+  };
+
+  const handleLogout = () => {
+    logoutUser();
+    setUser(null);
+    setProgress(loadProgress(getProgressStorageKey(null)));
+    showToast('Đã đăng xuất. Bạn vẫn có thể học ở chế độ Khách.');
+  };
+
+  const handleImportProgress = (importedProgress) => {
+    persistProgress(importedProgress);
+    showToast('📂 Đã khôi phục tiến độ học HSK 1 thành công!');
+  };
+
   const handleSelectSkin = (skinId) => {
     if (!unlockedSkinIds.includes(skinId)) return;
-    const next = { ...progress, selectedSkinId: skinId };
-    saveProgress(next);
-    setProgress(next);
+    persistProgress({ ...progress, selectedSkinId: skinId });
   };
 
   const handleCheckIn = () => {
     const { nextState, newlyUnlockedSkin } = performDailyCheckIn(progress);
-    setProgress(nextState);
+    persistProgress(nextState);
     if (newlyUnlockedSkin) {
       showToast(`🎉 Chúc mừng! Bạn đã mở khóa trang phục "${newlyUnlockedSkin.name}"!`);
     } else {
@@ -64,9 +118,11 @@ export default function App() {
 
   const handleSimulateNextDay = () => {
     const { nextState, newlyUnlockedSkin } = simulateNextDayCheckIn(progress);
-    setProgress(nextState);
+    persistProgress(nextState);
     if (newlyUnlockedSkin) {
-      showToast(`🎉 Đạt mốc ${nextState.checkInDays} ngày! Mở khóa trang phục "${newlyUnlockedSkin.name}"!`);
+      showToast(
+        `🎉 Đạt mốc ${nextState.checkInDays} ngày! Mở khóa trang phục "${newlyUnlockedSkin.name}"!`
+      );
     } else {
       showToast(`⭐ Đã cộng +1 ngày điểm danh (Tổng: ${nextState.checkInDays} ngày)`);
     }
@@ -74,7 +130,7 @@ export default function App() {
 
   const handleToggleDayComplete = (dayNum) => {
     const next = toggleDayComplete(progress, dayNum);
-    setProgress(next);
+    persistProgress(next);
   };
 
   const selectedScope = useMemo(() => {
@@ -122,6 +178,8 @@ export default function App() {
         botHero={botHero}
         playerSkin={selectedSkinId}
         botSkin="classic"
+        arenaBg={arenaBg}
+        playerName={user?.nickname || null}
         scope={selectedScope}
         scopeWords={scopeWords}
         onExitToLobby={() => {
@@ -139,6 +197,9 @@ export default function App() {
         onTabChange={setActiveTab}
         totalWords={hsk1Words.length}
         checkInDays={progress.checkInDays}
+        user={user}
+        onOpenAuth={() => setIsAuthModalOpen(true)}
+        onLogout={handleLogout}
       />
 
       {toastMessage && (
@@ -177,12 +238,25 @@ export default function App() {
               selectedSkinId={selectedSkinId}
               onSelectSkin={handleSelectSkin}
               unlockedSkinIds={unlockedSkinIds}
+              arenaBg={arenaBg}
+              onSelectArenaBg={setArenaBg}
+              user={user}
               onStartBattle={handleStartBattle}
               onGoToRoadmap={() => setActiveTab('roadmap')}
             />
           )}
         </div>
       </main>
+
+      <AuthModal
+        isOpen={isAuthModalOpen}
+        onClose={() => setIsAuthModalOpen(false)}
+        currentUser={user}
+        progress={progress}
+        onLoginSuccess={handleLoginSuccess}
+        onUpdateNickname={handleUpdateNickname}
+        onImportProgress={handleImportProgress}
+      />
     </div>
   );
 }

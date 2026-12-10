@@ -49,11 +49,17 @@ function easeOutBack(t) {
 export class BattleArena {
   /**
    * @param {HTMLElement} containerElement
-   * @param {{ playerClass?: string, botClass?: string, playerSkin?: string, botSkin?: string }} [options]
+   * @param {{ playerClass?: string, botClass?: string, playerSkin?: string, botSkin?: string, arenaBg?: string }} [options]
    */
   constructor(
     containerElement,
-    { playerClass = 'swordsman', botClass = 'mage', playerSkin = 'classic', botSkin = 'classic' } = {}
+    {
+      playerClass = 'swordsman',
+      botClass = 'mage',
+      playerSkin = 'classic',
+      botSkin = 'classic',
+      arenaBg = 'starry',
+    } = {}
   ) {
     if (!containerElement) {
       throw new Error('BattleArena requires a valid containerElement');
@@ -64,6 +70,7 @@ export class BattleArena {
     this.botClass = botClass;
     this.playerSkin = playerSkin;
     this.botSkin = botSkin;
+    this.arenaBg = arenaBg === 'townsville' ? 'townsville' : 'starry';
 
     this.disposed = false;
     this._disposed = false;
@@ -99,18 +106,27 @@ export class BattleArena {
     const width = this.container.clientWidth || 800;
     const height = this.container.clientHeight || 500;
 
+    // Crisp full-bleed CSS background image directly on the container (zero distortion/borders)
+    const bgUrl =
+      this.arenaBg === 'townsville'
+        ? "url('/backgrounds/townsville.jpg')"
+        : "url('/backgrounds/starry-sky.jpg')";
+    this.container.style.backgroundImage = bgUrl;
+    this.container.style.backgroundSize = 'cover';
+    this.container.style.backgroundPosition = 'center';
+    this.container.style.backgroundRepeat = 'no-repeat';
+
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#87CEEB');
-    this.scene.fog = new THREE.FogExp2('#BEE8FA', 0.014);
 
     this.camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 120);
     this._updateCameraForAspect(width / height);
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
-      alpha: false,
+      alpha: true,
       powerPreference: 'high-performance',
     });
+    this.renderer.setClearColor(0x000000, 0);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(width, height, false);
     this.renderer.shadowMap.enabled = true;
@@ -136,8 +152,8 @@ export class BattleArena {
   }
 
   _initLighting() {
-    // Bright anime daylight hemisphere bounce (sky blue top + lively meadow green bounce)
-    const hemiLight = new THREE.HemisphereLight(0xeef8ff, 0x4ade80, 1.05);
+    // Bright pastel sky hemisphere bounce so fighters pop cleanly against starry sky & Townsville
+    const hemiLight = new THREE.HemisphereLight(0xf0f9ff, 0xe0e7ff, 1.12);
     hemiLight.position.set(0, 22, 0);
     this.scene.add(hemiLight);
 
@@ -166,153 +182,99 @@ export class BattleArena {
 
   _buildEnvironment() {
     this._buildGroundAndArena();
-    this._buildPPGHouseBackdrop();
-    this._buildClouds();
     this._buildFloatingPetals();
   }
 
   _buildGroundAndArena() {
-    // Clean light Townsville grass lawn in the foreground (ends cleanly before the PPG House backdrop)
-    const grassMat = new THREE.MeshStandardMaterial({
-      color: 0x58d66d,
-      roughness: 0.9,
-      metalness: 0.0,
-      flatShading: true,
-    });
-    const meadow = new THREE.Mesh(new THREE.PlaneGeometry(54, 19), grassMat);
-    meadow.rotation.x = -Math.PI / 2;
-    meadow.position.set(0, 0, 2.5);
-    meadow.receiveShadow = true;
-    this.scene.add(meadow);
+    const isTownsville = this.arenaBg === 'townsville';
+    const rimGlowColor = isTownsville ? 0x7dd3fc : 0xf9a8d4;
+    const underGlowColor = isTownsville ? 0x38bdf8 : 0xf472b6;
 
-    // Central circular pale stone battle pad (#E7DFC6)
-    const arenaStoneMat = new THREE.MeshStandardMaterial({
-      color: 0xe7dfc6,
-      roughness: 0.84,
-      metalness: 0.02,
+    // Sleek translucent frosted Floating Sky Arena disc so the sky/city shines through around it
+    const skyStageMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      emissive: new THREE.Color(isTownsville ? 0xe0f2fe : 0xfce7f3),
+      emissiveIntensity: 0.24,
+      roughness: 0.26,
+      metalness: 0.08,
+      transparent: true,
+      opacity: 0.34,
     });
-    const battleRing = new THREE.Mesh(new THREE.CylinderGeometry(4.55, 4.75, FLOOR_Y * 2, 42), arenaStoneMat);
+    const battleRing = new THREE.Mesh(
+      new THREE.CylinderGeometry(4.55, 4.72, FLOOR_Y * 2, 56),
+      skyStageMat
+    );
     battleRing.position.set(0, 0, 0.2);
     battleRing.receiveShadow = true;
     this.scene.add(battleRing);
 
-    // Subtle stone rim around the battle ring
-    const rimMat = new THREE.MeshStandardMaterial({
-      color: 0xcbd5e1,
-      roughness: 0.78,
-      flatShading: true,
+    // Subtle soft pastel glass sheen on top of the floating stage
+    const topSheenMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.16,
+      depthWrite: false,
     });
-    const outerRim = new THREE.Mesh(new THREE.TorusGeometry(4.65, 0.16, 8, 42), rimMat);
+    const topSheen = new THREE.Mesh(new THREE.CircleGeometry(4.48, 56), topSheenMat);
+    topSheen.rotation.x = -Math.PI / 2;
+    topSheen.position.set(0, FLOOR_Y + 0.002, 0.2);
+    this.scene.add(topSheen);
+
+    // Glowing luminous floating rim ring around the sky arena
+    const rimMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      emissive: new THREE.Color(rimGlowColor),
+      emissiveIntensity: 0.85,
+      roughness: 0.2,
+      metalness: 0.15,
+      transparent: true,
+      opacity: 0.9,
+    });
+    const outerRim = new THREE.Mesh(new THREE.TorusGeometry(4.62, 0.095, 12, 64), rimMat);
     outerRim.rotation.x = Math.PI / 2;
     outerRim.position.set(0, FLOOR_Y + 0.01, 0.2);
-    outerRim.receiveShadow = true;
-    outerRim.castShadow = true;
     this.scene.add(outerRim);
+    this._floatingStageRim = outerRim;
 
-    // Subtle decorative inner ring line
-    const accentRingMat = new THREE.MeshStandardMaterial({
-      color: 0xd4b996,
-      roughness: 0.8,
+    // Crisp luminous inner battle-zone circle line
+    const innerRingMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.52,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false,
     });
-    const innerRing = new THREE.Mesh(new THREE.RingGeometry(3.55, 3.72, 42), accentRingMat);
+    const innerRing = new THREE.Mesh(new THREE.RingGeometry(3.56, 3.66, 56), innerRingMat);
     innerRing.rotation.x = -Math.PI / 2;
-    innerRing.position.set(0, FLOOR_Y + 0.005, 0.2);
-    innerRing.receiveShadow = true;
+    innerRing.position.set(0, FLOOR_Y + 0.006, 0.2);
     this.scene.add(innerRing);
 
-    // Small decorative low-poly grass tufts scattered cleanly outside the stone battle pad
-    const tuftMat = new THREE.MeshStandardMaterial({ color: 0x34d399, roughness: 0.85, flatShading: true });
-    const tuftPositions = [
-      [-5.6, 1.4],
-      [-6.2, -1.8],
-      [-4.9, 3.2],
-      [5.5, 1.8],
-      [6.1, -1.4],
-      [4.8, 3.1],
-    ];
-    tuftPositions.forEach(([tx, tz]) => {
-      const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.3, 5), tuftMat);
-      tuft.position.set(tx, 0.12, tz);
-      tuft.rotation.y = tx * 1.3;
-      this.scene.add(tuft);
+    // Soft glowing under-halo beneath the floating sky platform
+    const underHaloMat = new THREE.MeshBasicMaterial({
+      color: underGlowColor,
+      transparent: true,
+      opacity: 0.26,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false,
     });
-  }
-
-  /**
-   * Loads Professor Utonium's iconic white Powerpuff Girls House (3 oval windows, red door,
-   * pink cartoon trees & blue sky) onto a crisp wide panoramic backdrop plane behind the arena.
-   */
-  _buildPPGHouseBackdrop() {
-    let houseTex = null;
-    if (typeof window !== 'undefined') {
-      houseTex = this._textureLoader.load('/backgrounds/ppg-house.png');
-      houseTex.colorSpace = THREE.SRGBColorSpace;
-      houseTex.anisotropy = 4;
-    }
-
-    const backdropMat = new THREE.MeshBasicMaterial({
-      map: houseTex,
-      color: 0xffffff,
-      fog: false,
-      depthWrite: true,
-    });
-
-    // Positioned directly behind the arena at z = -12.5 so the house, 3 oval windows,
-    // red door, and pink cartoon trees frame both fighting Powerpuff Girls cleanly.
-    const backdropPlane = new THREE.Mesh(new THREE.PlaneGeometry(25, 10.2), backdropMat);
-    backdropPlane.name = 'ppg-house-backdrop';
-    backdropPlane.position.set(0, 3.4, -12.5);
-    this.scene.add(backdropPlane);
-    this._houseBackdrop = backdropPlane;
-  }
-
-  _buildClouds() {
-    const cloudMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      roughness: 0.95,
-      metalness: 0.0,
-      flatShading: true,
-      fog: false,
-    });
-
-    const cloudConfigs = [
-      { x: -10.5, y: 5.9, z: -10.6, scale: 0.92, speed: 0.22 },
-      { x: -2.2, y: 6.5, z: -11.4, scale: 1.05, speed: 0.16 },
-      { x: 8.5, y: 5.8, z: -10.4, scale: 0.88, speed: 0.26 },
-      { x: 15.0, y: 6.3, z: -11.2, scale: 0.98, speed: 0.19 },
-    ];
-
-    cloudConfigs.forEach(({ x, y, z, scale, speed }) => {
-      const cloud = new THREE.Group();
-      const puffs = [
-        [0, 0, 0, 1.05],
-        [-0.95, -0.15, 0.1, 0.78],
-        [0.98, -0.12, -0.08, 0.82],
-        [0.25, 0.35, 0.12, 0.72],
-      ];
-      puffs.forEach(([px, py, pz, r]) => {
-        const mesh = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), cloudMat);
-        mesh.position.set(px, py, pz);
-        mesh.scale.set(1.15, 0.78, 0.85);
-        cloud.add(mesh);
-      });
-      cloud.position.set(x, y, z);
-      cloud.scale.setScalar(scale);
-      this.scene.add(cloud);
-      this._clouds.push({ group: cloud, speed });
-    });
+    const underHalo = new THREE.Mesh(new THREE.RingGeometry(4.05, 4.98, 56), underHaloMat);
+    underHalo.rotation.x = -Math.PI / 2;
+    underHalo.position.set(0, -0.02, 0.2);
+    this.scene.add(underHalo);
   }
 
   _buildFloatingPetals() {
     const petalGeo = new THREE.PlaneGeometry(0.11, 0.07);
     const petalMat = new THREE.MeshBasicMaterial({
-      color: 0xf9a8d4,
+      color: this.arenaBg === 'townsville' ? 0xfef08a : 0xf9a8d4,
       side: THREE.DoubleSide,
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.78,
     });
 
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 18; i++) {
       const petal = new THREE.Mesh(petalGeo, petalMat);
       petal.position.set(
         (Math.random() - 0.5) * 14,
@@ -322,8 +284,8 @@ export class BattleArena {
       this.scene.add(petal);
       this._petals.push({
         mesh: petal,
-        vx: 0.25 + Math.random() * 0.35,
-        vy: -(0.26 + Math.random() * 0.22),
+        vx: 0.22 + Math.random() * 0.3,
+        vy: -(0.22 + Math.random() * 0.2),
         phase: Math.random() * Math.PI * 2,
       });
     }
@@ -2115,51 +2077,70 @@ export class BattleArena {
       });
     }
 
-    // Gentle idle & battle animation for 3D unlockable outfit accessories (skinGroup)
+    // Gentle idle & battle animation for 3D character-tailored skin auras (skinGroup)
     const skinData = f.rig.skinGroup?.userData;
     if (skinData) {
       if (skinData.skinId === 'hanfu') {
-        if (skinData.headOrnament) {
-          skinData.headOrnament.position.y = skinData.headBaseY + Math.sin(t * 2.8) * 0.02;
-          skinData.headOrnament.rotation.z = Math.sin(t * 1.9) * 0.04;
-        }
         if (skinData.ribbonRing) {
           skinData.ribbonRing.rotation.z += dt * (0.65 * motionBoost);
-          skinData.ribbonRing.rotation.y = Math.sin(t * 1.8) * 0.22;
+          skinData.ribbonRing.rotation.y = Math.sin(t * 1.8) * 0.2;
         }
-        if (skinData.tassels) {
-          skinData.tassels.forEach((tas) => {
-            tas.group.rotation.z = Math.sin(t * (3.4 * motionBoost) + tas.phase) * 0.18;
+        if (skinData.orbitPetals) {
+          const orbitSpeed = 1.25 * motionBoost;
+          skinData.orbitPetals.forEach((petal) => {
+            const ang = t * orbitSpeed + petal.phase;
+            petal.group.position.set(
+              Math.cos(ang) * petal.rx,
+              Math.sin(ang) * petal.ry,
+              petal.zOffset + Math.sin(ang * 2) * 0.05
+            );
+            petal.mesh.rotation.z = ang + Math.sin(t * 2.4 + petal.phase) * 0.35;
           });
         }
       } else if (skinData.skinId === 'starlight') {
-        if (skinData.starCrown) {
-          skinData.starCrown.position.y = skinData.crownBaseY + Math.sin(t * 3.2) * 0.045;
-          skinData.starCrown.rotation.y = Math.sin(t * 1.6) * 0.18;
-          skinData.starCrown.rotation.z = Math.cos(t * 2.1) * 0.06;
+        if (skinData.starlightHalo) {
+          skinData.starlightHalo.rotation.z += dt * (0.55 * motionBoost);
+          const haloPulse = 1 + Math.sin(t * 2.8) * 0.035;
+          skinData.starlightHalo.scale.setScalar(haloPulse);
         }
         if (skinData.orbitStars) {
-          const orbitSpeed = 2.1 * motionBoost;
+          const orbitSpeed = 1.75 * motionBoost;
           skinData.orbitStars.forEach((star) => {
             const ang = t * orbitSpeed + star.phase;
             star.group.position.set(
               Math.cos(ang) * star.rx,
-              star.centerY + Math.sin(ang * 1.5) * star.ry,
-              Math.sin(ang) * star.rz
+              Math.sin(ang) * star.ry,
+              star.zOffset + Math.cos(ang * 2) * 0.05
             );
-            star.starMesh.rotation.z += dt * 3.6;
-            star.starMesh.rotation.y += dt * 2.4;
+            star.starMesh.rotation.z += dt * 3.2;
+            const twinkle = 0.82 + Math.sin(t * 5.2 + star.phase) * 0.26;
+            star.group.scale.setScalar(twinkle);
           });
         }
       } else if (skinData.skinId === 'champion') {
-        if (skinData.scholarHat) {
-          skinData.scholarHat.position.y = skinData.hatBaseY + Math.sin(t * 2.5) * 0.018;
-          skinData.scholarHat.rotation.z = Math.sin(t * 1.6) * 0.03;
+        if (skinData.outerDragonRing) {
+          skinData.outerDragonRing.rotation.z += dt * (0.85 * motionBoost);
+          const outerPulse = 1 + Math.sin(t * 3.0) * 0.04;
+          skinData.outerDragonRing.scale.setScalar(outerPulse);
         }
-        if (skinData.haloRing) {
-          skinData.haloRing.rotation.z += dt * (0.9 * motionBoost);
-          const haloPulse = 1 + Math.sin(t * 3.0) * 0.045;
-          skinData.haloRing.scale.setScalar(haloPulse);
+        if (skinData.innerDragonRing) {
+          skinData.innerDragonRing.rotation.z -= dt * (1.15 * motionBoost);
+        }
+        if (skinData.risingMotes) {
+          skinData.risingMotes.forEach((mote) => {
+            const cycle = ((t * mote.speed + mote.phase) % 1.8) / 1.8;
+            mote.mesh.position.set(
+              mote.baseX + Math.sin(t * 2.6 + mote.phase) * 0.12,
+              -0.85 + cycle * 1.95,
+              -0.15
+            );
+            mote.mesh.rotation.y += dt * 3.4;
+            const fade = Math.sin(cycle * Math.PI);
+            mote.mesh.scale.setScalar(0.5 + fade * 0.85);
+            if (mote.mesh.material) {
+              mote.mesh.material.opacity = fade * 0.88;
+            }
+          });
         }
       }
     }

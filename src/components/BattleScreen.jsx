@@ -134,6 +134,8 @@ export default function BattleScreen({
   botHero: botHeroProp,
   playerSkin = 'classic',
   botSkin = 'classic',
+  arenaBg = 'starry',
+  playerName = null,
   scope,
   scopeWords,
   onExitToLobby,
@@ -440,6 +442,7 @@ export default function BattleScreen({
         botClass: botHero.id,
         playerSkin,
         botSkin,
+        arenaBg,
       });
       arenaRef.current = arena;
       arena.playIdle?.();
@@ -455,7 +458,7 @@ export default function BattleScreen({
       }
       arenaRef.current = null;
     };
-  }, [playerHero.id, botHero.id, playerSkin, botSkin]);
+  }, [playerHero.id, botHero.id, playerSkin, botSkin, arenaBg]);
 
   // Initial entry sequence: Matching (1.2s) -> Countdown -> Playing
   useEffect(() => {
@@ -668,7 +671,7 @@ export default function BattleScreen({
                   {playerHero.hanziTitle}
                 </span>
                 <span className="font-bold text-sm sm:text-base text-white truncate drop-shadow">
-                  Bạn · {playerHero.name}
+                  {playerName || 'Bạn'} · {playerHero.name}
                 </span>
               </div>
               <span className="text-xs sm:text-sm font-bold tabular-nums text-emerald-300 ml-2 shrink-0 drop-shadow">

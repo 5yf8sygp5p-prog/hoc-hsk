@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   CheckCircle2,
+  Image as ImageIcon,
   Info,
   Lock,
   Sparkles,
@@ -44,6 +45,21 @@ const AVATAR_RING_STYLES = {
   monk: 'bg-emerald-50 ring-emerald-200',
 };
 
+const ARENA_BACKGROUNDS = [
+  {
+    id: 'starry',
+    label: 'Bầu trời sao',
+    subtitle: 'Mây hồng & ngàn sao lấp lánh',
+    image: '/backgrounds/starry-sky.jpg',
+  },
+  {
+    id: 'townsville',
+    label: 'Thành phố Townsville',
+    subtitle: 'Bầu trời rực rỡ & ánh sáng sắc màu',
+    image: '/backgrounds/townsville.jpg',
+  },
+];
+
 export default function Lobby({
   words = [],
   selectedScopeId,
@@ -53,6 +69,9 @@ export default function Lobby({
   selectedSkinId = 'classic',
   onSelectSkin,
   unlockedSkinIds = ['classic'],
+  arenaBg = 'starry',
+  onSelectArenaBg,
+  user = null,
   onStartBattle,
   onGoToRoadmap,
 }) {
@@ -77,6 +96,23 @@ export default function Lobby({
     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,68%)_minmax(0,32%)]">
       {/* LEFT COLUMN (~68%): Setup + Action Buttons + Rules */}
       <section className="space-y-6 rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-sm">
+        {/* Warm greeting badge when signed in */}
+        {user?.nickname && (
+          <div className="flex items-center justify-between gap-3 rounded-[10px] border border-[#A7F3D0] bg-gradient-to-r from-[#ECFDF5] via-[#F0FDF4] to-[#FFFFFF] px-3.5 py-2.5">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#10B981]/15 text-[#059669]">
+                <Sparkles className="h-3.5 w-3.5" />
+              </span>
+              <span className="truncate text-sm font-extrabold text-[#065F46]">
+                Xin chào, {user.nickname}!
+              </span>
+            </div>
+            <span className="shrink-0 rounded-full bg-[#10B981]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#059669]">
+              Sẵn sàng đấu trí
+            </span>
+          </div>
+        )}
+
         {/* 1. Chọn trình độ câu hỏi */}
         <div>
           <div className="flex items-center justify-between gap-2">
@@ -279,6 +315,64 @@ export default function Lobby({
                     <span className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-[#94A3B8] group-hover:text-[#059669]">
                       Mốc {skin.requiredDays} ngày
                     </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Chọn bối cảnh sân đấu */}
+          <div className="mt-3.5 rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC]/70 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#1E293B]">
+                <ImageIcon className="h-3.5 w-3.5 text-[#10B981]" />
+                Chọn bối cảnh sân đấu
+              </span>
+              <span className="text-[11px] font-medium text-[#64748B]">
+                Hiển thị toàn màn hình 3D
+              </span>
+            </div>
+
+            <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {ARENA_BACKGROUNDS.map((bg) => {
+                const isSelected = arenaBg === bg.id;
+                return (
+                  <button
+                    key={bg.id}
+                    type="button"
+                    onClick={() => onSelectArenaBg?.(bg.id)}
+                    className={`group relative flex items-center gap-3 overflow-hidden rounded-[10px] border p-2 text-left transition-all ${
+                      isSelected
+                        ? 'border-[#10B981] bg-[#ECFDF5] ring-1 ring-[#10B981]/30'
+                        : 'border-[#E2E8F0] bg-[#FFFFFF] hover:border-[#CBD5E1] hover:bg-[#F8FAFC]'
+                    }`}
+                  >
+                    <div className="relative h-12 w-20 shrink-0 overflow-hidden rounded-[8px] border border-black/10 bg-slate-100">
+                      <img
+                        src={bg.image}
+                        alt={bg.label}
+                        draggable={false}
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span
+                          className={`truncate text-xs font-bold ${
+                            isSelected ? 'text-[#059669]' : 'text-[#1E293B]'
+                          }`}
+                        >
+                          {bg.label}
+                        </span>
+                        {isSelected && (
+                          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
+                        )}
+                      </div>
+                      <p className="mt-0.5 truncate text-[11px] text-[#64748B]">
+                        {bg.subtitle}
+                      </p>
+                    </div>
                   </button>
                 );
               })}

@@ -1,11 +1,23 @@
 import React from 'react';
-import { BookOpen, CalendarCheck, Swords, Sparkles } from 'lucide-react';
+import {
+  BookOpen,
+  CalendarCheck,
+  Swords,
+  Sparkles,
+  LogIn,
+  LogOut,
+  Pencil,
+} from 'lucide-react';
+import { getAvatarInitial, getAvatarColor } from '../data/authStore.js';
 
 export default function Sidebar({
   activeTab,
   onTabChange,
   totalWords = 150,
   checkInDays = 0,
+  user = null,
+  onOpenAuth,
+  onLogout,
 }) {
   const navItems = [
     {
@@ -49,7 +61,7 @@ export default function Sidebar({
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 space-y-1.5 px-3 py-4" aria-label="Điều hướng chính">
+      <nav className="flex-1 space-y-1.5 overflow-y-auto px-3 py-4" aria-label="Điều hướng chính">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
@@ -92,9 +104,9 @@ export default function Sidebar({
         })}
       </nav>
 
-      {/* Footer Tip Card */}
-      <div className="border-t border-[#E2E8F0] p-3">
-        <div className="rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+      {/* Footer Tip Card & Account Card */}
+      <div className="space-y-2.5 border-t border-[#E2E8F0] p-3">
+        <div className="rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC] p-2.5">
           <div className="flex items-center gap-1.5 text-xs font-bold text-[#059669]">
             <Sparkles className="h-3.5 w-3.5 text-[#10B981]" />
             <span>Mục tiêu HSK 1</span>
@@ -103,6 +115,80 @@ export default function Sidebar({
             Nắm vững {totalWords} từ vựng chuẩn qua 15 bài học và thử sức trên võ đài 3D.
           </p>
         </div>
+
+        {/* Account / Profile Card */}
+        {!user ? (
+          <div className="rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] p-2.5 shadow-xs">
+            <button
+              type="button"
+              onClick={() => onOpenAuth?.()}
+              className="flex w-full items-center justify-center gap-1.5 rounded-[9px] bg-[#10B981] px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-[#059669]"
+            >
+              <LogIn className="h-3.5 w-3.5 shrink-0" />
+              <span>Đăng nhập</span>
+            </button>
+            <p className="mt-1.5 text-center text-[10px] font-semibold text-[#475569]">
+              Google / Facebook
+            </p>
+            <p className="mt-0.5 text-center text-[11px] leading-tight text-[#64748B]">
+              Lưu bài học &amp; đặt tên nick
+            </p>
+          </div>
+        ) : (
+          <div className="rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC] p-2.5">
+            <div className="flex items-center gap-2.5">
+              <div
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-extrabold text-white shadow-xs"
+                style={{
+                  backgroundColor: user.avatarColor || getAvatarColor(user.id || user.nickname),
+                }}
+                aria-hidden="true"
+              >
+                {getAvatarInitial(user.nickname)}
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <p
+                  className="truncate text-xs font-extrabold text-[#1E293B]"
+                  title={user.nickname}
+                >
+                  {user.nickname}
+                </p>
+                <span
+                  className={`mt-0.5 inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                    user.provider === 'facebook'
+                      ? 'bg-[#EFF6FF] text-[#1877F2]'
+                      : 'border border-[#E2E8F0] bg-[#FFFFFF] text-[#475569]'
+                  }`}
+                >
+                  {user.provider === 'facebook' ? 'Facebook' : 'Google'}
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-2.5 flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => onOpenAuth?.()}
+                className="flex flex-1 items-center justify-center gap-1 rounded-[8px] border border-[#E2E8F0] bg-[#FFFFFF] px-2 py-1.5 text-[11px] font-semibold text-[#334155] transition-colors hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#059669]"
+                title="Chỉnh sửa hồ sơ & sao lưu"
+              >
+                <Pencil className="h-3 w-3 shrink-0" />
+                <span>Chỉnh sửa</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onLogout?.()}
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border border-[#E2E8F0] bg-[#FFFFFF] text-[#64748B] transition-colors hover:border-[#FECACA] hover:bg-[#FEF2F2] hover:text-[#DC2626]"
+                aria-label="Đăng xuất"
+                title="Đăng xuất"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </aside>
   );
