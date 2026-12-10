@@ -7,7 +7,9 @@
     "meaning": "Xin chào",
     "example_hanzi": "你好！",
     "example_pinyin": "Nǐ hǎo!",
-    "example_meaning": "Xin chào!"
+    "example_meaning": "Xin chào!",
+    "meaning_en": "Hello",
+    "example_meaning_en": "Hello!"
   },
   {
     "id": 2,
@@ -17,7 +19,9 @@
     "meaning": "Bạn, anh, chị",
     "example_hanzi": "你是学生吗？",
     "example_pinyin": "Nǐ shì xuésheng ma?",
-    "example_meaning": "Bạn là học sinh phải không?"
+    "example_meaning": "Bạn là học sinh phải không?",
+    "meaning_en": "You",
+    "example_meaning_en": "Are you a student?"
   },
   {
     "id": 3,
@@ -27,7 +31,9 @@
     "meaning": "Tốt, khỏe, được",
     "example_hanzi": "今天天气很好。",
     "example_pinyin": "Jīntiān tiānqì hěn hǎo.",
-    "example_meaning": "Thời tiết hôm nay rất tốt."
+    "example_meaning": "Thời tiết hôm nay rất tốt.",
+    "meaning_en": "Good, well, fine",
+    "example_meaning_en": "The weather is very good today."
   },
   {
     "id": 4,
@@ -37,7 +43,9 @@
     "meaning": "Không sao đâu",
     "example_hanzi": "没关系，别客气。",
     "example_pinyin": "Méi guānxi, bié kèqi.",
-    "example_meaning": "Không sao đâu, đừng khách sáo."
+    "example_meaning": "Không sao đâu, đừng khách sáo.",
+    "meaning_en": "It doesn't matter, never mind",
+    "example_meaning_en": "It's okay, don't mention it."
   },
   {
     "id": 5,
@@ -47,7 +55,9 @@
     "meaning": "Xin lỗi",
     "example_hanzi": "对不起，我来晚了。",
     "example_pinyin": "Duìbuqǐ, wǒ lái wǎn le.",
-    "example_meaning": "Xin lỗi, tôi đến muộn rồi."
+    "example_meaning": "Xin lỗi, tôi đến muộn rồi.",
+    "meaning_en": "Sorry",
+    "example_meaning_en": "Sorry, I'm late."
   },
   {
     "id": 6,
@@ -57,7 +67,9 @@
     "meaning": "Tạm biệt",
     "example_hanzi": "老师，再见！",
     "example_pinyin": "Lǎoshī, zàijiàn!",
-    "example_meaning": "Chào tạm biệt thầy/cô!"
+    "example_meaning": "Chào tạm biệt thầy/cô!",
+    "meaning_en": "Goodbye",
+    "example_meaning_en": "Goodbye, teacher!"
   },
   {
     "id": 7,
@@ -67,7 +79,9 @@
     "meaning": "Cảm ơn",
     "example_hanzi": "谢谢你的帮助。",
     "example_pinyin": "Xièxie nǐ de bāngzhù.",
-    "example_meaning": "Cảm ơn sự giúp đỡ của bạn."
+    "example_meaning": "Cảm ơn sự giúp đỡ của bạn.",
+    "meaning_en": "Thank you",
+    "example_meaning_en": "Thank you for your help."
   },
   {
     "id": 8,
@@ -77,7 +91,9 @@
     "meaning": "Đừng khách sáo, không có gì",
     "example_hanzi": "不客气，应该的。",
     "example_pinyin": "Bú kèqi, yīnggāi de.",
-    "example_meaning": "Không có gì, việc nên làm mà."
+    "example_meaning": "Không có gì, việc nên làm mà.",
+    "meaning_en": "You're welcome",
+    "example_meaning_en": "You're welcome, it's my pleasure."
   },
   {
     "id": 9,
@@ -87,7 +103,9 @@
     "meaning": "Không",
     "example_hanzi": "我不是老师。",
     "example_pinyin": "Wǒ bú shì lǎoshī.",
-    "example_meaning": "Tôi không phải là giáo viên."
+    "example_meaning": "Tôi không phải là giáo viên.",
+    "meaning_en": "No, not",
+    "example_meaning_en": "I am not a teacher."
   },
   {
     "id": 10,
@@ -97,7 +115,9 @@
     "meaning": "Mời, xin vui lòng",
     "example_hanzi": "请坐，请喝茶。",
     "example_pinyin": "Qǐng zuò, qǐng hē chá.",
-    "example_meaning": "Mời ngồi, mời uống trà."
+    "example_meaning": "Mời ngồi, mời uống trà.",
+    "meaning_en": "Please, invite",
+    "example_meaning_en": "Please sit down, please have some tea."
   },
   {
     "id": 11,
@@ -107,7 +127,9 @@
     "meaning": "Gọi, tên là",
     "example_hanzi": "你叫什么名字？",
     "example_pinyin": "Nǐ jiào shénme míngzi?",
-    "example_meaning": "Bạn tên là gì?"
+    "example_meaning": "Bạn tên là gì?",
+    "meaning_en": "To be called, call",
+    "example_meaning_en": "What is your name?"
   },
   {
     "id": 12,
@@ -117,7 +139,9 @@
     "meaning": "Cái gì",
     "example_hanzi": "这是什么书？",
     "example_pinyin": "Zhè shì shénme shū?",
-    "example_meaning": "Đây là sách gì?"
+    "example_meaning": "Đây là sách gì?",
+    "meaning_en": "What",
+    "example_meaning_en": "What book is this?"
   },
   {
     "id": 13,
@@ -127,7 +151,9 @@
     "meaning": "Tên",
     "example_hanzi": "我的名字叫小明。",
     "example_pinyin": "Wǒ de míngzi jiào Xiǎomíng.",
-    "example_meaning": "Tên tôi là Tiểu Minh."
+    "example_meaning": "Tên tôi là Tiểu Minh.",
+    "meaning_en": "Name",
+    "example_meaning_en": "My name is Xiaoming."
   },
   {
     "id": 14,
@@ -137,7 +163,9 @@
     "meaning": "Tôi, mình",
     "example_hanzi": "我是大学生。",
     "example_pinyin": "Wǒ shì dàxuéshēng.",
-    "example_meaning": "Tôi là sinh viên đại học."
+    "example_meaning": "Tôi là sinh viên đại học.",
+    "meaning_en": "I, me",
+    "example_meaning_en": "I am a university student."
   },
   {
     "id": 15,
@@ -147,7 +175,9 @@
     "meaning": "Là",
     "example_hanzi": "他是我的好朋友。",
     "example_pinyin": "Tā shì wǒ de hǎo péngyou.",
-    "example_meaning": "Anh ấy là bạn tốt của tôi."
+    "example_meaning": "Anh ấy là bạn tốt của tôi.",
+    "meaning_en": "To be (am/is/are)",
+    "example_meaning_en": "He is my good friend."
   },
   {
     "id": 16,
@@ -157,7 +187,9 @@
     "meaning": "Giáo viên, thầy cô",
     "example_hanzi": "王老师教我们汉语。",
     "example_pinyin": "Wáng lǎoshī jiāo wǒmen Hànyǔ.",
-    "example_meaning": "Thầy Vương dạy chúng tôi tiếng Trung."
+    "example_meaning": "Thầy Vương dạy chúng tôi tiếng Trung.",
+    "meaning_en": "Teacher",
+    "example_meaning_en": "Teacher Wang teaches us Chinese."
   },
   {
     "id": 17,
@@ -167,7 +199,9 @@
     "meaning": "Không, à (trợ từ nghi vấn)",
     "example_hanzi": "你喜欢喝茶吗？",
     "example_pinyin": "Nǐ xǐhuan hē chá ma?",
-    "example_meaning": "Bạn thích uống trà không?"
+    "example_meaning": "Bạn thích uống trà không?",
+    "meaning_en": "Question particle",
+    "example_meaning_en": "Do you like drinking tea?"
   },
   {
     "id": 18,
@@ -177,7 +211,9 @@
     "meaning": "Học sinh, sinh viên",
     "example_hanzi": "学校里有很多学生。",
     "example_pinyin": "Xuéxiào lǐ yǒu hěn duō xuésheng.",
-    "example_meaning": "Trong trường có rất nhiều học sinh."
+    "example_meaning": "Trong trường có rất nhiều học sinh.",
+    "meaning_en": "Student",
+    "example_meaning_en": "There are many students in the school."
   },
   {
     "id": 19,
@@ -187,7 +223,9 @@
     "meaning": "Người",
     "example_hanzi": "商店里人很多。",
     "example_pinyin": "Shāngdiàn lǐ rén hěn duō.",
-    "example_meaning": "Trong cửa hàng rất đông người."
+    "example_meaning": "Trong cửa hàng rất đông người.",
+    "meaning_en": "Person, people",
+    "example_meaning_en": "There are many people in the store."
   },
   {
     "id": 20,
@@ -197,7 +235,9 @@
     "meaning": "Trung Quốc",
     "example_hanzi": "我明年想去中国。",
     "example_pinyin": "Wǒ míngnián xiǎng qù Zhōngguó.",
-    "example_meaning": "Năm sau tôi muốn đi Trung Quốc."
+    "example_meaning": "Năm sau tôi muốn đi Trung Quốc.",
+    "meaning_en": "China",
+    "example_meaning_en": "I want to go to China next year."
   },
   {
     "id": 21,
@@ -207,7 +247,9 @@
     "meaning": "Cô ấy, chị ấy, bà ấy",
     "example_hanzi": "她是我的汉语老师。",
     "example_pinyin": "Tā shì wǒ de Hànyǔ lǎoshī.",
-    "example_meaning": "Cô ấy là giáo viên tiếng Trung của tôi."
+    "example_meaning": "Cô ấy là giáo viên tiếng Trung của tôi.",
+    "meaning_en": "She, her",
+    "example_meaning_en": "She is my Chinese teacher."
   },
   {
     "id": 22,
@@ -217,7 +259,9 @@
     "meaning": "Anh ấy, ông ấy",
     "example_hanzi": "他在医院工作。",
     "example_pinyin": "Tā zài yīyuàn gōngzuò.",
-    "example_meaning": "Anh ấy làm việc ở bệnh viện."
+    "example_meaning": "Anh ấy làm việc ở bệnh viện.",
+    "meaning_en": "He, him",
+    "example_meaning_en": "He works at a hospital."
   },
   {
     "id": 23,
@@ -227,7 +271,9 @@
     "meaning": "Ai",
     "example_hanzi": "那个人是谁？",
     "example_pinyin": "Nàge rén shì shéi?",
-    "example_meaning": "Người kia là ai vậy?"
+    "example_meaning": "Người kia là ai vậy?",
+    "meaning_en": "Who",
+    "example_meaning_en": "Who is that person?"
   },
   {
     "id": 24,
@@ -237,7 +283,9 @@
     "meaning": "Của (trợ từ kết cấu)",
     "example_hanzi": "这是我的电脑。",
     "example_pinyin": "Zhè shì wǒ de diànnǎo.",
-    "example_meaning": "Đây là máy tính của tôi."
+    "example_meaning": "Đây là máy tính của tôi.",
+    "meaning_en": "Possessive particle ('s / of)",
+    "example_meaning_en": "This is my computer."
   },
   {
     "id": 25,
@@ -247,7 +295,9 @@
     "meaning": "Tiếng Trung, Hán ngữ",
     "example_hanzi": "我会说一点儿汉语。",
     "example_pinyin": "Wǒ huì shuō yìdiǎnr Hànyǔ.",
-    "example_meaning": "Tôi biết nói một chút tiếng Trung."
+    "example_meaning": "Tôi biết nói một chút tiếng Trung.",
+    "meaning_en": "Chinese language",
+    "example_meaning_en": "I can speak a little Chinese."
   },
   {
     "id": 26,
@@ -257,7 +307,9 @@
     "meaning": "Nào",
     "example_hanzi": "你是哪国人？",
     "example_pinyin": "Nǐ shì nǎ guó rén?",
-    "example_meaning": "Bạn là người nước nào?"
+    "example_meaning": "Bạn là người nước nào?",
+    "meaning_en": "Which",
+    "example_meaning_en": "Which country are you from?"
   },
   {
     "id": 27,
@@ -267,7 +319,9 @@
     "meaning": "Bạn học",
     "example_hanzi": "他们都是我的同学。",
     "example_pinyin": "Tāmen dōu shì wǒ de tóngxué.",
-    "example_meaning": "Họ đều là bạn học của tôi."
+    "example_meaning": "Họ đều là bạn học của tôi.",
+    "meaning_en": "Classmate",
+    "example_meaning_en": "They are all my classmates."
   },
   {
     "id": 28,
@@ -277,7 +331,9 @@
     "meaning": "Bạn bè",
     "example_hanzi": "我有很多中国朋友。",
     "example_pinyin": "Wǒ yǒu hěn duō Zhōngguó péngyou.",
-    "example_meaning": "Tôi có rất nhiều bạn Trung Quốc."
+    "example_meaning": "Tôi có rất nhiều bạn Trung Quốc.",
+    "meaning_en": "Friend",
+    "example_meaning_en": "I have many Chinese friends."
   },
   {
     "id": 29,
@@ -287,7 +343,9 @@
     "meaning": "Chúng tôi, chúng ta",
     "example_hanzi": "我们一起去吃饭吧。",
     "example_pinyin": "Wǒmen yìqǐ qù chīfàn ba.",
-    "example_meaning": "Chúng ta cùng đi ăn cơm nhé."
+    "example_meaning": "Chúng ta cùng đi ăn cơm nhé.",
+    "meaning_en": "We, us",
+    "example_meaning_en": "Let's go eat together."
   },
   {
     "id": 30,
@@ -297,7 +355,9 @@
     "meaning": "Còn... thì sao, nhé (trợ từ)",
     "example_hanzi": "我很好，你呢？",
     "example_pinyin": "Wǒ hěn hǎo, nǐ ne?",
-    "example_meaning": "Tôi rất khỏe, còn bạn thì sao?"
+    "example_meaning": "Tôi rất khỏe, còn bạn thì sao?",
+    "meaning_en": "And how about... (particle)",
+    "example_meaning_en": "I'm very well, and you?"
   },
   {
     "id": 31,
@@ -307,7 +367,9 @@
     "meaning": "Nhà, gia đình",
     "example_hanzi": "我家有四口人。",
     "example_pinyin": "Wǒ jiā yǒu sì kǒu rén.",
-    "example_meaning": "Nhà tôi có bốn người."
+    "example_meaning": "Nhà tôi có bốn người.",
+    "meaning_en": "Home, family",
+    "example_meaning_en": "There are four people in my family."
   },
   {
     "id": 32,
@@ -317,7 +379,9 @@
     "meaning": "Có",
     "example_hanzi": "桌子上有一本书。",
     "example_pinyin": "Zhuōzi shàng yǒu yì běn shū.",
-    "example_meaning": "Trên bàn có một quyển sách."
+    "example_meaning": "Trên bàn có một quyển sách.",
+    "meaning_en": "To have, there is",
+    "example_meaning_en": "There is a book on the table."
   },
   {
     "id": 33,
@@ -327,7 +391,9 @@
     "meaning": "Nhân khẩu (lượng từ cho người trong gia đình), miệng",
     "example_hanzi": "你家有几口人？",
     "example_pinyin": "Nǐ jiā yǒu jǐ kǒu rén?",
-    "example_meaning": "Nhà bạn có mấy người?"
+    "example_meaning": "Nhà bạn có mấy người?",
+    "meaning_en": "Measure word for family members; mouth",
+    "example_meaning_en": "How many people are in your family?"
   },
   {
     "id": 34,
@@ -337,7 +403,9 @@
     "meaning": "Con gái",
     "example_hanzi": "她女儿今年十岁了。",
     "example_pinyin": "Tā nǚ'ér jīnnián shí suì le.",
-    "example_meaning": "Con gái cô ấy năm nay 10 tuổi rồi."
+    "example_meaning": "Con gái cô ấy năm nay 10 tuổi rồi.",
+    "meaning_en": "Daughter",
+    "example_meaning_en": "Her daughter is ten years old this year."
   },
   {
     "id": 35,
@@ -347,7 +415,9 @@
     "meaning": "Con trai",
     "example_hanzi": "他儿子是医生。",
     "example_pinyin": "Tā érzi shì yīshēng.",
-    "example_meaning": "Con trai ông ấy là bác sĩ."
+    "example_meaning": "Con trai ông ấy là bác sĩ.",
+    "meaning_en": "Son",
+    "example_meaning_en": "His son is a doctor."
   },
   {
     "id": 36,
@@ -357,7 +427,9 @@
     "meaning": "Bố, ba",
     "example_hanzi": "我爸爸喜欢看书。",
     "example_pinyin": "Wǒ bàba xǐhuan kànshū.",
-    "example_meaning": "Bố tôi thích đọc sách."
+    "example_meaning": "Bố tôi thích đọc sách.",
+    "meaning_en": "Dad, father",
+    "example_meaning_en": "My dad likes reading books."
   },
   {
     "id": 37,
@@ -367,7 +439,9 @@
     "meaning": "Mẹ, má",
     "example_hanzi": "妈妈做的菜很好吃。",
     "example_pinyin": "Māma zuò de cài hěn hǎochī.",
-    "example_meaning": "Món ăn mẹ nấu rất ngon."
+    "example_meaning": "Món ăn mẹ nấu rất ngon.",
+    "meaning_en": "Mom, mother",
+    "example_meaning_en": "The food Mom cooks is delicious."
   },
   {
     "id": 38,
@@ -377,7 +451,9 @@
     "meaning": "Mấy, vài",
     "example_hanzi": "现在几点了？",
     "example_pinyin": "Xiànzài jǐ diǎn le?",
-    "example_meaning": "Bây giờ là mấy giờ rồi?"
+    "example_meaning": "Bây giờ là mấy giờ rồi?",
+    "meaning_en": "How many, several",
+    "example_meaning_en": "What time is it now?"
   },
   {
     "id": 39,
@@ -387,7 +463,9 @@
     "meaning": "Tuổi",
     "example_hanzi": "你今年多大岁数？我二十岁。",
     "example_pinyin": "Nǐ jīnnián duō dà suìshu? Wǒ èrshí suì.",
-    "example_meaning": "Năm nay bạn bao nhiêu tuổi? Tôi 20 tuổi."
+    "example_meaning": "Năm nay bạn bao nhiêu tuổi? Tôi 20 tuổi.",
+    "meaning_en": "Years old (age)",
+    "example_meaning_en": "How old are you this year? I am 20."
   },
   {
     "id": 40,
@@ -397,7 +475,9 @@
     "meaning": "Rồi (trợ từ biểu thị sự thay đổi/hoàn thành)",
     "example_hanzi": "下雨了，我们回家吧。",
     "example_pinyin": "Xiàyǔ le, wǒmen huí jiā ba.",
-    "example_meaning": "Trời mưa rồi, chúng ta về nhà thôi."
+    "example_meaning": "Trời mưa rồi, chúng ta về nhà thôi.",
+    "meaning_en": "Completed action / change particle",
+    "example_meaning_en": "It's raining, let's go home."
   },
   {
     "id": 41,
@@ -407,7 +487,9 @@
     "meaning": "Năm nay",
     "example_hanzi": "她今年二十五岁。",
     "example_pinyin": "Tā jīnnián èrshíwǔ suì.",
-    "example_meaning": "Năm nay cô ấy 25 tuổi."
+    "example_meaning": "Năm nay cô ấy 25 tuổi.",
+    "meaning_en": "This year",
+    "example_meaning_en": "She is 25 years old this year."
   },
   {
     "id": 42,
@@ -417,7 +499,9 @@
     "meaning": "Nhiều, bao nhiêu",
     "example_hanzi": "这个苹果多少钱？",
     "example_pinyin": "Zhège píngguǒ duōshao qián?",
-    "example_meaning": "Quả táo này bao nhiêu tiền?"
+    "example_meaning": "Quả táo này bao nhiêu tiền?",
+    "meaning_en": "Many, much, how (much)",
+    "example_meaning_en": "How much is this apple?"
   },
   {
     "id": 43,
@@ -427,7 +511,9 @@
     "meaning": "To, lớn",
     "example_hanzi": "这件衣服太大了。",
     "example_pinyin": "Zhè jiàn yīfu tài dà le.",
-    "example_meaning": "Bộ quần áo này to quá rồi."
+    "example_meaning": "Bộ quần áo này to quá rồi.",
+    "meaning_en": "Big, large",
+    "example_meaning_en": "This piece of clothing is too big."
   },
   {
     "id": 44,
@@ -437,7 +523,9 @@
     "meaning": "Số một (1)",
     "example_hanzi": "我想买一个杯子。",
     "example_pinyin": "Wǒ xiǎng mǎi yí gè bēizi.",
-    "example_meaning": "Tôi muốn mua một cái cốc."
+    "example_meaning": "Tôi muốn mua một cái cốc.",
+    "meaning_en": "One (1)",
+    "example_meaning_en": "I want to buy a cup."
   },
   {
     "id": 45,
@@ -447,7 +535,9 @@
     "meaning": "Số hai (2)",
     "example_hanzi": "今天是二月三号。",
     "example_pinyin": "Jīntiān shì èr yuè sān hào.",
-    "example_meaning": "Hôm nay là ngày 3 tháng 2."
+    "example_meaning": "Hôm nay là ngày 3 tháng 2.",
+    "meaning_en": "Two (2)",
+    "example_meaning_en": "Today is February 3rd."
   },
   {
     "id": 46,
@@ -457,7 +547,9 @@
     "meaning": "Số ba (3)",
     "example_hanzi": "我每天学三个小时汉语。",
     "example_pinyin": "Wǒ měitiān xué sān gè xiǎoshí Hànyǔ.",
-    "example_meaning": "Mỗi ngày tôi học tiếng Trung ba tiếng."
+    "example_meaning": "Mỗi ngày tôi học tiếng Trung ba tiếng.",
+    "meaning_en": "Three (3)",
+    "example_meaning_en": "I study Chinese for three hours every day."
   },
   {
     "id": 47,
@@ -467,7 +559,9 @@
     "meaning": "Số bốn (4)",
     "example_hanzi": "下午四点我们去看电影。",
     "example_pinyin": "Xiàwǔ sì diǎn wǒmen qù kàn diànyǐng.",
-    "example_meaning": "4 giờ chiều chúng ta đi xem phim."
+    "example_meaning": "4 giờ chiều chúng ta đi xem phim.",
+    "meaning_en": "Four (4)",
+    "example_meaning_en": "We are going to watch a movie at 4 PM."
   },
   {
     "id": 48,
@@ -477,7 +571,9 @@
     "meaning": "Số năm (5)",
     "example_hanzi": "这本汉语书五块钱。",
     "example_pinyin": "Zhè běn Hànyǔ shū wǔ kuài qián.",
-    "example_meaning": "Quyển sách tiếng Trung này năm tệ."
+    "example_meaning": "Quyển sách tiếng Trung này năm tệ.",
+    "meaning_en": "Five (5)",
+    "example_meaning_en": "This Chinese book costs five yuan."
   },
   {
     "id": 49,
@@ -487,7 +583,9 @@
     "meaning": "Số sáu (6)",
     "example_hanzi": "明天是星期六。",
     "example_pinyin": "Míngtiān shì xīngqīliù.",
-    "example_meaning": "Ngày mai là thứ Bảy."
+    "example_meaning": "Ngày mai là thứ Bảy.",
+    "meaning_en": "Six (6)",
+    "example_meaning_en": "Tomorrow is Saturday."
   },
   {
     "id": 50,
@@ -497,7 +595,9 @@
     "meaning": "Số bảy (7)",
     "example_hanzi": "我早上七点起床。",
     "example_pinyin": "Wǒ zǎoshang qī diǎn qǐchuáng.",
-    "example_meaning": "Tôi thức dậy lúc 7 giờ sáng."
+    "example_meaning": "Tôi thức dậy lúc 7 giờ sáng.",
+    "meaning_en": "Seven (7)",
+    "example_meaning_en": "I wake up at 7 AM."
   },
   {
     "id": 51,
@@ -507,7 +607,9 @@
     "meaning": "Số tám (8)",
     "example_hanzi": "上午八点开始上课。",
     "example_pinyin": "Shàngwǔ bā diǎn kāishǐ shàngkè.",
-    "example_meaning": "8 giờ sáng bắt đầu vào lớp."
+    "example_meaning": "8 giờ sáng bắt đầu vào lớp.",
+    "meaning_en": "Eight (8)",
+    "example_meaning_en": "Class starts at 8 AM."
   },
   {
     "id": 52,
@@ -517,7 +619,9 @@
     "meaning": "Số chín (9)",
     "example_hanzi": "现在九点十分。",
     "example_pinyin": "Xiànzài jiǔ diǎn shí fēn.",
-    "example_meaning": "Bây giờ là 9 giờ 10 phút."
+    "example_meaning": "Bây giờ là 9 giờ 10 phút.",
+    "meaning_en": "Nine (9)",
+    "example_meaning_en": "It is 9:10 now."
   },
   {
     "id": 53,
@@ -527,7 +631,9 @@
     "meaning": "Số mười (10)",
     "example_hanzi": "我有十个好朋友。",
     "example_pinyin": "Wǒ yǒu shí gè hǎo péngyou.",
-    "example_meaning": "Tôi có mười người bạn tốt."
+    "example_meaning": "Tôi có mười người bạn tốt.",
+    "meaning_en": "Ten (10)",
+    "example_meaning_en": "I have ten good friends."
   },
   {
     "id": 54,
@@ -537,7 +643,9 @@
     "meaning": "Biết, có thể (qua học tập), sẽ",
     "example_hanzi": "你会写汉字吗？",
     "example_pinyin": "Nǐ huì xiě Hànzì ma?",
-    "example_meaning": "Bạn biết viết chữ Hán không?"
+    "example_meaning": "Bạn biết viết chữ Hán không?",
+    "meaning_en": "Can, know how to, will",
+    "example_meaning_en": "Can you write Chinese characters?"
   },
   {
     "id": 55,
@@ -547,7 +655,9 @@
     "meaning": "Nói",
     "example_hanzi": "请再说一遍。",
     "example_pinyin": "Qǐng zài shuō yí biàn.",
-    "example_meaning": "Xin vui lòng nói lại một lần nữa."
+    "example_meaning": "Xin vui lòng nói lại một lần nữa.",
+    "meaning_en": "To speak, say",
+    "example_meaning_en": "Please say it one more time."
   },
   {
     "id": 56,
@@ -557,7 +667,9 @@
     "meaning": "Món ăn, rau",
     "example_hanzi": "我最喜欢吃中国菜。",
     "example_pinyin": "Wǒ zuì xǐhuan chī Zhōngguó cài.",
-    "example_meaning": "Tôi thích nhất ăn món Trung Quốc."
+    "example_meaning": "Tôi thích nhất ăn món Trung Quốc.",
+    "meaning_en": "Dish, vegetable",
+    "example_meaning_en": "I like eating Chinese food the most."
   },
   {
     "id": 57,
@@ -567,7 +679,9 @@
     "meaning": "Rất",
     "example_hanzi": "今天我很忙。",
     "example_pinyin": "Jīntiān wǒ hěn máng.",
-    "example_meaning": "Hôm nay tôi rất bận."
+    "example_meaning": "Hôm nay tôi rất bận.",
+    "meaning_en": "Very",
+    "example_meaning_en": "I am very busy today."
   },
   {
     "id": 58,
@@ -577,7 +691,9 @@
     "meaning": "Ngon",
     "example_hanzi": "这个水果真好吃！",
     "example_pinyin": "Zhège shuǐguǒ zhēn hǎochī!",
-    "example_meaning": "Loại hoa quả này thật ngon!"
+    "example_meaning": "Loại hoa quả này thật ngon!",
+    "meaning_en": "Delicious, tasty",
+    "example_meaning_en": "This fruit is really delicious!"
   },
   {
     "id": 59,
@@ -587,7 +703,9 @@
     "meaning": "Làm, nấu",
     "example_hanzi": "周末我在家做饭。",
     "example_pinyin": "Zhōumò wǒ zài jiā zuòfàn.",
-    "example_meaning": "Cuối tuần tôi ở nhà nấu cơm."
+    "example_meaning": "Cuối tuần tôi ở nhà nấu cơm.",
+    "meaning_en": "To do, make, cook",
+    "example_meaning_en": "I cook at home on weekends."
   },
   {
     "id": 60,
@@ -597,7 +715,9 @@
     "meaning": "Viết",
     "example_hanzi": "这个汉字怎么写？",
     "example_pinyin": "Zhège Hànzì zěnme xiě?",
-    "example_meaning": "Chữ Hán này viết như thế nào?"
+    "example_meaning": "Chữ Hán này viết như thế nào?",
+    "meaning_en": "To write",
+    "example_meaning_en": "How do you write this Chinese character?"
   },
   {
     "id": 61,
@@ -607,7 +727,9 @@
     "meaning": "Chữ, ký tự",
     "example_hanzi": "他的字写得很漂亮。",
     "example_pinyin": "Tā de zì xiě de hěn piàoliang.",
-    "example_meaning": "Chữ anh ấy viết rất đẹp."
+    "example_meaning": "Chữ anh ấy viết rất đẹp.",
+    "meaning_en": "Character, word",
+    "example_meaning_en": "His handwriting is very neat."
   },
   {
     "id": 62,
@@ -617,7 +739,9 @@
     "meaning": "Như thế nào, làm sao",
     "example_hanzi": "去火车站怎么走？",
     "example_pinyin": "Qù huǒchēzhàn zěnme zǒu?",
-    "example_meaning": "Đi đến ga tàu hỏa đi như thế nào?"
+    "example_meaning": "Đi đến ga tàu hỏa đi như thế nào?",
+    "meaning_en": "How, why",
+    "example_meaning_en": "How do I get to the train station?"
   },
   {
     "id": 63,
@@ -627,7 +751,9 @@
     "meaning": "Đọc",
     "example_hanzi": "请跟我一起读。",
     "example_pinyin": "Qǐng gēn wǒ yìqǐ dú.",
-    "example_meaning": "Xin hãy đọc cùng tôi."
+    "example_meaning": "Xin hãy đọc cùng tôi.",
+    "meaning_en": "To read aloud",
+    "example_meaning_en": "Please read together with me."
   },
   {
     "id": 64,
@@ -637,7 +763,9 @@
     "meaning": "Hôm nay",
     "example_hanzi": "今天是星期一。",
     "example_pinyin": "Jīntiān shì xīngqīyī.",
-    "example_meaning": "Hôm nay là thứ Hai."
+    "example_meaning": "Hôm nay là thứ Hai.",
+    "meaning_en": "Today",
+    "example_meaning_en": "Today is Monday."
   },
   {
     "id": 65,
@@ -647,7 +775,9 @@
     "meaning": "Hôm qua",
     "example_hanzi": "昨天我去商店买衣服了。",
     "example_pinyin": "Zuótiān wǒ qù shāngdiàn mǎi yīfu le.",
-    "example_meaning": "Hôm qua tôi đã đi cửa hàng mua quần áo."
+    "example_meaning": "Hôm qua tôi đã đi cửa hàng mua quần áo.",
+    "meaning_en": "Yesterday",
+    "example_meaning_en": "Yesterday I went to the shop to buy clothes."
   },
   {
     "id": 66,
@@ -657,7 +787,9 @@
     "meaning": "Ngày mai",
     "example_hanzi": "明天上午我有汉语课。",
     "example_pinyin": "Míngtiān shàngwǔ wǒ yǒu Hànyǔ kè.",
-    "example_meaning": "Sáng mai tôi có tiết tiếng Trung."
+    "example_meaning": "Sáng mai tôi có tiết tiếng Trung.",
+    "meaning_en": "Tomorrow",
+    "example_meaning_en": "Tomorrow morning I have Chinese class."
   },
   {
     "id": 67,
@@ -667,7 +799,9 @@
     "meaning": "Tháng, mặt trăng",
     "example_hanzi": "九月一日开学。",
     "example_pinyin": "Jiǔ yuè yī rì kāixué.",
-    "example_meaning": "Ngày 1 tháng 9 khai giảng."
+    "example_meaning": "Ngày 1 tháng 9 khai giảng.",
+    "meaning_en": "Month, moon",
+    "example_meaning_en": "School starts on September 1st."
   },
   {
     "id": 68,
@@ -677,7 +811,9 @@
     "meaning": "Ngày (trong tháng), số hiệu",
     "example_hanzi": "今天几月几号？",
     "example_pinyin": "Jīntiān jǐ yuè jǐ hào?",
-    "example_meaning": "Hôm nay là ngày mấy tháng mấy?"
+    "example_meaning": "Hôm nay là ngày mấy tháng mấy?",
+    "meaning_en": "Date (day of month), number",
+    "example_meaning_en": "What is today's date?"
   },
   {
     "id": 69,
@@ -687,7 +823,9 @@
     "meaning": "Tuần, thứ",
     "example_hanzi": "一个星期有七天。",
     "example_pinyin": "Yí gè xīngqī yǒu qī tiān.",
-    "example_meaning": "Một tuần có bảy ngày."
+    "example_meaning": "Một tuần có bảy ngày.",
+    "meaning_en": "Week",
+    "example_meaning_en": "There are seven days in a week."
   },
   {
     "id": 70,
@@ -697,7 +835,9 @@
     "meaning": "Đi",
     "example_hanzi": "星期天我去朋友家玩。",
     "example_pinyin": "Xīngqītiān wǒ qù péngyou jiā wán.",
-    "example_meaning": "Chủ nhật tôi đi nhà bạn chơi."
+    "example_meaning": "Chủ nhật tôi đi nhà bạn chơi.",
+    "meaning_en": "To go",
+    "example_meaning_en": "On Sunday I'm going to my friend's house."
   },
   {
     "id": 71,
@@ -707,7 +847,9 @@
     "meaning": "Trường học",
     "example_hanzi": "我们学校很漂亮。",
     "example_pinyin": "Wǒmen xuéxiào hěn piàoliang.",
-    "example_meaning": "Trường học của chúng tôi rất đẹp."
+    "example_meaning": "Trường học của chúng tôi rất đẹp.",
+    "meaning_en": "School",
+    "example_meaning_en": "Our school is very beautiful."
   },
   {
     "id": 72,
@@ -717,7 +859,9 @@
     "meaning": "Nhìn, xem, đọc",
     "example_hanzi": "晚上我喜欢看电视。",
     "example_pinyin": "Wǎnshang wǒ xǐhuan kàn diànshì.",
-    "example_meaning": "Buổi tối tôi thích xem TV."
+    "example_meaning": "Buổi tối tôi thích xem TV.",
+    "meaning_en": "To look, watch, read",
+    "example_meaning_en": "I like watching TV in the evening."
   },
   {
     "id": 73,
@@ -727,7 +871,9 @@
     "meaning": "Sách",
     "example_hanzi": "我正在看一本中文书。",
     "example_pinyin": "Wǒ zhèngzài kàn yì běn Zhōngwén shū.",
-    "example_meaning": "Tôi đang đọc một quyển sách tiếng Trung."
+    "example_meaning": "Tôi đang đọc một quyển sách tiếng Trung.",
+    "meaning_en": "Book",
+    "example_meaning_en": "I am reading a Chinese book."
   },
   {
     "id": 74,
@@ -737,7 +883,9 @@
     "meaning": "Muốn, nhớ, nghĩ",
     "example_hanzi": "我想喝一杯热茶。",
     "example_pinyin": "Wǒ xiǎng hē yì bēi rè chá.",
-    "example_meaning": "Tôi muốn uống một tách trà nóng."
+    "example_meaning": "Tôi muốn uống một tách trà nóng.",
+    "meaning_en": "To want, miss, think",
+    "example_meaning_en": "I want to drink a cup of hot tea."
   },
   {
     "id": 75,
@@ -747,7 +895,9 @@
     "meaning": "Uống",
     "example_hanzi": "多喝水对身体好。",
     "example_pinyin": "Duō hē shuǐ duì shēntǐ hǎo.",
-    "example_meaning": "Uống nhiều nước tốt cho sức khỏe."
+    "example_meaning": "Uống nhiều nước tốt cho sức khỏe.",
+    "meaning_en": "To drink",
+    "example_meaning_en": "Drinking more water is good for health."
   },
   {
     "id": 76,
@@ -757,7 +907,9 @@
     "meaning": "Trà",
     "example_hanzi": "中国茶很有名。",
     "example_pinyin": "Zhōngguó chá hěn yǒumíng.",
-    "example_meaning": "Trà Trung Quốc rất nổi tiếng."
+    "example_meaning": "Trà Trung Quốc rất nổi tiếng.",
+    "meaning_en": "Tea",
+    "example_meaning_en": "Chinese tea is very famous."
   },
   {
     "id": 77,
@@ -767,7 +919,9 @@
     "meaning": "Ăn",
     "example_hanzi": "你中午想吃什么？",
     "example_pinyin": "Nǐ zhōngwǔ xiǎng chī shénme?",
-    "example_meaning": "Buổi trưa bạn muốn ăn gì?"
+    "example_meaning": "Buổi trưa bạn muốn ăn gì?",
+    "meaning_en": "To eat",
+    "example_meaning_en": "What do you want to eat for lunch?"
   },
   {
     "id": 78,
@@ -777,7 +931,9 @@
     "meaning": "Cơm",
     "example_hanzi": "我每天中午都吃米饭。",
     "example_pinyin": "Wǒ měitiān zhōngwǔ dōu chī mǐfàn.",
-    "example_meaning": "Trưa nào tôi cũng ăn cơm."
+    "example_meaning": "Trưa nào tôi cũng ăn cơm.",
+    "meaning_en": "Cooked rice",
+    "example_meaning_en": "I eat rice for lunch every day."
   },
   {
     "id": 79,
@@ -787,7 +943,9 @@
     "meaning": "Buổi chiều",
     "example_hanzi": "下午我去商店买东西。",
     "example_pinyin": "Xiàwǔ wǒ qù shāngdiàn mǎi dōngxi.",
-    "example_meaning": "Chiều nay tôi đi cửa hàng mua đồ."
+    "example_meaning": "Chiều nay tôi đi cửa hàng mua đồ.",
+    "meaning_en": "Afternoon",
+    "example_meaning_en": "This afternoon I'm going shopping."
   },
   {
     "id": 80,
@@ -797,7 +955,9 @@
     "meaning": "Cửa hàng",
     "example_hanzi": "这家商店的东西不贵。",
     "example_pinyin": "Zhè jiā shāngdiàn de dōngxi bú guì.",
-    "example_meaning": "Đồ ở cửa hàng này không đắt."
+    "example_meaning": "Đồ ở cửa hàng này không đắt.",
+    "meaning_en": "Shop, store",
+    "example_meaning_en": "Things at this store are not expensive."
   },
   {
     "id": 81,
@@ -807,7 +967,9 @@
     "meaning": "Mua",
     "example_hanzi": "我想买两个苹果。",
     "example_pinyin": "Wǒ xiǎng mǎi liǎng gè píngguǒ.",
-    "example_meaning": "Tôi muốn mua hai quả táo."
+    "example_meaning": "Tôi muốn mua hai quả táo.",
+    "meaning_en": "To buy",
+    "example_meaning_en": "I want to buy two apples."
   },
   {
     "id": 82,
@@ -817,7 +979,9 @@
     "meaning": "Cái, chiếc, người (lượng từ phổ biến)",
     "example_hanzi": "我有一个妹妹。",
     "example_pinyin": "Wǒ yǒu yí gè mèimei.",
-    "example_meaning": "Tôi có một em gái."
+    "example_meaning": "Tôi có một em gái.",
+    "meaning_en": "General measure word",
+    "example_meaning_en": "I have a younger sister."
   },
   {
     "id": 83,
@@ -827,7 +991,9 @@
     "meaning": "Cái cốc, cái ly",
     "example_hanzi": "桌子上的杯子是我的。",
     "example_pinyin": "Zhuōzi shàng de bēizi shì wǒ de.",
-    "example_meaning": "Cái cốc trên bàn là của tôi."
+    "example_meaning": "Cái cốc trên bàn là của tôi.",
+    "meaning_en": "Cup, glass",
+    "example_meaning_en": "The cup on the table is mine."
   },
   {
     "id": 84,
@@ -837,7 +1003,9 @@
     "meaning": "Này, đây",
     "example_hanzi": "这是我买的礼物。",
     "example_pinyin": "Zhè shì wǒ mǎi de lǐwù.",
-    "example_meaning": "Đây là món quà tôi mua."
+    "example_meaning": "Đây là món quà tôi mua.",
+    "meaning_en": "This",
+    "example_meaning_en": "This is the gift I bought."
   },
   {
     "id": 85,
@@ -847,7 +1015,9 @@
     "meaning": "Bao nhiêu",
     "example_hanzi": "你们班有多少学生？",
     "example_pinyin": "Nǐmen bān yǒu duōshao xuésheng?",
-    "example_meaning": "Lớp các bạn có bao nhiêu học sinh?"
+    "example_meaning": "Lớp các bạn có bao nhiêu học sinh?",
+    "meaning_en": "How many, how much",
+    "example_meaning_en": "How many students are in your class?"
   },
   {
     "id": 86,
@@ -857,7 +1027,9 @@
     "meaning": "Tiền",
     "example_hanzi": "这件衣服多少钱？",
     "example_pinyin": "Zhè jiàn yīfu duōshao qián?",
-    "example_meaning": "Chiếc áo này bao nhiêu tiền?"
+    "example_meaning": "Chiếc áo này bao nhiêu tiền?",
+    "meaning_en": "Money",
+    "example_meaning_en": "How much is this piece of clothing?"
   },
   {
     "id": 87,
@@ -867,7 +1039,9 @@
     "meaning": "Tệ, đồng (đơn vị tiền tệ), miếng",
     "example_hanzi": "这个杯子二十块钱。",
     "example_pinyin": "Zhège bēizi èrshí kuài qián.",
-    "example_meaning": "Cái cốc này 20 tệ."
+    "example_meaning": "Cái cốc này 20 tệ.",
+    "meaning_en": "Yuan (currency unit), piece",
+    "example_meaning_en": "This cup costs twenty yuan."
   },
   {
     "id": 88,
@@ -877,7 +1051,9 @@
     "meaning": "Kia, đó",
     "example_hanzi": "那是一只小猫。",
     "example_pinyin": "Nà shì yì zhī xiǎo māo.",
-    "example_meaning": "Kia là một chú mèo con."
+    "example_meaning": "Kia là một chú mèo con.",
+    "meaning_en": "That",
+    "example_meaning_en": "That is a little cat."
   },
   {
     "id": 89,
@@ -887,7 +1063,9 @@
     "meaning": "Nhỏ, bé",
     "example_hanzi": "这只小狗很可爱。",
     "example_pinyin": "Zhè zhī xiǎo gǒu hěn kě'ài.",
-    "example_meaning": "Chú chó nhỏ này rất đáng yêu."
+    "example_meaning": "Chú chó nhỏ này rất đáng yêu.",
+    "meaning_en": "Small, little",
+    "example_meaning_en": "This little dog is very cute."
   },
   {
     "id": 90,
@@ -897,7 +1075,9 @@
     "meaning": "Con mèo",
     "example_hanzi": "小猫在椅子下面睡觉。",
     "example_pinyin": "Xiǎo māo zài yǐzi xiàmiàn shuìjiào.",
-    "example_meaning": "Chú mèo con đang ngủ dưới ghế."
+    "example_meaning": "Chú mèo con đang ngủ dưới ghế.",
+    "meaning_en": "Cat",
+    "example_meaning_en": "The kitten is sleeping under the chair."
   },
   {
     "id": 91,
@@ -907,7 +1087,9 @@
     "meaning": "Con chó",
     "example_hanzi": "我家养了一只大狗。",
     "example_pinyin": "Wǒ jiā yǎng le yì zhī dà gǒu.",
-    "example_meaning": "Nhà tôi nuôi một con chó lớn."
+    "example_meaning": "Nhà tôi nuôi một con chó lớn.",
+    "meaning_en": "Dog",
+    "example_meaning_en": "My family keeps a big dog."
   },
   {
     "id": 92,
@@ -917,7 +1099,9 @@
     "meaning": "Ở, tại, đang",
     "example_hanzi": "你在哪儿工作？",
     "example_pinyin": "Nǐ zài nǎr gōngzuò?",
-    "example_meaning": "Bạn làm việc ở đâu?"
+    "example_meaning": "Bạn làm việc ở đâu?",
+    "meaning_en": "At, in, on; currently (-ing)",
+    "example_meaning_en": "Where do you work?"
   },
   {
     "id": 93,
@@ -927,7 +1111,9 @@
     "meaning": "Ở đâu",
     "example_hanzi": "我的书在哪儿？",
     "example_pinyin": "Wǒ de shū zài nǎr?",
-    "example_meaning": "Sách của tôi ở đâu?"
+    "example_meaning": "Sách của tôi ở đâu?",
+    "meaning_en": "Where",
+    "example_meaning_en": "Where is my book?"
   },
   {
     "id": 94,
@@ -937,7 +1123,9 @@
     "meaning": "Ở đây",
     "example_hanzi": "我能坐这儿吗？",
     "example_pinyin": "Wǒ néng zuò zhèr ma?",
-    "example_meaning": "Tôi có thể ngồi ở đây không?"
+    "example_meaning": "Tôi có thể ngồi ở đây không?",
+    "meaning_en": "Here",
+    "example_meaning_en": "Can I sit here?"
   },
   {
     "id": 95,
@@ -947,7 +1135,9 @@
     "meaning": "Ở kia, ở đó",
     "example_hanzi": "医院在学校那儿。",
     "example_pinyin": "Yīyuàn zài xuéxiào nàr.",
-    "example_meaning": "Bệnh viện ở phía trường học kia."
+    "example_meaning": "Bệnh viện ở phía trường học kia.",
+    "meaning_en": "There",
+    "example_meaning_en": "The hospital is over by the school."
   },
   {
     "id": 96,
@@ -957,7 +1147,9 @@
     "meaning": "Cái ghế",
     "example_hanzi": "请把椅子搬过来。",
     "example_pinyin": "Qǐng bǎ yǐzi bān guòlái.",
-    "example_meaning": "Xin hãy mang cái ghế lại đây."
+    "example_meaning": "Xin hãy mang cái ghế lại đây.",
+    "meaning_en": "Chair",
+    "example_meaning_en": "Please bring the chair over."
   },
   {
     "id": 97,
@@ -967,7 +1159,9 @@
     "meaning": "Bên dưới",
     "example_hanzi": "桌子下面有一只猫。",
     "example_pinyin": "Zhuōzi xiàmiàn yǒu yì zhī māo.",
-    "example_meaning": "Bên dưới cái bàn có một con mèo."
+    "example_meaning": "Bên dưới cái bàn có một con mèo.",
+    "meaning_en": "Under, below",
+    "example_meaning_en": "There is a cat under the table."
   },
   {
     "id": 98,
@@ -977,7 +1171,9 @@
     "meaning": "Bên trên",
     "example_hanzi": "桌子上面放着电脑。",
     "example_pinyin": "Zhuōzi shàngmiàn fàngzhe diànnǎo.",
-    "example_meaning": "Bên trên cái bàn đặt máy tính."
+    "example_meaning": "Bên trên cái bàn đặt máy tính.",
+    "meaning_en": "On, above",
+    "example_meaning_en": "The computer is placed on the table."
   },
   {
     "id": 99,
@@ -987,7 +1183,9 @@
     "meaning": "Phía trước",
     "example_hanzi": "前面那个人是我同学。",
     "example_pinyin": "Qiánmiàn nàge rén shì wǒ tóngxué.",
-    "example_meaning": "Người phía trước kia là bạn học của tôi."
+    "example_meaning": "Người phía trước kia là bạn học của tôi.",
+    "meaning_en": "In front",
+    "example_meaning_en": "That person in front is my classmate."
   },
   {
     "id": 100,
@@ -997,7 +1195,9 @@
     "meaning": "Phía sau",
     "example_hanzi": "商店在学校后面。",
     "example_pinyin": "Shāngdiàn zài xuéxiào hòumiàn.",
-    "example_meaning": "Cửa hàng ở phía sau trường học."
+    "example_meaning": "Cửa hàng ở phía sau trường học.",
+    "meaning_en": "Behind, at the back",
+    "example_meaning_en": "The store is behind the school."
   },
   {
     "id": 101,
@@ -1007,7 +1207,9 @@
     "meaning": "Bên trong",
     "example_hanzi": "房间里面很安静。",
     "example_pinyin": "Fángjiān lǐmiàn hěn ānjìng.",
-    "example_meaning": "Bên trong phòng rất yên tĩnh."
+    "example_meaning": "Bên trong phòng rất yên tĩnh.",
+    "meaning_en": "Inside",
+    "example_meaning_en": "It is very quiet inside the room."
   },
   {
     "id": 102,
@@ -1017,7 +1219,9 @@
     "meaning": "Cái bàn",
     "example_hanzi": "这张桌子很大。",
     "example_pinyin": "Zhè zhāng zhuōzi hěn dà.",
-    "example_meaning": "Chiếc bàn này rất to."
+    "example_meaning": "Chiếc bàn này rất to.",
+    "meaning_en": "Table, desk",
+    "example_meaning_en": "This table is very big."
   },
   {
     "id": 103,
@@ -1027,7 +1231,9 @@
     "meaning": "Máy tính",
     "example_hanzi": "我每天用电脑工作。",
     "example_pinyin": "Wǒ měitiān yòng diànnǎo gōngzuò.",
-    "example_meaning": "Mỗi ngày tôi đều dùng máy tính làm việc."
+    "example_meaning": "Mỗi ngày tôi đều dùng máy tính làm việc.",
+    "meaning_en": "Computer",
+    "example_meaning_en": "I use a computer to work every day."
   },
   {
     "id": 104,
@@ -1037,7 +1243,9 @@
     "meaning": "Và, cùng với",
     "example_hanzi": "我和朋友一起看电影。",
     "example_pinyin": "Wǒ hé péngyou yìqǐ kàn diànyǐng.",
-    "example_meaning": "Tôi và bạn cùng đi xem phim."
+    "example_meaning": "Tôi và bạn cùng đi xem phim.",
+    "meaning_en": "And, with",
+    "example_meaning_en": "My friend and I watch a movie together."
   },
   {
     "id": 105,
@@ -1047,7 +1255,9 @@
     "meaning": "Quyển, cuốn (lượng từ cho sách vở)",
     "example_hanzi": "我买了三本汉语书。",
     "example_pinyin": "Wǒ mǎi le sān běn Hànyǔ shū.",
-    "example_meaning": "Tôi đã mua ba quyển sách tiếng Trung."
+    "example_meaning": "Tôi đã mua ba quyển sách tiếng Trung.",
+    "meaning_en": "Measure word for books",
+    "example_meaning_en": "I bought three Chinese books."
   },
   {
     "id": 106,
@@ -1057,7 +1267,9 @@
     "meaning": "Có thể",
     "example_hanzi": "明天你能来我家吗？",
     "example_pinyin": "Míngtiān nǐ néng lái wǒ jiā ma?",
-    "example_meaning": "Ngày mai bạn có thể đến nhà tôi không?"
+    "example_meaning": "Ngày mai bạn có thể đến nhà tôi không?",
+    "meaning_en": "Can, be able to",
+    "example_meaning_en": "Can you come to my house tomorrow?"
   },
   {
     "id": 107,
@@ -1067,7 +1279,9 @@
     "meaning": "Ngồi, đi (bằng phương tiện)",
     "example_hanzi": "我是坐飞机来的。",
     "example_pinyin": "Wǒ shì zuò fēijī lái de.",
-    "example_meaning": "Tôi đi máy bay đến."
+    "example_meaning": "Tôi đi máy bay đến.",
+    "meaning_en": "To sit, travel by",
+    "example_meaning_en": "I came by airplane."
   },
   {
     "id": 108,
@@ -1077,7 +1291,9 @@
     "meaning": "Công việc, làm việc",
     "example_hanzi": "我很喜欢现在的工作。",
     "example_pinyin": "Wǒ hěn xǐhuan xiànzài de gōngzuò.",
-    "example_meaning": "Tôi rất thích công việc hiện tại."
+    "example_meaning": "Tôi rất thích công việc hiện tại.",
+    "meaning_en": "Work, job",
+    "example_meaning_en": "I really like my current job."
   },
   {
     "id": 109,
@@ -1087,7 +1303,9 @@
     "meaning": "Bệnh viện",
     "example_hanzi": "他爸爸在医院当医生。",
     "example_pinyin": "Tā bàba zài yīyuàn dāng yīshēng.",
-    "example_meaning": "Bố anh ấy làm bác sĩ ở bệnh viện."
+    "example_meaning": "Bố anh ấy làm bác sĩ ở bệnh viện.",
+    "meaning_en": "Hospital",
+    "example_meaning_en": "His dad works as a doctor at a hospital."
   },
   {
     "id": 110,
@@ -1097,7 +1315,9 @@
     "meaning": "Bác sĩ",
     "example_hanzi": "医生让我多休息。",
     "example_pinyin": "Yīshēng ràng wǒ duō xiūxi.",
-    "example_meaning": "Bác sĩ bảo tôi nghỉ ngơi nhiều hơn."
+    "example_meaning": "Bác sĩ bảo tôi nghỉ ngơi nhiều hơn.",
+    "meaning_en": "Doctor",
+    "example_meaning_en": "The doctor told me to rest more."
   },
   {
     "id": 111,
@@ -1107,7 +1327,9 @@
     "meaning": "Bây giờ, hiện tại",
     "example_hanzi": "现在是下午三点。",
     "example_pinyin": "Xiànzài shì xiàwǔ sān diǎn.",
-    "example_meaning": "Bây giờ là 3 giờ chiều."
+    "example_meaning": "Bây giờ là 3 giờ chiều.",
+    "meaning_en": "Now",
+    "example_meaning_en": "It is 3 PM now."
   },
   {
     "id": 112,
@@ -1117,7 +1339,9 @@
     "meaning": "Giờ (đồng hồ), chút",
     "example_hanzi": "我们中午十二点吃饭。",
     "example_pinyin": "Wǒmen zhōngwǔ shí'èr diǎn chīfàn.",
-    "example_meaning": "Chúng tôi ăn cơm lúc 12 giờ trưa."
+    "example_meaning": "Chúng tôi ăn cơm lúc 12 giờ trưa.",
+    "meaning_en": "O'clock, a bit",
+    "example_meaning_en": "We eat lunch at 12 o'clock."
   },
   {
     "id": 113,
@@ -1127,7 +1351,9 @@
     "meaning": "Phút, điểm số",
     "example_hanzi": "现在八点二十分。",
     "example_pinyin": "Xiànzài bā diǎn èrshí fēn.",
-    "example_meaning": "Bây giờ là 8 giờ 20 phút."
+    "example_meaning": "Bây giờ là 8 giờ 20 phút.",
+    "meaning_en": "Minute, point/score",
+    "example_meaning_en": "It is 8:20 now."
   },
   {
     "id": 114,
@@ -1137,7 +1363,9 @@
     "meaning": "Buổi trưa",
     "example_hanzi": "今天中午我请你吃饭。",
     "example_pinyin": "Jīntiān zhōngwǔ wǒ qǐng nǐ chīfàn.",
-    "example_meaning": "Trưa nay tôi mời bạn ăn cơm."
+    "example_meaning": "Trưa nay tôi mời bạn ăn cơm.",
+    "meaning_en": "Noon",
+    "example_meaning_en": "Today at noon I'll treat you to lunch."
   },
   {
     "id": 115,
@@ -1147,7 +1375,9 @@
     "meaning": "Buổi sáng",
     "example_hanzi": "上午我在家看书。",
     "example_pinyin": "Shàngwǔ wǒ zài jiā kànshū.",
-    "example_meaning": "Buổi sáng tôi ở nhà đọc sách."
+    "example_meaning": "Buổi sáng tôi ở nhà đọc sách.",
+    "meaning_en": "Morning",
+    "example_meaning_en": "In the morning I read books at home."
   },
   {
     "id": 116,
@@ -1157,7 +1387,9 @@
     "meaning": "Ăn cơm",
     "example_hanzi": "你吃饭了吗？",
     "example_pinyin": "Nǐ chīfàn le ma?",
-    "example_meaning": "Bạn đã ăn cơm chưa?"
+    "example_meaning": "Bạn đã ăn cơm chưa?",
+    "meaning_en": "To eat a meal",
+    "example_meaning_en": "Have you eaten yet?"
   },
   {
     "id": 117,
@@ -1167,7 +1399,9 @@
     "meaning": "Lúc, khi",
     "example_hanzi": "你什么时候回北京？",
     "example_pinyin": "Nǐ shénme shíhou huí Běijīng?",
-    "example_meaning": "Khi nào bạn về Bắc Kinh?"
+    "example_meaning": "Khi nào bạn về Bắc Kinh?",
+    "meaning_en": "Time, moment, when",
+    "example_meaning_en": "When are you going back to Beijing?"
   },
   {
     "id": 118,
@@ -1177,7 +1411,9 @@
     "meaning": "Về, trở về",
     "example_hanzi": "我五点回家。",
     "example_pinyin": "Wǒ wǔ diǎn huí jiā.",
-    "example_meaning": "Tôi về nhà lúc 5 giờ."
+    "example_meaning": "Tôi về nhà lúc 5 giờ.",
+    "meaning_en": "To return, go back",
+    "example_meaning_en": "I go home at 5 o'clock."
   },
   {
     "id": 119,
@@ -1187,7 +1423,9 @@
     "meaning": "Phim điện ảnh",
     "example_hanzi": "这部电影非常有意思。",
     "example_pinyin": "Zhè bù diànyǐng fēicháng yǒuyìsi.",
-    "example_meaning": "Bộ phim này vô cùng thú vị."
+    "example_meaning": "Bộ phim này vô cùng thú vị.",
+    "meaning_en": "Movie",
+    "example_meaning_en": "This movie is extremely interesting."
   },
   {
     "id": 120,
@@ -1197,7 +1435,9 @@
     "meaning": "Sống, cư trú, ở",
     "example_hanzi": "我住在学校附近。",
     "example_pinyin": "Wǒ zhù zài xuéxiào fùjìn.",
-    "example_meaning": "Tôi sống ở gần trường học."
+    "example_meaning": "Tôi sống ở gần trường học.",
+    "meaning_en": "To live, stay",
+    "example_meaning_en": "I live near the school."
   },
   {
     "id": 121,
@@ -1207,7 +1447,9 @@
     "meaning": "Thời tiết",
     "example_hanzi": "明天天气怎么样？",
     "example_pinyin": "Míngtiān tiānqì zěnmeyàng?",
-    "example_meaning": "Thời tiết ngày mai thế nào?"
+    "example_meaning": "Thời tiết ngày mai thế nào?",
+    "meaning_en": "Weather",
+    "example_meaning_en": "How is the weather tomorrow?"
   },
   {
     "id": 122,
@@ -1217,7 +1459,9 @@
     "meaning": "Như thế nào, ra sao",
     "example_hanzi": "你最近身体怎么样？",
     "example_pinyin": "Nǐ zuìjìn shēntǐ zěnmeyàng?",
-    "example_meaning": "Gần đây sức khỏe bạn thế nào?"
+    "example_meaning": "Gần đây sức khỏe bạn thế nào?",
+    "meaning_en": "How is it, how about",
+    "example_meaning_en": "How has your health been lately?"
   },
   {
     "id": 123,
@@ -1227,7 +1471,9 @@
     "meaning": "Quá, lắm",
     "example_hanzi": "今天太热了！",
     "example_pinyin": "Jīntiān tài rè le!",
-    "example_meaning": "Hôm nay nóng quá!"
+    "example_meaning": "Hôm nay nóng quá!",
+    "meaning_en": "Too, extremely",
+    "example_meaning_en": "It's too hot today!"
   },
   {
     "id": 124,
@@ -1237,7 +1483,9 @@
     "meaning": "Nóng",
     "example_hanzi": "请给我一杯热水。",
     "example_pinyin": "Qǐng gěi wǒ yì bēi rè shuǐ.",
-    "example_meaning": "Xin cho tôi một cốc nước nóng."
+    "example_meaning": "Xin cho tôi một cốc nước nóng.",
+    "meaning_en": "Hot",
+    "example_meaning_en": "Please give me a cup of hot water."
   },
   {
     "id": 125,
@@ -1247,7 +1495,9 @@
     "meaning": "Lạnh",
     "example_hanzi": "冬天北京很冷。",
     "example_pinyin": "Dōngtiān Běijīng hěn lěng.",
-    "example_meaning": "Mùa đông Bắc Kinh rất lạnh."
+    "example_meaning": "Mùa đông Bắc Kinh rất lạnh.",
+    "meaning_en": "Cold",
+    "example_meaning_en": "Beijing is very cold in winter."
   },
   {
     "id": 126,
@@ -1257,7 +1507,9 @@
     "meaning": "Đổ mưa, trời mưa",
     "example_hanzi": "外面正在下雨呢。",
     "example_pinyin": "Wàimiàn zhèngzài xiàyǔ ne.",
-    "example_meaning": "Bên ngoài trời đang mưa đấy."
+    "example_meaning": "Bên ngoài trời đang mưa đấy.",
+    "meaning_en": "To rain",
+    "example_meaning_en": "It is raining outside right now."
   },
   {
     "id": 127,
@@ -1267,7 +1519,9 @@
     "meaning": "Tiểu thư, cô (cách gọi lịch sự)",
     "example_hanzi": "李小姐今天不在办公室。",
     "example_pinyin": "Lǐ xiǎojiě jīntiān bú zài bàngōngshì.",
-    "example_meaning": "Cô Lý hôm nay không có ở văn phòng."
+    "example_meaning": "Cô Lý hôm nay không có ở văn phòng.",
+    "meaning_en": "Miss, young lady",
+    "example_meaning_en": "Miss Li is not in the office today."
   },
   {
     "id": 128,
@@ -1277,7 +1531,9 @@
     "meaning": "Ông, ngài, tiên sinh",
     "example_hanzi": "王先生是我们的经理。",
     "example_pinyin": "Wáng xiānsheng shì wǒmen de jīnglǐ.",
-    "example_meaning": "Ông Vương là giám đốc của chúng tôi."
+    "example_meaning": "Ông Vương là giám đốc của chúng tôi.",
+    "meaning_en": "Mr., sir",
+    "example_meaning_en": "Mr. Wang is our manager."
   },
   {
     "id": 129,
@@ -1287,7 +1543,9 @@
     "meaning": "Đến, tới",
     "example_hanzi": "欢迎你来中国玩。",
     "example_pinyin": "Huānyíng nǐ lái Zhōngguó wán.",
-    "example_meaning": "Hoan nghênh bạn đến Trung Quốc chơi."
+    "example_meaning": "Hoan nghênh bạn đến Trung Quốc chơi.",
+    "meaning_en": "To come",
+    "example_meaning_en": "Welcome to China!"
   },
   {
     "id": 130,
@@ -1297,7 +1555,9 @@
     "meaning": "Hoa quả, trái cây",
     "example_hanzi": "桌子上有很多新鲜水果。",
     "example_pinyin": "Zhuōzi shàng yǒu hěn duō xīnxiān shuǐguǒ.",
-    "example_meaning": "Trên bàn có rất nhiều hoa quả tươi."
+    "example_meaning": "Trên bàn có rất nhiều hoa quả tươi.",
+    "meaning_en": "Fruit",
+    "example_meaning_en": "There is a lot of fresh fruit on the table."
   },
   {
     "id": 131,
@@ -1307,7 +1567,9 @@
     "meaning": "Nước",
     "example_hanzi": "我渴了，想喝水。",
     "example_pinyin": "Wǒ kě le, xiǎng hē shuǐ.",
-    "example_meaning": "Tôi khát rồi, muốn uống nước."
+    "example_meaning": "Tôi khát rồi, muốn uống nước.",
+    "meaning_en": "Water",
+    "example_meaning_en": "I'm thirsty, I want to drink water."
   },
   {
     "id": 132,
@@ -1317,7 +1579,9 @@
     "meaning": "Quả táo",
     "example_hanzi": "我每天吃一个苹果。",
     "example_pinyin": "Wǒ měitiān chī yí gè píngguǒ.",
-    "example_meaning": "Mỗi ngày tôi ăn một quả táo."
+    "example_meaning": "Mỗi ngày tôi ăn một quả táo.",
+    "meaning_en": "Apple",
+    "example_meaning_en": "I eat an apple every day."
   },
   {
     "id": 133,
@@ -1327,7 +1591,9 @@
     "meaning": "Yêu, thích",
     "example_hanzi": "我爱我的家人。",
     "example_pinyin": "Wǒ ài wǒ de jiārén.",
-    "example_meaning": "Tôi yêu gia đình của tôi."
+    "example_meaning": "Tôi yêu gia đình của tôi.",
+    "meaning_en": "To love",
+    "example_meaning_en": "I love my family."
   },
   {
     "id": 134,
@@ -1337,7 +1603,9 @@
     "meaning": "Thích",
     "example_hanzi": "我非常喜欢学汉语。",
     "example_pinyin": "Wǒ fēicháng xǐhuan xué Hànyǔ.",
-    "example_meaning": "Tôi vô cùng thích học tiếng Trung."
+    "example_meaning": "Tôi vô cùng thích học tiếng Trung.",
+    "meaning_en": "To like",
+    "example_meaning_en": "I really like learning Chinese."
   },
   {
     "id": 135,
@@ -1347,7 +1615,9 @@
     "meaning": "Alo (khi nghe điện thoại)",
     "example_hanzi": "喂，请问是张老师吗？",
     "example_pinyin": "Wèi, qǐngwèn shì Zhāng lǎoshī ma?",
-    "example_meaning": "Alo, xin hỏi có phải thầy Trương không ạ?"
+    "example_meaning": "Alo, xin hỏi có phải thầy Trương không ạ?",
+    "meaning_en": "Hello (on the phone)",
+    "example_meaning_en": "Hello, may I ask if this is Teacher Zhang?"
   },
   {
     "id": 136,
@@ -1357,7 +1627,9 @@
     "meaning": "Gọi điện thoại",
     "example_hanzi": "我在给妈妈打电话。",
     "example_pinyin": "Wǒ zài gěi māma dǎ diànhuà.",
-    "example_meaning": "Tôi đang gọi điện thoại cho mẹ."
+    "example_meaning": "Tôi đang gọi điện thoại cho mẹ.",
+    "meaning_en": "To make a phone call",
+    "example_meaning_en": "I am calling my mom."
   },
   {
     "id": 137,
@@ -1367,7 +1639,9 @@
     "meaning": "Ngủ",
     "example_hanzi": "晚上十一点我睡觉。",
     "example_pinyin": "Wǎnshang shíyī diǎn wǒ shuìjiào.",
-    "example_meaning": "11 giờ tối tôi đi ngủ."
+    "example_meaning": "11 giờ tối tôi đi ngủ.",
+    "meaning_en": "To sleep",
+    "example_meaning_en": "I go to sleep at 11 PM."
   },
   {
     "id": 138,
@@ -1377,7 +1651,9 @@
     "meaning": "Tivi",
     "example_hanzi": "爸爸正在客厅看电视。",
     "example_pinyin": "Bàba zhèngzài kètīng kàn diànshì.",
-    "example_meaning": "Bố đang xem TV ở phòng khách."
+    "example_meaning": "Bố đang xem TV ở phòng khách.",
+    "meaning_en": "Television (TV)",
+    "example_meaning_en": "Dad is watching TV in the living room."
   },
   {
     "id": 139,
@@ -1387,7 +1663,9 @@
     "meaning": "Quần áo",
     "example_hanzi": "她买了不少新衣服。",
     "example_pinyin": "Tā mǎi le bùshǎo xīn yīfu.",
-    "example_meaning": "Cô ấy đã mua không ít quần áo mới."
+    "example_meaning": "Cô ấy đã mua không ít quần áo mới.",
+    "meaning_en": "Clothes",
+    "example_meaning_en": "She bought quite a few new clothes."
   },
   {
     "id": 140,
@@ -1397,7 +1675,9 @@
     "meaning": "Đẹp, xinh đẹp",
     "example_hanzi": "你今天穿得真漂亮！",
     "example_pinyin": "Nǐ jīntiān chuān de zhēn piàoliang!",
-    "example_meaning": "Hôm nay bạn mặc thật đẹp!"
+    "example_meaning": "Hôm nay bạn mặc thật đẹp!",
+    "meaning_en": "Pretty, beautiful",
+    "example_meaning_en": "You look really pretty today!"
   },
   {
     "id": 141,
@@ -1407,7 +1687,9 @@
     "meaning": "Đồ đạc, đồ vật",
     "example_hanzi": "我在超市买了很多东西。",
     "example_pinyin": "Wǒ zài chāoshì mǎi le hěn duō dōngxi.",
-    "example_meaning": "Tôi đã mua rất nhiều đồ ở siêu thị."
+    "example_meaning": "Tôi đã mua rất nhiều đồ ở siêu thị.",
+    "meaning_en": "Thing, stuff",
+    "example_meaning_en": "I bought a lot of things at the supermarket."
   },
   {
     "id": 142,
@@ -1417,7 +1699,9 @@
     "meaning": "Một chút, một ít",
     "example_hanzi": "今天有点儿冷。",
     "example_pinyin": "Jīntiān yǒudiǎnr lěng.",
-    "example_meaning": "Hôm nay hơi lạnh một chút."
+    "example_meaning": "Hôm nay hơi lạnh một chút.",
+    "meaning_en": "A little bit",
+    "example_meaning_en": "It's a little bit cold today."
   },
   {
     "id": 143,
@@ -1427,7 +1711,9 @@
     "meaning": "Ít",
     "example_hanzi": "今天来的人很少。",
     "example_pinyin": "Jīntiān lái de rén hěn shǎo.",
-    "example_meaning": "Hôm nay người đến rất ít."
+    "example_meaning": "Hôm nay người đến rất ít.",
+    "meaning_en": "Few, little",
+    "example_meaning_en": "Very few people came today."
   },
   {
     "id": 144,
@@ -1437,7 +1723,9 @@
     "meaning": "Đều, tất cả",
     "example_hanzi": "我们都是好朋友。",
     "example_pinyin": "Wǒmen dōu shì hǎo péngyou.",
-    "example_meaning": "Chúng tôi đều là bạn tốt."
+    "example_meaning": "Chúng tôi đều là bạn tốt.",
+    "meaning_en": "All, both",
+    "example_meaning_en": "We are all good friends."
   },
   {
     "id": 145,
@@ -1447,7 +1735,9 @@
     "meaning": "Quen biết, nhận biết",
     "example_hanzi": "很高兴认识你！",
     "example_pinyin": "Hěn gāoxìng rènshi nǐ!",
-    "example_meaning": "Rất vui được làm quen với bạn!"
+    "example_meaning": "Rất vui được làm quen với bạn!",
+    "meaning_en": "To know, recognize",
+    "example_meaning_en": "Very nice to meet you!"
   },
   {
     "id": 146,
@@ -1457,7 +1747,9 @@
     "meaning": "Vui vẻ, phấn khởi",
     "example_hanzi": "听说你来了，我很高兴。",
     "example_pinyin": "Tīngshuō nǐ lái le, wǒ hěn gāoxìng.",
-    "example_meaning": "Nghe nói bạn đến, tôi rất vui."
+    "example_meaning": "Nghe nói bạn đến, tôi rất vui.",
+    "meaning_en": "Happy, glad",
+    "example_meaning_en": "I'm very happy to hear you came."
   },
   {
     "id": 147,
@@ -1467,7 +1759,9 @@
     "meaning": "Máy bay",
     "example_hanzi": "飞机十点起飞。",
     "example_pinyin": "Fēijī shí diǎn qǐfēi.",
-    "example_meaning": "Máy bay cất cánh lúc 10 giờ."
+    "example_meaning": "Máy bay cất cánh lúc 10 giờ.",
+    "meaning_en": "Airplane",
+    "example_meaning_en": "The airplane takes off at 10 o'clock."
   },
   {
     "id": 148,
@@ -1477,7 +1771,9 @@
     "meaning": "Xe taxi",
     "example_hanzi": "我们坐出租车去机场吧。",
     "example_pinyin": "Wǒmen zuò chūzūchē qù jīchǎng ba.",
-    "example_meaning": "Chúng ta đi taxi ra sân bay nhé."
+    "example_meaning": "Chúng ta đi taxi ra sân bay nhé.",
+    "meaning_en": "Taxi",
+    "example_meaning_en": "Let's take a taxi to the airport."
   },
   {
     "id": 149,
@@ -1487,7 +1783,9 @@
     "meaning": "Ga tàu hỏa",
     "example_hanzi": "火车站离这儿不远。",
     "example_pinyin": "Huǒchēzhàn lí zhèr bù yuǎn.",
-    "example_meaning": "Ga tàu hỏa cách đây không xa."
+    "example_meaning": "Ga tàu hỏa cách đây không xa.",
+    "meaning_en": "Train station",
+    "example_meaning_en": "The train station is not far from here."
   },
   {
     "id": 150,
@@ -1497,6 +1795,8 @@
     "meaning": "Nghe",
     "example_hanzi": "我喜欢听中国音乐。",
     "example_pinyin": "Wǒ xǐhuan tīng Zhōngguó yīnyuè.",
-    "example_meaning": "Tôi thích nghe nhạc Trung Quốc."
+    "example_meaning": "Tôi thích nghe nhạc Trung Quốc.",
+    "meaning_en": "To listen",
+    "example_meaning_en": "I like listening to Chinese music."
   }
 ]

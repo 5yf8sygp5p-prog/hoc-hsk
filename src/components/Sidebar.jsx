@@ -7,6 +7,8 @@ import {
   LogIn,
   LogOut,
   Pencil,
+  Bookmark,
+  Globe,
 } from 'lucide-react';
 import { getAvatarInitial, getAvatarColor } from '../data/authStore.js';
 
@@ -15,6 +17,9 @@ export default function Sidebar({
   onTabChange,
   totalWords = 150,
   completedDaysCount = 0,
+  savedCount = 0,
+  lang = 'vi',
+  onChangeLang,
   user = null,
   onOpenAuth,
   onLogout,
@@ -31,6 +36,12 @@ export default function Sidebar({
       label: 'Khám phá HSK 1',
       icon: BookOpen,
       badge: totalWords,
+    },
+    {
+      id: 'my-list',
+      label: 'Mục của tôi',
+      icon: Bookmark,
+      badge: savedCount,
     },
     {
       id: 'battle',
@@ -104,16 +115,38 @@ export default function Sidebar({
         })}
       </nav>
 
-      {/* Footer Tip Card & Account Card */}
+      {/* Footer: Language Switcher & Account Card */}
       <div className="space-y-2.5 border-t border-[#E2E8F0] p-3">
+        {/* Language Pair Switcher (Việt-Trung / Anh-Trung) */}
         <div className="rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC] p-2.5">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-[#059669]">
-            <Sparkles className="h-3.5 w-3.5 text-[#10B981]" />
-            <span>Mục tiêu HSK 1</span>
+          <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold text-[#475569]">
+            <Globe className="h-3.5 w-3.5 text-[#10B981]" />
+            <span>Ngoại ngữ</span>
           </div>
-          <p className="mt-1 text-[11px] leading-relaxed text-[#64748B]">
-            Nắm vững {totalWords} từ vựng chuẩn qua 15 bài học và thử sức trên võ đài 3D.
-          </p>
+          <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#E2E8F0]/70 p-0.5">
+            <button
+              type="button"
+              onClick={() => onChangeLang?.('vi')}
+              className={`rounded-md py-1 text-[11px] font-bold transition ${
+                lang === 'vi'
+                  ? 'bg-white text-[#059669] shadow-xs'
+                  : 'text-[#64748B] hover:text-[#1E293B]'
+              }`}
+            >
+              Việt–Trung
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeLang?.('en')}
+              className={`rounded-md py-1 text-[11px] font-bold transition ${
+                lang === 'en'
+                  ? 'bg-white text-[#059669] shadow-xs'
+                  : 'text-[#64748B] hover:text-[#1E293B]'
+              }`}
+            >
+              Anh–Trung
+            </button>
+          </div>
         </div>
 
         {/* Account / Profile Card */}

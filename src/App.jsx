@@ -4,9 +4,6 @@ import { BATTLE_SCOPES, HERO_CLASSES } from './data/gameData';
 import {
   loadProgress,
   saveProgress,
-  getUnlockedSkinIds,
-  performDailyCheckIn,
-  simulateNextDayCheckIn,
   toggleDayComplete,
 } from './data/skinsAndProgress';
 import {
@@ -16,9 +13,15 @@ import {
   updateNickname,
   getProgressStorageKey,
 } from './data/authStore';
+import {
+  loadBookmarks,
+  toggleWordBookmark,
+  toggleSentenceBookmark,
+} from './data/bookmarksStore';
 import Sidebar from './components/Sidebar';
 import RoadmapTab from './components/RoadmapTab';
 import Explorer from './components/Explorer';
+import MyListTab from './components/MyListTab';
 import Lobby from './components/Lobby';
 import BattleScreen from './components/BattleScreen';
 import AuthModal from './components/AuthModal';
@@ -33,32 +36,58 @@ export default function App() {
   const [user, setUser] = useState(() => loadUser());
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
 
+  const [lang, setLang] = useState(() => {
+    try {
+      return window.localStorage.getItem('hsk1_ppg_lang') || 'vi';
+    } catch {
+      return 'vi';
+    }
+  });
+
   const [screen, setScreen] = useState('lobby'); // 'lobby' | 'battle'
-  const [activeTab, setActiveTab] = useState('battle'); // 'roadmap' | 'explore' | 'battle'
+  const [activeTab, setActiveTab] = useState('battle'); // 'roadmap' | 'explore' | 'my-list' | 'battle'
   const [selectedScopeId, setSelectedScopeId] = useState('all');
   const [customBattleDay, setCustomBattleDay] = useState(null); // number | null
+  const [customBattleWords, setCustomBattleWords] = useState(null); // array | null
   const [selectedHeroId, setSelectedHeroId] = useState('swordsman');
-  const [arenaBg, setArenaBg] = useState('starry'); // 'starry' | 'townsville'
   const [botHero, setBotHero] = useState(() => pickBotHero('swordsman'));
 
   const [progress, setProgress] = useState(() => loadProgress(getProgressStorageKey(loadUser())));
+  const [bookmarks, setBookmarks] = useState(() => loadBookmarks(loadUser()));
   const [toastMessage, setToastMessage] = useState(null);
 
   const storageKey = useMemo(() => getProgressStorageKey(user), [user]);
 
-  const unlockedSkinIds = useMemo(
-    () => getUnlockedSkinIds(progress.checkInDays),
-    [progress.checkInDays]
-  );
-
-  const selectedSkinId = unlockedSkinIds.includes(progress.selectedSkinId)
-    ? progress.selectedSkinId
-    : 'classic';
+  // Dynamically localize all 150 HSK 1 words for Việt-Trung or Anh-Trung
+  const localizedWords = useMemo(() => {
+    if (lang === 'en') {
+      return hsk1Words.map((w) => ({
+        ...w,
+        meaning: w.meaning_en || w.meaning,
+        example_meaning: w.example_meaning_en || w.example_meaning,
+      }));
+    }
+    return hsk1Words;
+  }, [lang]);
 
   const showToast = (msg) => {
     setToastMessage(msg);
     window.clearTimeout(window.__hsk1ToastTimer);
     window.__hsk1ToastTimer = window.setTimeout(() => setToastMessage(null), 3500);
+  };
+
+  const handleChangeLang = (nextLang) => {
+    setLang(nextLang);
+    try {
+      window.localStorage.setItem('hsk1_ppg_lang', nextLang);
+    } catch {
+      // ignore
+    }
+    showToast(
+      nextLang === 'en'
+        ? '🇬🇧 Đã chuyển sang chế độ Anh – Trung'
+        : '🇻🇳 Đã chuyển sang chế độ Việt – Trung'
+    );
   };
 
   const persistProgress = (nextState, keyOverride = storageKey) => {
@@ -72,13 +101,13 @@ export default function App() {
     setUser(loggedInUser);
     const userKey = getProgressStorageKey(loggedInUser);
     const existingAccountProgress = loadProgress(userKey);
-    // If new account has 0 progress, carry over current guest progress seamlessly!
     const hasAccountData =
       existingAccountProgress.checkInDays > 0 ||
       existingAccountProgress.completedDays.length > 0 ||
       existingAccountProgress.stars > 0;
     const merged = hasAccountData ? existingAccountProgress : saveProgress(progress, userKey);
     setProgress(merged);
+    setBookmarks(loadBookmarks(loggedInUser));
     setIsAuthModalOpen(false);
     showToast(`👋 Xin chào ${loggedInUser.nickname}! Đã lưu tiến độ vào tài khoản.`);
   };
@@ -94,6 +123,7 @@ export default function App() {
     logoutUser();
     setUser(null);
     setProgress(loadProgress(getProgressStorageKey(null)));
+    setBookmarks(loadBookmarks(null));
     showToast('Đã đăng xuất. Bạn vẫn có thể học ở chế độ Khách.');
   };
 
@@ -102,39 +132,31 @@ export default function App() {
     showToast('📂 Đã khôi phục tiến độ học HSK 1 thành công!');
   };
 
-  const handleSelectSkin = (skinId) => {
-    if (!unlockedSkinIds.includes(skinId)) return;
-    persistProgress({ ...progress, selectedSkinId: skinId });
-  };
-
-  const handleCheckIn = () => {
-    const { nextState, newlyUnlockedSkin } = performDailyCheckIn(progress);
-    persistProgress(nextState);
-    if (newlyUnlockedSkin) {
-      showToast(`🎉 Chúc mừng! Bạn đã mở khóa trang phục "${newlyUnlockedSkin.name}"!`);
-    } else {
-      showToast('✅ Điểm danh thành công! +50 ⭐ Sao HSK');
-    }
-  };
-
-  const handleSimulateNextDay = () => {
-    const { nextState, newlyUnlockedSkin } = simulateNextDayCheckIn(progress);
-    persistProgress(nextState);
-    if (newlyUnlockedSkin) {
-      showToast(
-        `🎉 Đạt mốc ${nextState.checkInDays} ngày! Mở khóa trang phục "${newlyUnlockedSkin.name}"!`
-      );
-    } else {
-      showToast(`⭐ Đã cộng +1 ngày điểm danh (Tổng: ${nextState.checkInDays} ngày)`);
-    }
-  };
-
   const handleToggleDayComplete = (dayNum) => {
     const next = toggleDayComplete(progress, dayNum);
     persistProgress(next);
   };
 
+  const handleToggleWordBookmark = (wordId) => {
+    const next = toggleWordBookmark(bookmarks, wordId, user);
+    setBookmarks(next);
+  };
+
+  const handleToggleSentenceBookmark = (sentence) => {
+    const next = toggleSentenceBookmark(bookmarks, sentence, user);
+    setBookmarks(next);
+  };
+
   const selectedScope = useMemo(() => {
+    if (customBattleWords) {
+      return {
+        id: 'saved-words',
+        label: `Mục của tôi (${customBattleWords.length} từ khó)`,
+        subtitle: 'Ôn tập từ vựng bạn đã đánh dấu',
+        minLesson: 1,
+        maxLesson: 15,
+      };
+    }
     if (customBattleDay != null) {
       return {
         id: `day-${customBattleDay}`,
@@ -145,36 +167,50 @@ export default function App() {
       };
     }
     return BATTLE_SCOPES.find((s) => s.id === selectedScopeId) || BATTLE_SCOPES[0];
-  }, [selectedScopeId, customBattleDay]);
+  }, [selectedScopeId, customBattleDay, customBattleWords]);
 
   const selectedHero = useMemo(
     () => HERO_CLASSES.find((h) => h.id === selectedHeroId) || HERO_CLASSES[0],
     [selectedHeroId]
   );
 
-  const scopeWords = useMemo(
-    () =>
-      hsk1Words.filter(
-        (w) => w.lesson >= selectedScope.minLesson && w.lesson <= selectedScope.maxLesson
-      ),
-    [selectedScope]
-  );
+  const scopeWords = useMemo(() => {
+    if (customBattleWords && customBattleWords.length > 0) {
+      return customBattleWords;
+    }
+    return localizedWords.filter(
+      (w) => w.lesson >= selectedScope.minLesson && w.lesson <= selectedScope.maxLesson
+    );
+  }, [localizedWords, selectedScope, customBattleWords]);
 
   const handleStartBattle = () => {
     setCustomBattleDay(null);
+    setCustomBattleWords(null);
     setBotHero(pickBotHero(selectedHero.id));
     setScreen('battle');
   };
 
   const handlePracticeDayInBattle = (dayNum) => {
+    setCustomBattleWords(null);
     setCustomBattleDay(dayNum);
     setBotHero(pickBotHero(selectedHero.id));
     setScreen('battle');
   };
 
-  return (
-    <>
-      {screen === 'battle' ? (
+  const handleBattleSavedWords = (savedList) => {
+    if (!savedList || savedList.length < 4) return;
+    setCustomBattleDay(null);
+    setCustomBattleWords(savedList);
+    setBotHero(pickBotHero(selectedHero.id));
+    setScreen('battle');
+  };
+
+  const savedTotalCount =
+    (bookmarks.wordIds?.length || 0) + (bookmarks.sentences?.length || 0);
+
+  if (screen === 'battle') {
+    return (
+      <>
         <BattleScreen
           playerHero={selectedHero}
           botHero={botHero}
@@ -182,83 +218,105 @@ export default function App() {
           botSkin="classic"
           arenaBg="starry"
           playerName={user?.nickname || null}
+          lang={lang}
           scope={selectedScope}
           scopeWords={scopeWords}
           onExitToLobby={() => {
             setCustomBattleDay(null);
+            setCustomBattleWords(null);
             setScreen('lobby');
           }}
         />
-      ) : (
-        <div className="min-h-screen bg-[#F5F7FA] text-[#1E293B]">
-          <Sidebar
-            activeTab={activeTab}
-            onTabChange={setActiveTab}
-            totalWords={hsk1Words.length}
-            completedDaysCount={progress.completedDays.length}
-            user={user}
-            onOpenAuth={() => setIsAuthModalOpen(true)}
-            onLogout={handleLogout}
-          />
+        {/* Music Player ONLY shown during active 3D battle */}
+        <MusicPlayer isBattle />
+      </>
+    );
+  }
 
-          {toastMessage && (
-            <div className="fixed right-6 top-5 z-50 rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm font-semibold text-[#1E293B] shadow-lg">
-              {toastMessage}
-            </div>
-          )}
+  return (
+    <div className="min-h-screen bg-[#F5F7FA] text-[#1E293B]">
+      <Sidebar
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        totalWords={localizedWords.length}
+        completedDaysCount={progress.completedDays.length}
+        savedCount={savedTotalCount}
+        lang={lang}
+        onChangeLang={handleChangeLang}
+        user={user}
+        onOpenAuth={() => setIsAuthModalOpen(true)}
+        onLogout={handleLogout}
+      />
 
-          <main className="min-h-screen pl-[220px]">
-            <div className="mx-auto max-w-[1280px] px-6 py-6 lg:px-8">
-              {activeTab === 'roadmap' && (
-                <RoadmapTab
-                  words={hsk1Words}
-                  progress={progress}
-                  onCheckIn={handleCheckIn}
-                  onSimulateNextDay={handleSimulateNextDay}
-                  onToggleDayComplete={handleToggleDayComplete}
-                  selectedSkinId="classic"
-                  onSelectSkin={handleSelectSkin}
-                  onPracticeDayInBattle={handlePracticeDayInBattle}
-                />
-              )}
-
-              {activeTab === 'explore' && <Explorer words={hsk1Words} />}
-
-              {activeTab === 'battle' && (
-                <Lobby
-                  words={hsk1Words}
-                  selectedScopeId={selectedScopeId}
-                  onSelectScope={(id) => {
-                    setCustomBattleDay(null);
-                    setSelectedScopeId(id);
-                  }}
-                  selectedHeroId={selectedHeroId}
-                  onSelectHero={setSelectedHeroId}
-                  selectedSkinId="classic"
-                  onSelectSkin={handleSelectSkin}
-                  unlockedSkinIds={unlockedSkinIds}
-                  arenaBg="starry"
-                  onSelectArenaBg={setArenaBg}
-                  user={user}
-                  onStartBattle={handleStartBattle}
-                  onGoToRoadmap={() => setActiveTab('roadmap')}
-                />
-              )}
-            </div>
-          </main>
-
-          <AuthModal
-            isOpen={isAuthModalOpen}
-            onClose={() => setIsAuthModalOpen(false)}
-            currentUser={user}
-            progress={progress}
-            onLoginSuccess={handleLoginSuccess}
-            onUpdateNickname={handleUpdateNickname}
-            onImportProgress={handleImportProgress}
-          />
+      {toastMessage && (
+        <div className="fixed right-6 top-5 z-50 rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm font-semibold text-[#1E293B] shadow-lg">
+          {toastMessage}
         </div>
       )}
-      <MusicPlayer isBattle={screen === 'battle'} />
-    </>
+
+      <main className="min-h-screen pl-[220px]">
+        <div className="mx-auto max-w-[1280px] px-6 py-6 lg:px-8">
+          {activeTab === 'roadmap' && (
+            <RoadmapTab
+              words={localizedWords}
+              progress={progress}
+              onToggleDayComplete={handleToggleDayComplete}
+              selectedSkinId="classic"
+              onPracticeDayInBattle={handlePracticeDayInBattle}
+            />
+          )}
+
+          {activeTab === 'explore' && (
+            <Explorer
+              words={localizedWords}
+              lang={lang}
+              bookmarks={bookmarks}
+              onToggleWordBookmark={handleToggleWordBookmark}
+              onToggleSentenceBookmark={handleToggleSentenceBookmark}
+            />
+          )}
+
+          {activeTab === 'my-list' && (
+            <MyListTab
+              words={localizedWords}
+              bookmarks={bookmarks}
+              lang={lang}
+              onToggleWordBookmark={handleToggleWordBookmark}
+              onToggleSentenceBookmark={handleToggleSentenceBookmark}
+              onBattleSavedWords={handleBattleSavedWords}
+            />
+          )}
+
+          {activeTab === 'battle' && (
+            <Lobby
+              words={localizedWords}
+              selectedScopeId={selectedScopeId}
+              onSelectScope={(id) => {
+                setCustomBattleDay(null);
+                setCustomBattleWords(null);
+                setSelectedScopeId(id);
+              }}
+              selectedHeroId={selectedHeroId}
+              onSelectHero={setSelectedHeroId}
+              selectedSkinId="classic"
+              arenaBg="starry"
+              user={user}
+              onStartBattle={handleStartBattle}
+              onGoToRoadmap={() => setActiveTab('roadmap')}
+            />
+          )}
+        </div>
+      </main>
+
+      <AuthModal
+        isOpen={isAuthModalOpen}
+        onClose={() => setIsAuthModalOpen(false)}
+        currentUser={user}
+        progress={progress}
+        onLoginSuccess={handleLoginSuccess}
+        onUpdateNickname={handleUpdateNickname}
+        onImportProgress={handleImportProgress}
+      />
+    </div>
   );
 }

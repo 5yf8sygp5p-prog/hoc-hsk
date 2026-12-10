@@ -1,11 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
+  Bookmark,
   BookOpen,
   GraduationCap,
   Headphones,
   Layers,
   MessageSquare,
+  Mic,
   Puzzle,
   Search,
   Sparkles,
@@ -19,6 +21,7 @@ import { speakChinese } from '../utils/speech';
 import FlashcardMode from './study/FlashcardMode';
 import PracticeQuizMode from './study/PracticeQuizMode';
 import MatchingGameMode from './study/MatchingGameMode';
+import ShadowingMode from './study/ShadowingMode';
 
 const LESSONS = Array.from({ length: 15 }, (_, idx) => idx + 1);
 
@@ -27,6 +30,7 @@ const STUDY_TABS = [
   { id: 'flashcard', label: 'Flashcard lật thẻ', icon: Layers },
   { id: 'practice', label: 'Luyện tập & Nghe', icon: Headphones },
   { id: 'matching', label: 'Mini-game Nối từ', icon: Puzzle },
+  { id: 'shadowing', label: 'Shadowing', icon: Mic },
 ];
 
 const WORD_ORDER_BLOCK_STYLES = [
@@ -38,7 +42,14 @@ const WORD_ORDER_BLOCK_STYLES = [
   'border-[#99F6E4] bg-[#F0FDFA] text-[#115E59]',
 ];
 
-export default function Explorer({ words = [] }) {
+export default function Explorer({
+  words = [],
+  lang = 'vi',
+  bookmarks = { wordIds: [], sentences: [] },
+  onToggleWordBookmark,
+  onToggleSentenceBookmark,
+}) {
+  const savedWordSet = useMemo(() => new Set(bookmarks.wordIds || []), [bookmarks.wordIds]);
   const [activeSubMode, setActiveSubMode] = useState('vocab'); // 'vocab' | 'flashcard' | 'practice' | 'matching'
   const [selectedLesson, setSelectedLesson] = useState('all'); // 'all' | 1..15
   const [vocabSectionView, setVocabSectionView] = useState('both'); // 'both' | 'vocab' | 'grammar'
@@ -472,15 +483,43 @@ export default function Explorer({ words = [] }) {
                           Bài {word.lesson}
                         </span>
 
-                        <button
-                          type="button"
-                          onClick={(e) => handleSpeak(word.hanzi, e)}
-                          aria-label={`Nghe phát âm ${word.hanzi}`}
-                          title="Nghe phát âm tiếng Trung"
-                          className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#059669]"
-                        >
-                          <Volume2 className="h-4 w-4" />
-                        </button>
+                        <div className="flex items-center gap-1">
+                          {onToggleWordBookmark && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onToggleWordBookmark(word.id);
+                              }}
+                              aria-label={`Lưu từ khó ${word.hanzi}`}
+                              title={
+                                savedWordSet.has(word.id)
+                                  ? 'Bỏ lưu khỏi Mục của tôi'
+                                  : 'Lưu vào Mục của tôi'
+                              }
+                              className={`flex h-8 w-8 items-center justify-center rounded-full border transition ${
+                                savedWordSet.has(word.id)
+                                  ? 'border-amber-300 bg-amber-50 text-amber-500'
+                                  : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#94A3B8] hover:border-amber-300 hover:text-amber-500'
+                              }`}
+                            >
+                              <Bookmark
+                                className={`h-3.5 w-3.5 ${
+                                  savedWordSet.has(word.id) ? 'fill-amber-400' : ''
+                                }`}
+                              />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={(e) => handleSpeak(word.hanzi, e)}
+                            aria-label={`Nghe phát âm ${word.hanzi}`}
+                            title="Nghe phát âm tiếng Trung"
+                            className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#059669]"
+                          >
+                            <Volume2 className="h-4 w-4" />
+                          </button>
+                        </div>
                       </div>
 
                       <div className="my-3 text-center">
@@ -528,6 +567,15 @@ export default function Explorer({ words = [] }) {
 
       {/* SUB-MODE 4: MINI-GAME NỐI TỪ */}
       {activeSubMode === 'matching' && <MatchingGameMode words={lessonWords} />}
+
+      {/* SUB-MODE 5: SHADOWING */}
+      {activeSubMode === 'shadowing' && (
+        <ShadowingMode
+          lang={lang}
+          bookmarks={bookmarks}
+          onToggleSentenceBookmark={onToggleSentenceBookmark}
+        />
+      )}
 
       {/* Light Mode Word Detail Modal */}
       {activeWord && (

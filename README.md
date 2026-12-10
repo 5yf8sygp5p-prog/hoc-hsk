@@ -1,12 +1,17 @@
-# HSK 1 Đấu Trí 3D — Học Tiếng Trung cùng Power of Four
+# Học HSK 1 — Power of Four (3D & Shadowing)
 
-Web app học trọn bộ **150 từ vựng chuẩn HSK 1 (15 bài)** kết hợp game **Đấu Trí 3D** (Vite + React + Tailwind CSS + Three.js), dành cho cả người mới bắt đầu từ con số 0.
+Web app học trọn bộ **150 từ vựng chuẩn HSK 1 (15 bài)** kết hợp **Lộ trình từng ngày**, **Shadowing luyện nghe & ghi âm**, **Sổ tay từ khó (Mục của tôi)** và **Thi đấu 3D** cùng 4 nhân vật Power of Four (Blossom, Bubbles, Bliss, Buttercup).
 
 ## Tính năng nổi bật
-- **Lộ trình từng ngày (Ngày 0 → Ngày 15)**: Hướng dẫn Pinyin & 4 thanh điệu cho người chưa biết gì, học mỗi ngày 10 từ + ngữ pháp + hội thoại A/B + loa phát âm `zh-CN`.
-- **Điểm danh hàng ngày & Mở khóa Trang phục**: Tích sao HSK và mở khóa 4 bộ trang phục (Nguyên bản, Hán Phục Cổ Trang, Chiến Binh Ngân Hà, Trạng Nguyên HSK 1) cho cả 4 nhân vật (Blossom, Bubbles, Bliss, Buttercup).
-- **Trung tâm Ôn tập HSK 1**: Tra cứu 150 từ, Flashcard lật thẻ 3D, Luyện tập tổng hợp & Nghe hiểu `zh-CN` (có transcript + giải thích), Mini-game Nối từ.
-- **Đấu Trí 3D**: Đấu Bot AI thời gian thực trước ngôi nhà Powerpuff Girls, 3 chiêu thức tấn công luân phiên cho mỗi nhân vật, hỗ trợ tải model `.glb` tùy chỉnh từ `public/models/`.
+- **Song ngữ linh hoạt**: Chuyển đổi tức thì giữa **Việt – Trung** và **Anh – Trung** cho toàn bộ 150 từ, ví dụ, Shadowing và câu hỏi thi đấu.
+- **Lộ trình học 15 ngày cho người mới bắt đầu**: Ngày 0 nhập môn 4 thanh điệu Pinyin + Ngày 1 → Ngày 15 (mỗi ngày 10 từ, ngữ pháp, hội thoại mẫu A/B).
+- **Khám phá HSK 1 & Shadowing**:
+  - Tra cứu 150 từ với phát âm chuẩn Bắc Kinh (Youdao Mandarin TTS + dự phòng giọng Neural `zh-CN`).
+  - Flashcard lật thẻ 3D, Luyện tập tổng hợp & Nghe hiểu (có Transcript + giải thích), Mini-game Nối từ.
+  - **Shadowing cơ bản (6 bài hội thoại)**: Tùy chỉnh tốc độ đọc (`0.75x / 0.9x / 1.05x`), ẩn/hiện Pinyin & Nghĩa, tích hợp **ghi âm giọng đọc** để tự so sánh phát âm.
+- **Mục của tôi (Sổ tay từ & câu khó)**: Lưu các từ vựng và câu khó cần nhớ, tự thêm ghi chú và thi đấu ôn riêng bộ từ đã lưu.
+- **Thi đấu 3D sống động**: Bối cảnh Bầu trời sao toàn màn hình, 3 chiêu thức tấn công luân phiên kèm hiệu ứng múa tay/đấm năng lượng & nhạc nền trong trận.
+- **Tài khoản & Lưu tiến độ**: Đăng nhập nhanh bằng Google / Facebook, đặt tên hiển thị (Nickname) và xuất/nhập file sao lưu tiến độ `.json`.
 
 ## Chạy dự án trên máy
 ```bash
@@ -18,3 +23,8 @@ npm run dev
 ```bash
 npm run build
 ```
+
+---
+
+## Link trải nghiệm trực tuyến
+👉 **Mở Web App ngay:** https://hoc-hsk.5yf8sygp5p.workers.dev

@@ -626,6 +626,37 @@ export function createChibiCharacter(classType = 'swordsman', options = {}) {
   const actionFXGroup = buildActionFXGroup(cfg, desiredFacing);
   spritePivot.add(actionFXGroup);
 
+  // Lively floating cartoon Power Energy Hands (shadow-box in idle, 1-2 punch flurry in attack!)
+  const powerHands = new THREE.Group();
+  powerHands.name = `power_hands_${classType}_${side}`;
+  const handMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    emissive: new THREE.Color(cfg.aura),
+    emissiveIntensity: 0.9,
+    transparent: true,
+    opacity: 0.85,
+  });
+  const handGlowMat = new THREE.MeshBasicMaterial({
+    color: cfg.aura,
+    transparent: true,
+    opacity: 0.42,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const makeEnergyHand = (x, y, z) => {
+    const h = new THREE.Group();
+    h.position.set(x, y, z);
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), handMat);
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), handGlowMat);
+    h.add(core, halo);
+    return h;
+  };
+  const leftPowerHand = makeEnergyHand(-desiredFacing * 0.42, -0.18, 0.16);
+  const rightPowerHand = makeEnergyHand(desiredFacing * 0.56, -0.06, 0.22);
+  powerHands.add(leftPowerHand, rightPowerHand);
+  powerHands.userData = { leftPowerHand, rightPowerHand, desiredFacing };
+  spritePivot.add(powerHands);
+
   // Subtle 3D glowing superhero aura ring behind character
   const auraMat = new THREE.MeshStandardMaterial({
     color: cfg.aura,
@@ -663,6 +694,7 @@ export function createChibiCharacter(classType = 'swordsman', options = {}) {
     auraRing,
     spriteSize: cfg.size,
     actionFXGroup,
+    powerHands,
     skinGroup,
     skinId,
     head,

@@ -2278,15 +2278,49 @@ export class BattleArena {
       return;
     }
 
-    // 3. Lively Cartoon Idle: figure-8 hover, elastic squash-and-stretch & banking tilt
-    let bobY = f.isGLB ? (Math.sin(t * 3.0) * 0.5 + 0.5) * 0.07 : Math.sin(t * 2.6) * 0.14;
-    const hoverX = f.isGLB ? 0 : Math.sin(t * 1.3) * 0.09;
-    let bodyTiltX = Math.sin(t * 1.55) * 0.032;
+    // 3. Lively Cartoon Idle: figure-8 hover, elastic squash-and-stretch, shadow-boxing hands & banking tilt
+    let bobY = f.isGLB ? (Math.sin(t * 3.0) * 0.5 + 0.5) * 0.07 : Math.sin(t * 3.1) * 0.17;
+    const hoverX = f.isGLB ? 0 : Math.sin(t * 1.55) * 0.12;
+    let bodyTiltX = Math.sin(t * 1.8) * 0.04;
     let bodyTiltZ = 0;
-    let pivotScaleY = 1 + Math.sin(t * 3.8) * 0.045;
-    let pivotScaleX = 1 - Math.sin(t * 3.8) * 0.03;
-    let pivotTiltZ = -Math.cos(t * 1.3) * 0.075;
-    let auraScale = 1 + Math.sin(t * 3.2) * 0.06;
+    let pivotScaleY = 1 + Math.sin(t * 4.4) * 0.06;
+    let pivotScaleX = 1 - Math.sin(t * 4.4) * 0.045;
+    let pivotTiltZ = -Math.cos(t * 1.55) * 0.11;
+    let auraScale = 1 + Math.sin(t * 3.5) * 0.08;
+
+    // Animate lively floating power hands (shadow-boxing rhythm in idle, rapid 1-2 punch jab in attack!)
+    if (rig?.powerHands?.userData) {
+      const { leftPowerHand, rightPowerHand, desiredFacing } = rig.powerHands.userData;
+      if (f.attackAnim) {
+        const flurry = Math.sin(this._elapsed * 28);
+        leftPowerHand.position.set(
+          desiredFacing * (0.45 + Math.max(0, flurry) * 0.65),
+          -0.08 + Math.cos(this._elapsed * 24) * 0.18,
+          0.22
+        );
+        rightPowerHand.position.set(
+          desiredFacing * (0.55 + Math.max(0, -flurry) * 0.78),
+          0.02 + Math.sin(this._elapsed * 24) * 0.18,
+          0.26
+        );
+        leftPowerHand.scale.setScalar(1.25 + Math.max(0, flurry) * 0.45);
+        rightPowerHand.scale.setScalar(1.25 + Math.max(0, -flurry) * 0.45);
+      } else {
+        // Energetic martial-arts guard bounce
+        leftPowerHand.position.set(
+          -desiredFacing * 0.42 + Math.sin(t * 5.2) * 0.12,
+          -0.16 + Math.cos(t * 5.2) * 0.12,
+          0.16
+        );
+        rightPowerHand.position.set(
+          desiredFacing * 0.56 + Math.cos(t * 5.2) * 0.15,
+          -0.04 + Math.sin(t * 5.2) * 0.14,
+          0.22
+        );
+        leftPowerHand.scale.setScalar(0.75 + Math.sin(t * 4) * 0.12);
+        rightPowerHand.scale.setScalar(0.85 + Math.cos(t * 4) * 0.12);
+      }
+    }
 
     let headRotY = Math.sin(t * 1.35) * 0.055;
     let headRotX = Math.sin(t * 3.0 - 0.5) * 0.038;

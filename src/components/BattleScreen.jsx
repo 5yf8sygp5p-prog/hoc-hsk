@@ -136,6 +136,7 @@ export default function BattleScreen({
   botSkin = 'classic',
   arenaBg = 'starry',
   playerName = null,
+  lang = 'vi',
   scope,
   scopeWords,
   onExitToLobby,
@@ -896,8 +897,12 @@ export default function BattleScreen({
               <div className="text-center mb-4">
                 <span className="inline-block text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-cyan-300/85 mb-1">
                   {question.mode === 'hanzi-to-meaning'
-                    ? 'Chọn nghĩa tiếng Việt đúng'
-                    : 'Chọn chữ Hán & Pinyin đúng'}
+                    ? lang === 'en'
+                      ? 'Choose the correct English meaning'
+                      : 'Chọn nghĩa tiếng Việt đúng'
+                    : lang === 'en'
+                      ? 'Choose the correct Hanzi & Pinyin'
+                      : 'Chọn chữ Hán & Pinyin đúng'}
                 </span>
 
                 {question.mode === 'hanzi-to-meaning' ? (
