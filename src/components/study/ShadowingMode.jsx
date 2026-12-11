@@ -6,19 +6,14 @@ import {
   Volume2,
   Mic,
   MicOff,
-  Bookmark,
+  Star,
   Eye,
   EyeOff,
   RotateCcw,
 } from 'lucide-react';
 import { SHADOWING_LESSONS } from '../../data/shadowingLessons';
 import { speakChinese, stopSpeaking } from '../../utils/speech';
-
-const SPEEDS = [
-  { value: 0.75, label: '0.75x Chậm' },
-  { value: 0.9, label: '0.9x Chuẩn' },
-  { value: 1.05, label: '1.05x Nhanh' },
-];
+import { tr } from '../../data/i18n';
 
 export default function ShadowingMode({
   lang = 'vi',
@@ -39,6 +34,12 @@ export default function ShadowingMode({
   const mediaRecorderRef = useRef(null);
   const chunksRef = useRef([]);
   const playAllCancelledRef = useRef(false);
+
+  const speeds = [
+    { value: 0.75, label: tr(lang, '0.75x Chậm', '0.75x Slow') },
+    { value: 0.9, label: tr(lang, '0.9x Chuẩn', '0.9x Natural') },
+    { value: 1.05, label: tr(lang, '1.05x Nhanh', '1.05x Fast') },
+  ];
 
   const lesson =
     SHADOWING_LESSONS.find((l) => l.id === selectedLessonId) || SHADOWING_LESSONS[0];
@@ -71,7 +72,6 @@ export default function ShadowingMode({
       setActiveLineIdx(i);
       const line = lesson.lines[i];
       speakChinese(line.hanzi, { rate: speed });
-      // Wait dynamically based on character count & speed + short shadowing pause
       const estMs = Math.max(2200, Math.round((line.hanzi.length * 290) / speed) + 950);
       await new Promise((r) => setTimeout(r, estMs));
     }
@@ -102,7 +102,13 @@ export default function ShadowingMode({
     }
 
     if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
-      setRecordError('Trình duyệt không hỗ trợ ghi âm micro.');
+      setRecordError(
+        tr(
+          lang,
+          'Trình duyệt không hỗ trợ ghi âm micro.',
+          'Your browser does not support microphone recording.'
+        )
+      );
       return;
     }
 
@@ -123,7 +129,13 @@ export default function ShadowingMode({
       recorder.start();
       setIsRecording(true);
     } catch {
-      setRecordError('Vui lòng cấp quyền Micro để ghi âm luyện nói Shadowing.');
+      setRecordError(
+        tr(
+          lang,
+          'Vui lòng cấp quyền Micro để ghi âm luyện nói Shadowing.',
+          'Please grant microphone permission to record your Shadowing practice.'
+        )
+      );
     }
   };
 
@@ -137,16 +149,23 @@ export default function ShadowingMode({
           <div>
             <h3 className="flex items-center gap-2 text-lg font-extrabold text-[#1E293B]">
               <Headphones className="h-5 w-5 text-[#10B981]" />
-              Luyện nghe &amp; Shadowing cơ bản (6 bài hội thoại)
+              {tr(
+                lang,
+                'Luyện nghe & Shadowing cơ bản (6 bài hội thoại)',
+                'Basic Listening & Shadowing (6 Dialogues)'
+              )}
             </h3>
             <p className="mt-1 text-xs text-[#64748B]">
-              Nghe giọng chuẩn Bắc Kinh rồi đọc nhại theo ngay lập tức. Bạn có thể ghi âm giọng mình
-              để nghe lại và lưu các câu khó vào Mục của tôi.
+              {tr(
+                lang,
+                'Nghe giọng chuẩn truyền cảm rồi đọc nhại theo ngay lập tức. Bạn có thể ghi âm giọng mình để nghe lại và đánh dấu ★ các câu khó vào Mục của tôi.',
+                'Listen to expressive Mandarin pronunciation and repeat immediately. Record your own voice to compare tones and star ★ tricky sentences to My Stars.'
+              )}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            {SPEEDS.map((s) => (
+            {speeds.map((s) => (
               <button
                 key={s.value}
                 type="button"
@@ -188,8 +207,8 @@ export default function ShadowingMode({
                   >
                     {lang === 'en' ? item.title_en : item.title}
                   </span>
-                  <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-[#64748B] border border-[#E2E8F0]">
-                    {item.lines.length} câu
+                  <span className="shrink-0 rounded-full border border-[#E2E8F0] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#64748B]">
+                    {tr(lang, `${item.lines.length} câu`, `${item.lines.length} lines`)}
                   </span>
                 </div>
                 <p className="mt-1 text-[11px] text-[#64748B]">
@@ -215,7 +234,11 @@ export default function ShadowingMode({
               }`}
             >
               {isPlayingAll ? <Square className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-              <span>{isPlayingAll ? 'Dừng đọc cả bài' : 'Nghe cả bài (Shadowing)'}</span>
+              <span>
+                {isPlayingAll
+                  ? tr(lang, 'Dừng đọc cả bài', 'Stop Playing')
+                  : tr(lang, 'Nghe cả bài (Shadowing)', 'Play Full Dialogue')}
+              </span>
             </button>
 
             <button
@@ -228,7 +251,11 @@ export default function ShadowingMode({
               }`}
             >
               {isRecording ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-              <span>{isRecording ? 'Đang ghi âm... (Bấm dừng)' : 'Ghi âm giọng đọc'}</span>
+              <span>
+                {isRecording
+                  ? tr(lang, 'Đang ghi âm... (Bấm dừng)', 'Recording... (Click to stop)')
+                  : tr(lang, 'Ghi âm giọng đọc', 'Record Your Voice')}
+              </span>
             </button>
           </div>
 
@@ -261,7 +288,11 @@ export default function ShadowingMode({
         {recordedUrl && (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3">
             <span className="text-xs font-bold text-[#047857]">
-              Bản ghi âm của bạn (nghe lại để so sánh thanh điệu):
+              {tr(
+                lang,
+                'Bản ghi âm của bạn (nghe lại để so sánh thanh điệu):',
+                'Your voice recording (replay to compare tones):'
+              )}
             </span>
             <div className="flex items-center gap-2">
               <audio controls src={recordedUrl} className="h-8" />
@@ -272,7 +303,7 @@ export default function ShadowingMode({
                   setRecordedUrl(null);
                 }}
                 className="rounded-lg p-1.5 text-[#047857] hover:bg-white"
-                title="Xóa bản ghi"
+                title={tr(lang, 'Xóa bản ghi', 'Delete recording')}
               >
                 <RotateCcw className="h-4 w-4" />
               </button>
@@ -323,7 +354,7 @@ export default function ShadowingMode({
                   <button
                     type="button"
                     onClick={() => handlePlaySingle(line, idx)}
-                    title="Nghe câu này"
+                    title={tr(lang, 'Nghe câu này', 'Play this line')}
                     className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-[#10B981] transition hover:border-[#10B981] hover:bg-[#ECFDF5]"
                   >
                     <Volume2 className="h-4 w-4" />
@@ -339,17 +370,21 @@ export default function ShadowingMode({
                           pinyin: line.pinyin,
                           meaning: line.vi,
                           meaning_en: line.en,
-                          source: lesson.title,
+                          source: lang === 'en' ? lesson.title_en : lesson.title,
                         })
                       }
-                      title={isSaved ? 'Bỏ lưu câu khó' : 'Lưu vào Mục của tôi'}
+                      title={
+                        isSaved
+                          ? tr(lang, 'Bỏ dấu ★ câu này', 'Remove ★ from sentence')
+                          : tr(lang, 'Đánh dấu ★ vào Mục của tôi', 'Star ★ to My Stars')
+                      }
                       className={`flex h-9 w-9 items-center justify-center rounded-lg border transition ${
                         isSaved
                           ? 'border-amber-300 bg-amber-50 text-amber-500'
                           : 'border-[#E2E8F0] bg-white text-[#94A3B8] hover:border-amber-300 hover:text-amber-500'
                       }`}
                     >
-                      <Bookmark className={`h-4 w-4 ${isSaved ? 'fill-amber-400' : ''}`} />
+                      <Star className={`h-4 w-4 ${isSaved ? 'fill-amber-400' : ''}`} />
                     </button>
                   )}
                 </div>

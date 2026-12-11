@@ -1,14 +1,16 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   Clock,
   RefreshCw,
   Sparkles,
+  Star,
   Target,
   Trophy,
   Volume2,
 } from 'lucide-react';
 import { speakChinese } from '../../utils/speech';
+import { tr } from '../../data/i18n';
 
 function shuffleArray(list) {
   const copy = [...list];
@@ -25,7 +27,12 @@ function formatTimer(seconds) {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
-export default function MatchingGameMode({ words = [] }) {
+export default function MatchingGameMode({
+  words = [],
+  lang = 'vi',
+  savedWordIds = [],
+  onToggleWordBookmark,
+}) {
   const [pairOption, setPairOption] = useState(6); // 6 | 8
   const [leftCards, setLeftCards] = useState([]);
   const [rightCards, setRightCards] = useState([]);
@@ -37,6 +44,7 @@ export default function MatchingGameMode({ words = [] }) {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [timerActive, setTimerActive] = useState(false);
 
+  const savedSet = useMemo(() => new Set(savedWordIds), [savedWordIds]);
   const actualPairCount = Math.min(pairOption, words.length);
   const isVictory = actualPairCount > 0 && matchedIds.size === actualPairCount;
 
@@ -133,9 +141,15 @@ export default function MatchingGameMode({ words = [] }) {
     return (
       <div className="rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] p-10 text-center shadow-sm">
         <p className="text-base font-bold text-[#1E293B]">
-          Cần ít nhất 2 từ vựng để chơi Mini-game Nối từ
+          {tr(
+            lang,
+            'Cần ít nhất 2 từ vựng để chơi Mini-game Nối từ',
+            'At least 2 words are required to play Word Match'
+          )}
         </p>
-        <p className="mt-1 text-sm text-[#64748B]">Vui lòng chọn một phạm vi bài học khác.</p>
+        <p className="mt-1 text-sm text-[#64748B]">
+          {tr(lang, 'Vui lòng chọn một phạm vi bài học khác.', 'Please choose another lesson scope.')}
+        </p>
       </div>
     );
   }
@@ -165,7 +179,9 @@ export default function MatchingGameMode({ words = [] }) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Pair Count Selector */}
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-[#64748B]">Số cặp:</span>
+            <span className="text-xs font-bold text-[#64748B]">
+              {tr(lang, 'Số cặp:', 'Pairs:')}
+            </span>
             <div className="inline-flex rounded-full border border-[#E2E8F0] bg-[#F8FAFC] p-1">
               {[6, 8].map((count) => {
                 const disabled = words.length < count && count === 8 && words.length <= 6;
@@ -181,7 +197,7 @@ export default function MatchingGameMode({ words = [] }) {
                         : 'text-[#475569] hover:text-[#1E293B]'
                     } disabled:cursor-not-allowed disabled:opacity-40`}
                   >
-                    {count} cặp
+                    {tr(lang, `${count} cặp`, `${count} pairs`)}
                   </button>
                 );
               })}
@@ -196,11 +212,11 @@ export default function MatchingGameMode({ words = [] }) {
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-[#059669]">
               <CheckCircle2 className="h-3.5 w-3.5" />
-              Đã nối: {matchedIds.size}/{actualPairCount}
+              {tr(lang, 'Đã nối:', 'Matched:')} {matchedIds.size}/{actualPairCount}
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1 text-xs font-semibold text-[#475569]">
               <Target className="h-3.5 w-3.5 text-[#64748B]" />
-              Lượt: {moves} ({accuracy}%)
+              {tr(lang, 'Lượt:', 'Moves:')} {moves} ({accuracy}%)
             </span>
             <button
               type="button"
@@ -208,7 +224,7 @@ export default function MatchingGameMode({ words = [] }) {
               className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-white px-3 py-1 text-xs font-semibold text-[#475569] transition hover:border-[#10B981] hover:text-[#059669]"
             >
               <RefreshCw className="h-3.5 w-3.5" />
-              Ván mới
+              {tr(lang, 'Ván mới', 'New Round')}
             </button>
           </div>
         </div>
@@ -231,11 +247,16 @@ export default function MatchingGameMode({ words = [] }) {
             </div>
             <div>
               <h3 className="text-lg font-extrabold text-[#065F46]">
-                Hoàn thành xuất sắc! Đã nối đúng {actualPairCount}/{actualPairCount} cặp
+                {tr(
+                  lang,
+                  `Hoàn thành xuất sắc! Đã nối đúng ${actualPairCount}/${actualPairCount} cặp`,
+                  `Brilliant! Matched all ${actualPairCount}/${actualPairCount} pairs`
+                )}
               </h3>
               <p className="text-sm font-medium text-[#047857]">
-                Thời gian: <strong>{formatTimer(elapsedSeconds)}</strong> · Số lượt thử:{' '}
-                <strong>{moves}</strong> · Độ chính xác: <strong>{accuracy}%</strong>
+                {tr(lang, 'Thời gian:', 'Time:')} <strong>{formatTimer(elapsedSeconds)}</strong> ·{' '}
+                {tr(lang, 'Số lượt thử:', 'Moves:')} <strong>{moves}</strong> ·{' '}
+                {tr(lang, 'Độ chính xác:', 'Accuracy:')} <strong>{accuracy}%</strong>
               </p>
             </div>
           </div>
@@ -246,7 +267,7 @@ export default function MatchingGameMode({ words = [] }) {
             className="inline-flex shrink-0 items-center gap-2 rounded-[10px] bg-[#10B981] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#059669]"
           >
             <Sparkles className="h-4 w-4" />
-            Chơi ván mới
+            {tr(lang, 'Chơi ván mới', 'Play Again')}
           </button>
         </div>
       )}
@@ -257,9 +278,11 @@ export default function MatchingGameMode({ words = [] }) {
         <div className="space-y-3">
           <div className="flex items-center justify-between px-1">
             <h3 className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
-              Cột 1 · Chữ Hán (Hanzi)
+              {tr(lang, 'Cột 1 · Chữ Hán (Hanzi)', 'Column 1 · Chinese Characters (Hanzi)')}
             </h3>
-            <span className="text-xs text-[#94A3B8]">Chọn 1 thẻ bên trái</span>
+            <span className="text-xs text-[#94A3B8]">
+              {tr(lang, 'Chọn 1 thẻ bên trái', 'Pick a card on the left')}
+            </span>
           </div>
 
           <div className="space-y-2.5">
@@ -267,6 +290,7 @@ export default function MatchingGameMode({ words = [] }) {
               const isMatched = matchedIds.has(word.id);
               const isSelected = selectedLeftId === word.id;
               const isWrong = wrongPair?.leftId === word.id;
+              const isStarred = savedSet.has(word.id);
 
               let cardStyle =
                 'border-[#E2E8F0] bg-[#FFFFFF] text-[#1E293B] hover:border-[#10B981]/70 hover:bg-[#F8FAFC]';
@@ -301,17 +325,41 @@ export default function MatchingGameMode({ words = [] }) {
                     {isMatched && <CheckCircle2 className="h-5 w-5 text-[#10B981]" />}
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      speakChinese(word.hanzi);
-                    }}
-                    aria-label={`Nghe phát âm ${word.hanzi}`}
-                    className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E2E8F0] bg-white text-[#64748B] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#059669]"
-                  >
-                    <Volume2 className="h-4 w-4" />
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    {onToggleWordBookmark && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onToggleWordBookmark(word.id);
+                        }}
+                        title={
+                          isStarred
+                            ? tr(lang, 'Bỏ dấu ★', 'Remove ★')
+                            : tr(lang, 'Đánh dấu ★', 'Star ★')
+                        }
+                        className={`flex h-8 w-8 items-center justify-center rounded-full border transition ${
+                          isStarred
+                            ? 'border-amber-300 bg-amber-50 text-amber-500'
+                            : 'border-[#E2E8F0] bg-white text-[#94A3B8] hover:border-amber-300 hover:text-amber-500'
+                        }`}
+                      >
+                        <Star className={`h-4 w-4 ${isStarred ? 'fill-amber-400' : ''}`} />
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        speakChinese(word.hanzi);
+                      }}
+                      aria-label={tr(lang, `Nghe phát âm ${word.hanzi}`, `Listen to ${word.hanzi}`)}
+                      className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E2E8F0] bg-white text-[#64748B] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#059669]"
+                    >
+                      <Volume2 className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
               );
             })}
@@ -322,9 +370,15 @@ export default function MatchingGameMode({ words = [] }) {
         <div className="space-y-3">
           <div className="flex items-center justify-between px-1">
             <h3 className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
-              Cột 2 · Pinyin & Nghĩa tiếng Việt
+              {tr(
+                lang,
+                'Cột 2 · Pinyin & Nghĩa tiếng Việt',
+                'Column 2 · Pinyin & English Meaning'
+              )}
             </h3>
-            <span className="text-xs text-[#94A3B8]">Nối với thẻ bên phải</span>
+            <span className="text-xs text-[#94A3B8]">
+              {tr(lang, 'Nối với thẻ bên phải', 'Match with a card on the right')}
+            </span>
           </div>
 
           <div className="space-y-2.5">

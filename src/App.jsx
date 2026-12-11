@@ -1,6 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import hsk1Words from './data/hsk1.json';
-import { BATTLE_SCOPES, HERO_CLASSES } from './data/gameData';
+import { getBattleScopes, getHeroClasses, tr } from './data/i18n';
 import {
   loadProgress,
   saveProgress,
@@ -18,6 +18,7 @@ import {
   toggleWordBookmark,
   toggleSentenceBookmark,
 } from './data/bookmarksStore';
+import { getVoiceSettings, saveVoiceSettings } from './utils/speech';
 import Sidebar from './components/Sidebar';
 import RoadmapTab from './components/RoadmapTab';
 import Explorer from './components/Explorer';
@@ -25,16 +26,20 @@ import MyListTab from './components/MyListTab';
 import Lobby from './components/Lobby';
 import BattleScreen from './components/BattleScreen';
 import AuthModal from './components/AuthModal';
+import SettingsModal from './components/SettingsModal';
 import MusicPlayer from './components/MusicPlayer';
 
-function pickBotHero(playerHeroId) {
-  const others = HERO_CLASSES.filter((h) => h.id !== playerHeroId);
-  return others[Math.floor(Math.random() * others.length)] || HERO_CLASSES[2];
+const HERO_IDS = ['swordsman', 'archer', 'mage', 'monk'];
+
+function pickBotHeroId(playerHeroId) {
+  const others = HERO_IDS.filter((id) => id !== playerHeroId);
+  return others[Math.floor(Math.random() * others.length)] || 'mage';
 }
 
 export default function App() {
   const [user, setUser] = useState(() => loadUser());
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   const [lang, setLang] = useState(() => {
     try {
@@ -44,21 +49,33 @@ export default function App() {
     }
   });
 
+  const [voiceSettings, setVoiceSettings] = useState(() => getVoiceSettings());
+
   const [screen, setScreen] = useState('lobby'); // 'lobby' | 'battle'
   const [activeTab, setActiveTab] = useState('battle'); // 'roadmap' | 'explore' | 'my-list' | 'battle'
   const [selectedScopeId, setSelectedScopeId] = useState('all');
   const [customBattleDay, setCustomBattleDay] = useState(null); // number | null
   const [customBattleWords, setCustomBattleWords] = useState(null); // array | null
   const [selectedHeroId, setSelectedHeroId] = useState('swordsman');
-  const [botHero, setBotHero] = useState(() => pickBotHero('swordsman'));
+  const [botHeroId, setBotHeroId] = useState(() => pickBotHeroId('swordsman'));
 
   const [progress, setProgress] = useState(() => loadProgress(getProgressStorageKey(loadUser())));
   const [bookmarks, setBookmarks] = useState(() => loadBookmarks(loadUser()));
   const [toastMessage, setToastMessage] = useState(null);
 
-  const storageKey = useMemo(() => getProgressStorageKey(user), [user]);
+  const musicRef = useRef(null);
 
-  // Dynamically localize all 150 HSK 1 words for Việt-Trung or Anh-Trung
+  const storageKey = useMemo(() => getProgressStorageKey(user), [user]);
+  const localizedHeroes = useMemo(() => getHeroClasses(lang), [lang]);
+  const localizedScopes = useMemo(() => getBattleScopes(lang), [lang]);
+
+  useEffect(() => {
+    document.title =
+      lang === 'en' ? 'Learn HSK 1 — Power of Four' : 'Học HSK 1 — Power of Four';
+    document.documentElement.lang = lang === 'en' ? 'en' : 'vi';
+  }, [lang]);
+
+  // Dynamically localize all 150 HSK 1 words for Việt-Trung or English-Chinese
   const localizedWords = useMemo(() => {
     if (lang === 'en') {
       return hsk1Words.map((w) => ({
@@ -85,9 +102,14 @@ export default function App() {
     }
     showToast(
       nextLang === 'en'
-        ? '🇬🇧 Đã chuyển sang chế độ Anh – Trung'
+        ? '🇬🇧 Switched to English – Chinese mode'
         : '🇻🇳 Đã chuyển sang chế độ Việt – Trung'
     );
+  };
+
+  const handleChangeVoiceSettings = (partial) => {
+    const saved = saveVoiceSettings({ ...voiceSettings, ...partial });
+    setVoiceSettings(saved);
   };
 
   const persistProgress = (nextState, keyOverride = storageKey) => {
@@ -109,14 +131,26 @@ export default function App() {
     setProgress(merged);
     setBookmarks(loadBookmarks(loggedInUser));
     setIsAuthModalOpen(false);
-    showToast(`👋 Xin chào ${loggedInUser.nickname}! Đã lưu tiến độ vào tài khoản.`);
+    showToast(
+      tr(
+        lang,
+        `👋 Xin chào ${loggedInUser.nickname}! Đã đồng bộ tiến độ vào tài khoản.`,
+        `👋 Welcome ${loggedInUser.nickname}! Your HSK 1 progress is synced.`
+      )
+    );
   };
 
   const handleUpdateNickname = (newNickname) => {
     if (!user) return;
     const updated = updateNickname(user, newNickname);
     setUser(updated);
-    showToast(`✅ Đã đổi tên hiển thị thành "${updated.nickname}"!`);
+    showToast(
+      tr(
+        lang,
+        `✅ Đã đổi tên hiển thị thành "${updated.nickname}"!`,
+        `✅ Display nickname updated to "${updated.nickname}"!`
+      )
+    );
   };
 
   const handleLogout = () => {
@@ -124,12 +158,24 @@ export default function App() {
     setUser(null);
     setProgress(loadProgress(getProgressStorageKey(null)));
     setBookmarks(loadBookmarks(null));
-    showToast('Đã đăng xuất. Bạn vẫn có thể học ở chế độ Khách.');
+    showToast(
+      tr(
+        lang,
+        'Đã đăng xuất. Bạn vẫn có thể học ở chế độ Khách.',
+        'Signed out. You can continue studying in Guest mode.'
+      )
+    );
   };
 
   const handleImportProgress = (importedProgress) => {
     persistProgress(importedProgress);
-    showToast('📂 Đã khôi phục tiến độ học HSK 1 thành công!');
+    showToast(
+      tr(
+        lang,
+        '📂 Đã khôi phục tiến độ học HSK 1 thành công!',
+        '📂 HSK 1 study progress restored successfully!'
+      )
+    );
   };
 
   const handleToggleDayComplete = (dayNum) => {
@@ -151,8 +197,12 @@ export default function App() {
     if (customBattleWords) {
       return {
         id: 'saved-words',
-        label: `Mục của tôi (${customBattleWords.length} từ khó)`,
-        subtitle: 'Ôn tập từ vựng bạn đã đánh dấu',
+        label: tr(
+          lang,
+          `★ Mục của tôi (${customBattleWords.length} từ)`,
+          `★ My Stars (${customBattleWords.length} words)`
+        ),
+        subtitle: tr(lang, 'Ôn tập từ vựng đã đánh dấu ★', 'Review your starred ★ words'),
         minLesson: 1,
         maxLesson: 15,
       };
@@ -160,23 +210,38 @@ export default function App() {
     if (customBattleDay != null) {
       return {
         id: `day-${customBattleDay}`,
-        label: `Ngày ${customBattleDay} (Bài ${customBattleDay})`,
-        subtitle: `Ôn tập 10 từ Bài ${customBattleDay}`,
+        label: tr(
+          lang,
+          `Ngày ${customBattleDay} (Bài ${customBattleDay})`,
+          `Day ${customBattleDay} (Lesson ${customBattleDay})`
+        ),
+        subtitle: tr(
+          lang,
+          `Ôn tập 10 từ Bài ${customBattleDay}`,
+          `Review 10 words from Lesson ${customBattleDay}`
+        ),
         minLesson: customBattleDay,
         maxLesson: customBattleDay,
       };
     }
-    return BATTLE_SCOPES.find((s) => s.id === selectedScopeId) || BATTLE_SCOPES[0];
-  }, [selectedScopeId, customBattleDay, customBattleWords]);
+    return localizedScopes.find((s) => s.id === selectedScopeId) || localizedScopes[0];
+  }, [selectedScopeId, customBattleDay, customBattleWords, localizedScopes, lang]);
 
   const selectedHero = useMemo(
-    () => HERO_CLASSES.find((h) => h.id === selectedHeroId) || HERO_CLASSES[0],
-    [selectedHeroId]
+    () => localizedHeroes.find((h) => h.id === selectedHeroId) || localizedHeroes[0],
+    [localizedHeroes, selectedHeroId]
+  );
+
+  const botHero = useMemo(
+    () => localizedHeroes.find((h) => h.id === botHeroId) || localizedHeroes[2],
+    [localizedHeroes, botHeroId]
   );
 
   const scopeWords = useMemo(() => {
     if (customBattleWords && customBattleWords.length > 0) {
-      return customBattleWords;
+      const idSet = new Set(customBattleWords.map((w) => w.id));
+      const matched = localizedWords.filter((w) => idSet.has(w.id));
+      return matched.length > 0 ? matched : customBattleWords;
     }
     return localizedWords.filter(
       (w) => w.lesson >= selectedScope.minLesson && w.lesson <= selectedScope.maxLesson
@@ -186,14 +251,16 @@ export default function App() {
   const handleStartBattle = () => {
     setCustomBattleDay(null);
     setCustomBattleWords(null);
-    setBotHero(pickBotHero(selectedHero.id));
+    setBotHeroId(pickBotHeroId(selectedHero.id));
+    musicRef.current?.startBattleMusic?.();
     setScreen('battle');
   };
 
   const handlePracticeDayInBattle = (dayNum) => {
     setCustomBattleWords(null);
     setCustomBattleDay(dayNum);
-    setBotHero(pickBotHero(selectedHero.id));
+    setBotHeroId(pickBotHeroId(selectedHero.id));
+    musicRef.current?.startBattleMusic?.();
     setScreen('battle');
   };
 
@@ -201,16 +268,24 @@ export default function App() {
     if (!savedList || savedList.length < 4) return;
     setCustomBattleDay(null);
     setCustomBattleWords(savedList);
-    setBotHero(pickBotHero(selectedHero.id));
+    setBotHeroId(pickBotHeroId(selectedHero.id));
+    musicRef.current?.startBattleMusic?.();
     setScreen('battle');
+  };
+
+  const handleExitBattle = () => {
+    musicRef.current?.stopBattleMusic?.();
+    setCustomBattleDay(null);
+    setCustomBattleWords(null);
+    setScreen('lobby');
   };
 
   const savedTotalCount =
     (bookmarks.wordIds?.length || 0) + (bookmarks.sentences?.length || 0);
 
-  if (screen === 'battle') {
-    return (
-      <>
+  return (
+    <>
+      {screen === 'battle' ? (
         <BattleScreen
           playerHero={selectedHero}
           botHero={botHero}
@@ -221,102 +296,110 @@ export default function App() {
           lang={lang}
           scope={selectedScope}
           scopeWords={scopeWords}
-          onExitToLobby={() => {
-            setCustomBattleDay(null);
-            setCustomBattleWords(null);
-            setScreen('lobby');
-          }}
+          savedWordIds={bookmarks.wordIds}
+          onToggleWordBookmark={handleToggleWordBookmark}
+          onExitToLobby={handleExitBattle}
         />
-        {/* Music Player ONLY shown during active 3D battle */}
-        <MusicPlayer isBattle />
-      </>
-    );
-  }
+      ) : (
+        <div className="min-h-screen bg-[#F5F7FA] text-[#1E293B]">
+          <Sidebar
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+            totalWords={localizedWords.length}
+            completedDaysCount={progress.completedDays.length}
+            savedCount={savedTotalCount}
+            lang={lang}
+            user={user}
+            onOpenSettings={() => setIsSettingsOpen(true)}
+            onOpenAuth={() => setIsAuthModalOpen(true)}
+            onLogout={handleLogout}
+          />
 
-  return (
-    <div className="min-h-screen bg-[#F5F7FA] text-[#1E293B]">
-      <Sidebar
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        totalWords={localizedWords.length}
-        completedDaysCount={progress.completedDays.length}
-        savedCount={savedTotalCount}
-        lang={lang}
-        onChangeLang={handleChangeLang}
-        user={user}
-        onOpenAuth={() => setIsAuthModalOpen(true)}
-        onLogout={handleLogout}
-      />
+          {toastMessage && (
+            <div className="fixed right-6 top-5 z-50 rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm font-semibold text-[#1E293B] shadow-lg">
+              {toastMessage}
+            </div>
+          )}
 
-      {toastMessage && (
-        <div className="fixed right-6 top-5 z-50 rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm font-semibold text-[#1E293B] shadow-lg">
-          {toastMessage}
+          <main className="min-h-screen pl-[220px]">
+            <div className="mx-auto max-w-[1280px] px-6 py-6 lg:px-8">
+              {activeTab === 'roadmap' && (
+                <RoadmapTab
+                  words={localizedWords}
+                  lang={lang}
+                  progress={progress}
+                  bookmarks={bookmarks}
+                  onToggleWordBookmark={handleToggleWordBookmark}
+                  onToggleDayComplete={handleToggleDayComplete}
+                  onPracticeDayInBattle={handlePracticeDayInBattle}
+                />
+              )}
+
+              {activeTab === 'explore' && (
+                <Explorer
+                  words={localizedWords}
+                  lang={lang}
+                  bookmarks={bookmarks}
+                  onToggleWordBookmark={handleToggleWordBookmark}
+                  onToggleSentenceBookmark={handleToggleSentenceBookmark}
+                />
+              )}
+
+              {activeTab === 'my-list' && (
+                <MyListTab
+                  words={localizedWords}
+                  bookmarks={bookmarks}
+                  lang={lang}
+                  onToggleWordBookmark={handleToggleWordBookmark}
+                  onToggleSentenceBookmark={handleToggleSentenceBookmark}
+                  onBattleSavedWords={handleBattleSavedWords}
+                />
+              )}
+
+              {activeTab === 'battle' && (
+                <Lobby
+                  words={localizedWords}
+                  lang={lang}
+                  selectedScopeId={selectedScopeId}
+                  onSelectScope={(id) => {
+                    setCustomBattleDay(null);
+                    setCustomBattleWords(null);
+                    setSelectedScopeId(id);
+                  }}
+                  selectedHeroId={selectedHeroId}
+                  onSelectHero={setSelectedHeroId}
+                  user={user}
+                  onStartBattle={handleStartBattle}
+                  onGoToRoadmap={() => setActiveTab('roadmap')}
+                />
+              )}
+            </div>
+          </main>
+
+          <AuthModal
+            isOpen={isAuthModalOpen}
+            onClose={() => setIsAuthModalOpen(false)}
+            lang={lang}
+            currentUser={user}
+            progress={progress}
+            onLoginSuccess={handleLoginSuccess}
+            onUpdateNickname={handleUpdateNickname}
+            onImportProgress={handleImportProgress}
+          />
+
+          <SettingsModal
+            isOpen={isSettingsOpen}
+            onClose={() => setIsSettingsOpen(false)}
+            lang={lang}
+            onChangeLang={handleChangeLang}
+            voiceSettings={voiceSettings}
+            onChangeVoiceSettings={handleChangeVoiceSettings}
+          />
         </div>
       )}
 
-      <main className="min-h-screen pl-[220px]">
-        <div className="mx-auto max-w-[1280px] px-6 py-6 lg:px-8">
-          {activeTab === 'roadmap' && (
-            <RoadmapTab
-              words={localizedWords}
-              progress={progress}
-              onToggleDayComplete={handleToggleDayComplete}
-              selectedSkinId="classic"
-              onPracticeDayInBattle={handlePracticeDayInBattle}
-            />
-          )}
-
-          {activeTab === 'explore' && (
-            <Explorer
-              words={localizedWords}
-              lang={lang}
-              bookmarks={bookmarks}
-              onToggleWordBookmark={handleToggleWordBookmark}
-              onToggleSentenceBookmark={handleToggleSentenceBookmark}
-            />
-          )}
-
-          {activeTab === 'my-list' && (
-            <MyListTab
-              words={localizedWords}
-              bookmarks={bookmarks}
-              lang={lang}
-              onToggleWordBookmark={handleToggleWordBookmark}
-              onToggleSentenceBookmark={handleToggleSentenceBookmark}
-              onBattleSavedWords={handleBattleSavedWords}
-            />
-          )}
-
-          {activeTab === 'battle' && (
-            <Lobby
-              words={localizedWords}
-              selectedScopeId={selectedScopeId}
-              onSelectScope={(id) => {
-                setCustomBattleDay(null);
-                setCustomBattleWords(null);
-                setSelectedScopeId(id);
-              }}
-              selectedHeroId={selectedHeroId}
-              onSelectHero={setSelectedHeroId}
-              selectedSkinId="classic"
-              arenaBg="starry"
-              user={user}
-              onStartBattle={handleStartBattle}
-              onGoToRoadmap={() => setActiveTab('roadmap')}
-            />
-          )}
-        </div>
-      </main>
-
-      <AuthModal
-        isOpen={isAuthModalOpen}
-        onClose={() => setIsAuthModalOpen(false)}
-        currentUser={user}
-        progress={progress}
-        onLoginSuccess={handleLoginSuccess}
-        onUpdateNickname={handleUpdateNickname}
-        onImportProgress={handleImportProgress}
-      />
-    </div>
+      {/* Persistent YouTube Battle Music controller: preloaded silently, auto-starts on battle entry */}
+      <MusicPlayer ref={musicRef} isBattle={screen === 'battle'} lang={lang} />
+    </>
   );
 }

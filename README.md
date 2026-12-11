@@ -1,17 +1,19 @@
-# Học HSK 1 — Power of Four (3D & Shadowing)
+# Học HSK 1 — Power of Four (3D Battle & Shadowing)
 
-Web app học trọn bộ **150 từ vựng chuẩn HSK 1 (15 bài)** kết hợp **Lộ trình từng ngày**, **Shadowing luyện nghe & ghi âm**, **Sổ tay từ khó (Mục của tôi)** và **Thi đấu 3D** cùng 4 nhân vật Power of Four (Blossom, Bubbles, Bliss, Buttercup).
+👉 **Link trải nghiệm trực tuyến (Live Web App):** https://hoc-hsk.5yf8sygp5p.workers.dev
+
+---
+
+Web app học trọn bộ **150 từ vựng chuẩn HSK 1 (15 bài)** kết hợp **Lộ trình từng ngày**, **Shadowing luyện nghe & ghi âm**, **★ Mục của tôi (Sổ tay đánh dấu từ & câu khó)** và **Thi đấu 3D** cùng 4 nhân vật Power of Four (`Blossom`, `Bubbles`, `Bliss`, `Buttercup`).
 
 ## Tính năng nổi bật
-- **Song ngữ linh hoạt**: Chuyển đổi tức thì giữa **Việt – Trung** và **Anh – Trung** cho toàn bộ 150 từ, ví dụ, Shadowing và câu hỏi thi đấu.
-- **Lộ trình học 15 ngày cho người mới bắt đầu**: Ngày 0 nhập môn 4 thanh điệu Pinyin + Ngày 1 → Ngày 15 (mỗi ngày 10 từ, ngữ pháp, hội thoại mẫu A/B).
-- **Khám phá HSK 1 & Shadowing**:
-  - Tra cứu 150 từ với phát âm chuẩn Bắc Kinh (Youdao Mandarin TTS + dự phòng giọng Neural `zh-CN`).
-  - Flashcard lật thẻ 3D, Luyện tập tổng hợp & Nghe hiểu (có Transcript + giải thích), Mini-game Nối từ.
-  - **Shadowing cơ bản (6 bài hội thoại)**: Tùy chỉnh tốc độ đọc (`0.75x / 0.9x / 1.05x`), ẩn/hiện Pinyin & Nghĩa, tích hợp **ghi âm giọng đọc** để tự so sánh phát âm.
-- **Mục của tôi (Sổ tay từ & câu khó)**: Lưu các từ vựng và câu khó cần nhớ, tự thêm ghi chú và thi đấu ôn riêng bộ từ đã lưu.
-- **Thi đấu 3D sống động**: Bối cảnh Bầu trời sao toàn màn hình, 3 chiêu thức tấn công luân phiên kèm hiệu ứng múa tay/đấm năng lượng & nhạc nền trong trận.
-- **Tài khoản & Lưu tiến độ**: Đăng nhập nhanh bằng Google / Facebook, đặt tên hiển thị (Nickname) và xuất/nhập file sao lưu tiến độ `.json`.
+- **Chuyển đổi ngôn ngữ 100% trong Cài đặt (`Việt – Trung` / `English – Chinese`)**: Toàn bộ giao diện, 150 từ vựng, câu ví dụ, 15 bài ngữ pháp & hội thoại mẫu, bài luyện tập, Shadowing và màn hình thi đấu 3D tự động chuyển hoàn toàn sang Tiếng Anh hoặc Tiếng Việt (không pha trộn ngôn ngữ).
+- **Tùy chỉnh giọng đọc tiếng Trung (Nam / Nữ) truyền cảm**: Tích hợp trong mục **Cài đặt**, hỗ trợ chọn **Giọng Nữ** hoặc **Giọng Nam** chuẩn Bắc Kinh có ngữ điệu nhấn nhá tự nhiên, chỉnh tốc độ đọc (`0.8x / 0.9x / 1.05x`) và nghe thử trực tiếp.
+- **★ Mục của tôi**: Nút đánh dấu `★` xuất hiện trên tất cả từ vựng ở Lộ trình học, Khám phá HSK 1, Flashcard, Trắc nghiệm, Nối từ, Shadowing và ngay trong trận đấu 3D để lưu nhanh & vào ôn tập dễ dàng.
+- **Thi đấu 3D mượt mà & tự động phát nhạc**:
+  - Nhạc nền chiến đấu tự động bật ngay khi bước vào trận đấu (kèm nút tắt/bật gọn ở góc dưới phải).
+  - Nhân vật chuyển động mượt, có hiệu ứng **nháy mắt tự nhiên**, **nháy mắt ra chiêu đặc trưng** của từng nhân vật và hiệu ứng hạ gục **"chết sao sao" (K.O. ★)** nổ tung mưa sao 3D kèm vòng sao choáng quanh đầu.
+- **Đăng nhập & Đồng bộ tài khoản thật**: Hỗ trợ đăng ký / đăng nhập tài khoản có mật khẩu lưu riêng tiến độ & danh sách `★`, kết hợp đăng nhập OAuth Google / Facebook (Firebase Auth) và xuất/nhập file sao lưu `.json`.
 
 ## Chạy dự án trên máy
 ```bash
@@ -23,8 +25,3 @@ npm run dev
 ```bash
 npm run build
 ```
-
----
-
-## Link trải nghiệm trực tuyến
-👉 **Mở Web App ngay:** https://hoc-hsk.5yf8sygp5p.workers.dev

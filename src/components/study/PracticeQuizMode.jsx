@@ -7,10 +7,12 @@ import {
   Headphones,
   HelpCircle,
   RefreshCw,
+  Star,
   Volume2,
   XCircle,
 } from 'lucide-react';
 import { speakChinese } from '../../utils/speech';
+import { tr } from '../../data/i18n';
 
 const SESSION_LENGTH = 10;
 const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
@@ -29,7 +31,7 @@ function pickDistractors(pool, excludePredicate, count = 3) {
   return candidates.slice(0, count);
 }
 
-function buildVocabQuestion(word, allPool, index) {
+function buildVocabQuestion(word, allPool, index, lang) {
   const isHanziToMeaning = index % 2 === 0;
   const distractors = pickDistractors(
     allPool,
@@ -44,16 +46,25 @@ function buildVocabQuestion(word, allPool, index) {
     ]);
     return {
       id: `vocab-${word.id}-${index}`,
+      wordId: word.id,
       type: 'vocab',
-      typeLabel: 'Trắc nghiệm từ vựng',
+      typeLabel: tr(lang, 'Trắc nghiệm từ vựng', 'Vocabulary Quiz'),
       badgeClass: 'bg-[#ECFDF5] text-[#059669]',
-      prompt: 'Chọn nghĩa tiếng Việt đúng của từ sau:',
+      prompt: tr(
+        lang,
+        'Chọn nghĩa tiếng Việt đúng của từ sau:',
+        'Choose the correct English meaning for this word:'
+      ),
       highlightHanzi: word.hanzi,
       highlightPinyin: word.pinyin,
       audioHanzi: word.hanzi,
       options: rawOptions.map((o) => ({ primary: o.text })),
       correctIndex: rawOptions.findIndex((o) => o.isCorrect),
-      explanation: `${word.hanzi} (${word.pinyin}) có nghĩa là "${word.meaning}". Ví dụ: ${word.example_hanzi} (${word.example_meaning})`,
+      explanation: tr(
+        lang,
+        `${word.hanzi} (${word.pinyin}) có nghĩa là "${word.meaning}". Ví dụ: ${word.example_hanzi} (${word.example_meaning})`,
+        `${word.hanzi} (${word.pinyin}) means "${word.meaning}". Example: ${word.example_hanzi} (${word.example_meaning})`
+      ),
     };
   }
 
@@ -63,20 +74,29 @@ function buildVocabQuestion(word, allPool, index) {
   ]);
   return {
     id: `vocab-rev-${word.id}-${index}`,
+    wordId: word.id,
     type: 'vocab',
-    typeLabel: 'Trắc nghiệm từ vựng',
+    typeLabel: tr(lang, 'Trắc nghiệm từ vựng', 'Vocabulary Quiz'),
     badgeClass: 'bg-[#ECFDF5] text-[#059669]',
-    prompt: 'Chọn chữ Hán và Pinyin tương ứng với nghĩa sau:',
+    prompt: tr(
+      lang,
+      'Chọn chữ Hán và Pinyin tương ứng với nghĩa sau:',
+      'Choose the matching Chinese characters and Pinyin:'
+    ),
     highlightText: word.meaning,
     audioHanzi: word.hanzi,
     hideAudioBeforeAnswer: true,
     options: rawOptions.map((o) => ({ primary: o.primary, secondary: o.secondary, isHanzi: true })),
     correctIndex: rawOptions.findIndex((o) => o.isCorrect),
-    explanation: `"${word.meaning}" trong tiếng Trung là ${word.hanzi} (${word.pinyin}).`,
+    explanation: tr(
+      lang,
+      `"${word.meaning}" trong tiếng Trung là ${word.hanzi} (${word.pinyin}).`,
+      `"${word.meaning}" in Chinese is ${word.hanzi} (${word.pinyin}).`
+    ),
   };
 }
 
-function buildFillBlankQuestion(word, allPool, index) {
+function buildFillBlankQuestion(word, allPool, index, lang) {
   const blanked = word.example_hanzi.replace(word.hanzi, ' ____ ');
   const distractors = pickDistractors(
     allPool,
@@ -90,21 +110,34 @@ function buildFillBlankQuestion(word, allPool, index) {
 
   return {
     id: `fill-${word.id}-${index}`,
+    wordId: word.id,
     type: 'fill_blank',
-    typeLabel: 'Điền vào chỗ trống',
+    typeLabel: tr(lang, 'Điền vào chỗ trống', 'Fill in the Blank'),
     badgeClass: 'bg-[#EFF6FF] text-[#2563EB]',
-    prompt: 'Chọn từ thích hợp điền vào chỗ trống trong câu:',
+    prompt: tr(
+      lang,
+      'Chọn từ thích hợp điền vào chỗ trống trong câu:',
+      'Choose the right word to complete the sentence:'
+    ),
     highlightHanzi: blanked,
-    hintText: `Gợi ý nghĩa: "${word.example_meaning}"`,
+    hintText: tr(
+      lang,
+      `Gợi ý nghĩa: "${word.example_meaning}"`,
+      `Meaning hint: "${word.example_meaning}"`
+    ),
     audioHanzi: word.example_hanzi,
     hideAudioBeforeAnswer: true,
     options: rawOptions.map((o) => ({ primary: o.primary, secondary: o.secondary, isHanzi: true })),
     correctIndex: rawOptions.findIndex((o) => o.isCorrect),
-    explanation: `Câu hoàn chỉnh: ${word.example_hanzi} (${word.example_pinyin}) — ${word.example_meaning}`,
+    explanation: tr(
+      lang,
+      `Câu hoàn chỉnh: ${word.example_hanzi} (${word.example_pinyin}) — ${word.example_meaning}`,
+      `Full sentence: ${word.example_hanzi} (${word.example_pinyin}) — ${word.example_meaning}`
+    ),
   };
 }
 
-function buildTranslateQuestion(word, allPool, index) {
+function buildTranslateQuestion(word, allPool, index, lang) {
   const useSentence = Boolean(word.example_hanzi && word.example_meaning && index % 2 === 0);
   const distractors = pickDistractors(
     allPool,
@@ -126,16 +159,25 @@ function buildTranslateQuestion(word, allPool, index) {
     ]);
     return {
       id: `trans-s-${word.id}-${index}`,
+      wordId: word.id,
       type: 'translate',
-      typeLabel: 'Dịch ngắn Việt → Trung',
+      typeLabel: tr(lang, 'Dịch ngắn Việt → Trung', 'Translate English → Chinese'),
       badgeClass: 'bg-[#FEF3C7] text-[#B45309]',
-      prompt: 'Chọn câu tiếng Trung dịch đúng nghĩa câu tiếng Việt sau:',
+      prompt: tr(
+        lang,
+        'Chọn câu tiếng Trung dịch đúng nghĩa câu sau:',
+        'Choose the Chinese sentence that matches this translation:'
+      ),
       highlightText: word.example_meaning,
       audioHanzi: word.example_hanzi,
       hideAudioBeforeAnswer: true,
       options: rawOptions.map((o) => ({ primary: o.primary, secondary: o.secondary, isHanzi: true })),
       correctIndex: rawOptions.findIndex((o) => o.isCorrect),
-      explanation: `Bản dịch chuẩn: ${word.example_hanzi} (${word.example_pinyin}). Từ khóa trọng tâm: ${word.hanzi} (${word.meaning}).`,
+      explanation: tr(
+        lang,
+        `Bản dịch chuẩn: ${word.example_hanzi} (${word.example_pinyin}). Từ khóa trọng tâm: ${word.hanzi} (${word.meaning}).`,
+        `Correct translation: ${word.example_hanzi} (${word.example_pinyin}). Key word: ${word.hanzi} (${word.meaning}).`
+      ),
     };
   }
 
@@ -145,26 +187,41 @@ function buildTranslateQuestion(word, allPool, index) {
   ]);
   return {
     id: `trans-w-${word.id}-${index}`,
+    wordId: word.id,
     type: 'translate',
-    typeLabel: 'Dịch ngắn Việt → Trung',
+    typeLabel: tr(lang, 'Dịch ngắn Việt → Trung', 'Translate English → Chinese'),
     badgeClass: 'bg-[#FEF3C7] text-[#B45309]',
-    prompt: 'Dịch từ/cụm từ tiếng Việt sau sang tiếng Trung:',
+    prompt: tr(
+      lang,
+      'Dịch từ/cụm từ sau sang tiếng Trung:',
+      'Translate this word or phrase into Chinese:'
+    ),
     highlightText: word.meaning,
     audioHanzi: word.hanzi,
     hideAudioBeforeAnswer: true,
     options: rawOptions.map((o) => ({ primary: o.primary, secondary: o.secondary, isHanzi: true })),
     correctIndex: rawOptions.findIndex((o) => o.isCorrect),
-    explanation: `"${word.meaning}" dịch sang tiếng Trung là ${word.hanzi} (${word.pinyin}).`,
+    explanation: tr(
+      lang,
+      `"${word.meaning}" dịch sang tiếng Trung là ${word.hanzi} (${word.pinyin}).`,
+      `"${word.meaning}" translates to ${word.hanzi} (${word.pinyin}).`
+    ),
   };
 }
 
-function buildListeningFromLessonItem(item, index) {
+function buildListeningFromLessonItem(item, index, lang) {
   return {
     id: `listen-item-${item.id || index}`,
     type: 'listening',
-    typeLabel: 'Nghe hiểu (zh-CN)',
+    typeLabel: tr(lang, 'Nghe hiểu (zh-CN)', 'Listening Comprehension'),
     badgeClass: 'bg-[#F3E8FF] text-[#7C3AED]',
-    prompt: item.question || 'Nghe đoạn tiếng Trung và chọn đáp án đúng:',
+    prompt:
+      item.question ||
+      tr(
+        lang,
+        'Nghe đoạn tiếng Trung và chọn đáp án đúng:',
+        'Listen to the Mandarin audio and choose the correct answer:'
+      ),
     audioHanzi: item.audioHanzi,
     audioPinyin: item.audioPinyin,
     audioMeaning: item.audioMeaning,
@@ -174,7 +231,7 @@ function buildListeningFromLessonItem(item, index) {
   };
 }
 
-function buildListeningFromWord(word, allPool, index) {
+function buildListeningFromWord(word, allPool, index, lang) {
   const useExample = Boolean(word.example_hanzi && word.example_meaning);
   const audioHanzi = useExample ? word.example_hanzi : word.hanzi;
   const audioPinyin = useExample ? word.example_pinyin : word.pinyin;
@@ -198,22 +255,35 @@ function buildListeningFromWord(word, allPool, index) {
 
   return {
     id: `listen-word-${word.id}-${index}`,
+    wordId: word.id,
     type: 'listening',
-    typeLabel: 'Nghe hiểu (zh-CN)',
+    typeLabel: tr(lang, 'Nghe hiểu (zh-CN)', 'Listening Comprehension'),
     badgeClass: 'bg-[#F3E8FF] text-[#7C3AED]',
     prompt: useExample
-      ? 'Nghe câu tiếng Trung sau và chọn nghĩa tiếng Việt đúng:'
-      : 'Nghe từ tiếng Trung sau và chọn nghĩa tiếng Việt đúng:',
+      ? tr(
+          lang,
+          'Nghe câu tiếng Trung sau và chọn nghĩa đúng:',
+          'Listen to the Chinese sentence and select the right meaning:'
+        )
+      : tr(
+          lang,
+          'Nghe từ tiếng Trung sau và chọn nghĩa đúng:',
+          'Listen to the Chinese word and select the right meaning:'
+        ),
     audioHanzi,
     audioPinyin,
     audioMeaning,
     options: rawOptions.map((o) => ({ primary: o.primary })),
     correctIndex: rawOptions.findIndex((o) => o.isCorrect),
-    explanation: `Từ trọng tâm: ${word.hanzi} (${word.pinyin}) = ${word.meaning}.`,
+    explanation: tr(
+      lang,
+      `Từ trọng tâm: ${word.hanzi} (${word.pinyin}) = ${word.meaning}.`,
+      `Key word: ${word.hanzi} (${word.pinyin}) = ${word.meaning}.`
+    ),
   };
 }
 
-function generateQuizSession({ words, selectedLesson, lessonsData, quizMode }) {
+function generateQuizSession({ words, selectedLesson, lessonsData, quizMode, lang }) {
   if (!words || words.length === 0) return [];
 
   const relevantLessons =
@@ -229,19 +299,17 @@ function generateQuizSession({ words, selectedLesson, lessonsData, quizMode }) {
   const questions = [];
 
   if (quizMode === 'listening') {
-    // Prioritize curated listeningItems from lessonsData, then pad with word audio questions
     for (let i = 0; i < lessonListeningPool.length && questions.length < SESSION_LENGTH; i += 1) {
-      questions.push(buildListeningFromLessonItem(lessonListeningPool[i], i));
+      questions.push(buildListeningFromLessonItem(lessonListeningPool[i], i, lang));
     }
     let wordIdx = 0;
     while (questions.length < SESSION_LENGTH && wordIdx < shuffledWords.length) {
-      questions.push(buildListeningFromWord(shuffledWords[wordIdx], words, wordIdx));
+      questions.push(buildListeningFromWord(shuffledWords[wordIdx], words, wordIdx, lang));
       wordIdx += 1;
     }
     return shuffleArray(questions);
   }
 
-  // Mixed mode (4 types): aim for 3 vocab, 2 fill_blank, 2 translate, 3 listening (total 10)
   const usedWordIds = new Set();
   const takeWord = (predicate) => {
     const found = shuffledWords.find((w) => !usedWordIds.has(w.id) && (!predicate || predicate(w)));
@@ -249,7 +317,6 @@ function generateQuizSession({ words, selectedLesson, lessonsData, quizMode }) {
       usedWordIds.add(found.id);
       return found;
     }
-    // Fallback: allow reuse if scope has fewer than 10 words
     return shuffledWords.find((w) => !predicate || predicate(w)) || shuffledWords[0];
   };
 
@@ -257,10 +324,10 @@ function generateQuizSession({ words, selectedLesson, lessonsData, quizMode }) {
   const listeningTarget = Math.min(3, Math.max(lessonListeningPool.length, 2));
   for (let i = 0; i < listeningTarget; i += 1) {
     if (lessonListeningPool[i]) {
-      questions.push(buildListeningFromLessonItem(lessonListeningPool[i], i));
+      questions.push(buildListeningFromLessonItem(lessonListeningPool[i], i, lang));
     } else {
       const w = takeWord();
-      if (w) questions.push(buildListeningFromWord(w, words, i));
+      if (w) questions.push(buildListeningFromWord(w, words, i, lang));
     }
   }
 
@@ -273,14 +340,14 @@ function generateQuizSession({ words, selectedLesson, lessonsData, quizMode }) {
         item.example_hanzi.length > item.hanzi.length
     );
     if (w && w.example_hanzi && w.example_hanzi.includes(w.hanzi)) {
-      questions.push(buildFillBlankQuestion(w, words, i));
+      questions.push(buildFillBlankQuestion(w, words, i, lang));
     }
   }
 
-  // 3. Translate Vi -> Zh (2 questions)
+  // 3. Translate (2 questions)
   for (let i = 0; i < 2; i += 1) {
     const w = takeWord();
-    if (w) questions.push(buildTranslateQuestion(w, words, i));
+    if (w) questions.push(buildTranslateQuestion(w, words, i, lang));
   }
 
   // 4. Fill remaining up to SESSION_LENGTH with Vocab
@@ -288,14 +355,21 @@ function generateQuizSession({ words, selectedLesson, lessonsData, quizMode }) {
   while (questions.length < SESSION_LENGTH) {
     const w = takeWord();
     if (!w) break;
-    questions.push(buildVocabQuestion(w, words, vocabIdx));
+    questions.push(buildVocabQuestion(w, words, vocabIdx, lang));
     vocabIdx += 1;
   }
 
   return shuffleArray(questions);
 }
 
-export default function PracticeQuizMode({ words = [], selectedLesson = 'all', lessonsData = [] }) {
+export default function PracticeQuizMode({
+  words = [],
+  selectedLesson = 'all',
+  lessonsData = [],
+  lang = 'vi',
+  savedWordIds = [],
+  onToggleWordBookmark,
+}) {
   const [quizMode, setQuizMode] = useState('mixed'); // 'mixed' | 'listening'
   const [sessionSeed, setSessionSeed] = useState(0);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -305,10 +379,12 @@ export default function PracticeQuizMode({ words = [], selectedLesson = 'all', l
   const [bestStreak, setBestStreak] = useState(0);
   const [isFinished, setIsFinished] = useState(false);
 
+  const savedSet = useMemo(() => new Set(savedWordIds), [savedWordIds]);
+
   const questions = useMemo(
-    () => generateQuizSession({ words, selectedLesson, lessonsData, quizMode }),
+    () => generateQuizSession({ words, selectedLesson, lessonsData, quizMode, lang }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [words, selectedLesson, lessonsData, quizMode, sessionSeed]
+    [words, selectedLesson, lessonsData, quizMode, sessionSeed, lang]
   );
 
   // Reset progress whenever scope or mode changes
@@ -324,6 +400,8 @@ export default function PracticeQuizMode({ words = [], selectedLesson = 'all', l
   const currentQ = questions[currentIndex] || null;
   const hasAnswered = selectedOption !== null;
   const isCorrectChoice = hasAnswered && currentQ && selectedOption === currentQ.correctIndex;
+  const isCurrentWordStarred =
+    currentQ?.wordId != null ? savedSet.has(currentQ.wordId) : false;
 
   const handleSelectOption = (optionIndex) => {
     if (hasAnswered || !currentQ) return;
@@ -357,10 +435,18 @@ export default function PracticeQuizMode({ words = [], selectedLesson = 'all', l
     return (
       <div className="rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] p-10 text-center shadow-sm">
         <p className="text-base font-bold text-[#1E293B]">
-          Cần ít nhất 4 từ vựng để tạo bài luyện tập
+          {tr(
+            lang,
+            'Cần ít nhất 4 từ vựng để tạo bài luyện tập',
+            'At least 4 words are required to build a practice quiz'
+          )}
         </p>
         <p className="mt-1 text-sm text-[#64748B]">
-          Vui lòng chọn một bài học có đủ từ vựng hoặc chọn &ldquo;Toàn bộ 150 từ HSK 1&rdquo;.
+          {tr(
+            lang,
+            'Vui lòng chọn một bài học có đủ từ vựng hoặc chọn “Toàn bộ 150 từ HSK 1”.',
+            'Please choose a lesson with enough vocabulary or select “All 150 HSK 1 Words”.'
+          )}
         </p>
       </div>
     );
@@ -386,7 +472,7 @@ export default function PracticeQuizMode({ words = [], selectedLesson = 'all', l
               }`}
             >
               <HelpCircle className="h-3.5 w-3.5" />
-              Tổng hợp (4 dạng)
+              {tr(lang, 'Tổng hợp (4 dạng)', 'Mixed Practice (4 Types)')}
             </button>
             <button
               type="button"
@@ -398,7 +484,7 @@ export default function PracticeQuizMode({ words = [], selectedLesson = 'all', l
               }`}
             >
               <Headphones className="h-3.5 w-3.5" />
-              Chỉ Nghe hiểu
+              {tr(lang, 'Chỉ Nghe hiểu', 'Listening Only')}
             </button>
           </div>
 
@@ -406,11 +492,11 @@ export default function PracticeQuizMode({ words = [], selectedLesson = 'all', l
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-[#059669]">
               <CheckCircle2 className="h-3.5 w-3.5" />
-              Điểm: {score} / {totalQ}
+              {tr(lang, 'Điểm:', 'Score:')} {score} / {totalQ}
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF7ED] px-3 py-1 text-xs font-bold text-[#EA580C]">
               <Flame className="h-3.5 w-3.5" />
-              Chuỗi đúng: {streak}
+              {tr(lang, 'Chuỗi đúng:', 'Streak:')} {streak}
             </span>
             <button
               type="button"
@@ -418,7 +504,7 @@ export default function PracticeQuizMode({ words = [], selectedLesson = 'all', l
               className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-white px-3 py-1 text-xs font-semibold text-[#475569] transition hover:border-[#10B981] hover:text-[#059669]"
             >
               <RefreshCw className="h-3.5 w-3.5" />
-              Đổi bộ câu hỏi
+              {tr(lang, 'Đổi bộ câu hỏi', 'New Question Set')}
             </button>
           </div>
         </div>
@@ -428,8 +514,16 @@ export default function PracticeQuizMode({ words = [], selectedLesson = 'all', l
           <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-[#64748B]">
             <span>
               {isFinished
-                ? `Hoàn thành ${totalQ} / ${totalQ} câu`
-                : `Câu ${currentIndex + 1} / ${totalQ}`}
+                ? tr(
+                    lang,
+                    `Hoàn thành ${totalQ} / ${totalQ} câu`,
+                    `Completed ${totalQ} / ${totalQ} questions`
+                  )
+                : tr(
+                    lang,
+                    `Câu ${currentIndex + 1} / ${totalQ}`,
+                    `Question ${currentIndex + 1} / ${totalQ}`
+                  )}
             </span>
             <span>{isFinished ? '100%' : `${progressPct}%`}</span>
           </div>
@@ -449,31 +543,49 @@ export default function PracticeQuizMode({ words = [], selectedLesson = 'all', l
             <Award className="h-9 w-9" />
           </div>
           <h3 className="mt-4 text-2xl font-extrabold text-[#1E293B]">
-            Hoàn thành bài luyện tập!
+            {tr(lang, 'Hoàn thành bài luyện tập!', 'Practice Session Complete!')}
           </h3>
           <p className="mt-1.5 text-sm text-[#64748B]">
             {score >= Math.ceil(totalQ * 0.8)
-              ? 'Tuyệt vời! Bạn nắm rất vững kiến thức HSK 1 trong phạm vi này.'
+              ? tr(
+                  lang,
+                  'Tuyệt vời! Bạn nắm rất vững kiến thức HSK 1 trong phạm vi này.',
+                  'Excellent! You have a strong command of HSK 1 in this scope.'
+                )
               : score >= Math.ceil(totalQ * 0.5)
-                ? 'Khá tốt! Tiếp tục ôn thêm một lượt để đạt điểm tuyệt đối nhé.'
-                : 'Cố gắng lên! Hãy xem lại từ vựng và Flashcard rồi thử lại nhé.'}
+                ? tr(
+                    lang,
+                    'Khá tốt! Tiếp tục ôn thêm một lượt để đạt điểm tuyệt đối nhé.',
+                    'Good job! Do one more round to aim for a perfect score.'
+                  )
+                : tr(
+                    lang,
+                    'Cố gắng lên! Hãy xem lại từ vựng và Flashcard rồi thử lại nhé.',
+                    'Keep going! Review the vocabulary and flashcards, then try again.'
+                  )}
           </p>
 
           <div className="mt-6 grid grid-cols-3 gap-3">
             <div className="rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
-              <div className="text-xs font-semibold text-[#64748B]">Chính xác</div>
+              <div className="text-xs font-semibold text-[#64748B]">
+                {tr(lang, 'Chính xác', 'Correct')}
+              </div>
               <div className="mt-1 text-2xl font-extrabold text-[#10B981]">
                 {score}/{totalQ}
               </div>
             </div>
             <div className="rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
-              <div className="text-xs font-semibold text-[#64748B]">Tỷ lệ đúng</div>
+              <div className="text-xs font-semibold text-[#64748B]">
+                {tr(lang, 'Tỷ lệ đúng', 'Accuracy')}
+              </div>
               <div className="mt-1 text-2xl font-extrabold text-[#1E293B]">
                 {totalQ > 0 ? Math.round((score / totalQ) * 100) : 0}%
               </div>
             </div>
             <div className="rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
-              <div className="text-xs font-semibold text-[#64748B]">Chuỗi cao nhất</div>
+              <div className="text-xs font-semibold text-[#64748B]">
+                {tr(lang, 'Chuỗi cao nhất', 'Best Streak')}
+              </div>
               <div className="mt-1 text-2xl font-extrabold text-[#EA580C]">{bestStreak}</div>
             </div>
           </div>
@@ -484,13 +596,13 @@ export default function PracticeQuizMode({ words = [], selectedLesson = 'all', l
             className="mt-6 inline-flex items-center gap-2 rounded-[10px] bg-[#10B981] px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#059669]"
           >
             <RefreshCw className="h-4 w-4" />
-            Làm bộ câu hỏi mới
+            {tr(lang, 'Làm bộ câu hỏi mới', 'Start New Practice Set')}
           </button>
         </div>
       ) : currentQ ? (
         /* Active Question Card */
         <div className="mx-auto max-w-3xl rounded-[16px] border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-sm sm:p-7">
-          {/* Question Type Badge & Audio Trigger */}
+          {/* Question Type Badge, Star & Audio Trigger */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span
               className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold ${currentQ.badgeClass}`}
@@ -498,18 +610,46 @@ export default function PracticeQuizMode({ words = [], selectedLesson = 'all', l
               {currentQ.typeLabel}
             </span>
 
-            {currentQ.audioHanzi &&
-              currentQ.type !== 'listening' &&
-              (!currentQ.hideAudioBeforeAnswer || hasAnswered) && (
+            <div className="flex items-center gap-1.5">
+              {onToggleWordBookmark && currentQ.wordId != null && (
                 <button
                   type="button"
-                  onClick={() => speakChinese(currentQ.audioHanzi)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1 text-xs font-semibold text-[#475569] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#059669]"
+                  onClick={() => onToggleWordBookmark(currentQ.wordId)}
+                  title={
+                    isCurrentWordStarred
+                      ? tr(lang, 'Bỏ dấu ★', 'Remove ★')
+                      : tr(lang, 'Đánh dấu ★ từ này', 'Star ★ this word')
+                  }
+                  className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-bold transition ${
+                    isCurrentWordStarred
+                      ? 'border-amber-300 bg-amber-50 text-amber-600'
+                      : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B] hover:border-amber-300 hover:text-amber-500'
+                  }`}
                 >
-                  <Volume2 className="h-3.5 w-3.5" />
-                  Nghe phát âm
+                  <Star
+                    className={`h-3.5 w-3.5 ${isCurrentWordStarred ? 'fill-amber-400 text-amber-500' : ''}`}
+                  />
+                  <span>
+                    {isCurrentWordStarred
+                      ? tr(lang, 'Đã lưu ★', 'Starred ★')
+                      : tr(lang, 'Đánh dấu ★', 'Star ★')}
+                  </span>
                 </button>
               )}
+
+              {currentQ.audioHanzi &&
+                currentQ.type !== 'listening' &&
+                (!currentQ.hideAudioBeforeAnswer || hasAnswered) && (
+                  <button
+                    type="button"
+                    onClick={() => speakChinese(currentQ.audioHanzi)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1 text-xs font-semibold text-[#475569] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#059669]"
+                  >
+                    <Volume2 className="h-3.5 w-3.5" />
+                    {tr(lang, 'Nghe phát âm', 'Listen')}
+                  </button>
+                )}
+            </div>
           </div>
 
           {/* Prompt */}
@@ -524,10 +664,14 @@ export default function PracticeQuizMode({ words = [], selectedLesson = 'all', l
                 className="inline-flex items-center gap-3 rounded-full bg-[#10B981] px-7 py-3.5 text-base font-bold text-white shadow-md transition hover:scale-[1.02] hover:bg-[#059669] active:scale-[0.99]"
               >
                 <Volume2 className="h-6 w-6" />
-                <span>Nghe câu hỏi</span>
+                <span>{tr(lang, 'Nghe câu hỏi', 'Play Audio Question')}</span>
               </button>
               <p className="mt-3 text-xs font-medium text-[#64748B]">
-                Nhấn nút trên để nghe lại bất cứ lúc nào (giọng chuẩn zh-CN)
+                {tr(
+                  lang,
+                  'Nhấn nút trên để nghe lại bất cứ lúc nào (giọng chuẩn zh-CN)',
+                  'Click above to replay anytime (natural Mandarin voice)'
+                )}
               </p>
             </div>
           ) : (
@@ -630,7 +774,9 @@ export default function PracticeQuizMode({ words = [], selectedLesson = 'all', l
                     isCorrectChoice ? 'text-[#059669]' : 'text-[#DC2626]'
                   }`}
                 >
-                  {isCorrectChoice ? 'Chính xác! Làm tốt lắm!' : 'Chưa đúng rồi! Xem đáp án nhé:'}
+                  {isCorrectChoice
+                    ? tr(lang, 'Chính xác! Làm tốt lắm!', 'Correct! Great job!')
+                    : tr(lang, 'Chưa đúng rồi! Xem đáp án nhé:', 'Not quite! Check the explanation below:')}
                 </span>
 
                 {currentQ.audioHanzi && (
@@ -640,7 +786,7 @@ export default function PracticeQuizMode({ words = [], selectedLesson = 'all', l
                     className="inline-flex items-center gap-1 rounded-full border border-[#E2E8F0] bg-white px-2.5 py-1 text-xs font-semibold text-[#334155] transition hover:border-[#10B981] hover:text-[#059669]"
                   >
                     <Volume2 className="h-3.5 w-3.5" />
-                    Nghe lại
+                    {tr(lang, 'Nghe lại', 'Replay')}
                   </button>
                 )}
               </div>
@@ -649,7 +795,7 @@ export default function PracticeQuizMode({ words = [], selectedLesson = 'all', l
               {currentQ.type === 'listening' && (
                 <div className="mt-3 rounded-[10px] border border-[#E2E8F0] bg-white p-3.5">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
-                    Transcript (Nội dung nghe)
+                    {tr(lang, 'Nội dung nghe (Transcript)', 'Audio Transcript')}
                   </div>
                   <p className="mt-1.5 font-hanzi text-xl font-bold text-[#1E293B]">
                     {currentQ.audioHanzi}
@@ -667,7 +813,9 @@ export default function PracticeQuizMode({ words = [], selectedLesson = 'all', l
 
               {currentQ.explanation && (
                 <div className="mt-2.5 text-sm leading-relaxed text-[#334155]">
-                  <strong className="font-bold text-[#1E293B]">Giải thích: </strong>
+                  <strong className="font-bold text-[#1E293B]">
+                    {tr(lang, 'Giải thích: ', 'Explanation: ')}
+                  </strong>
                   {currentQ.explanation}
                 </div>
               )}
@@ -678,7 +826,11 @@ export default function PracticeQuizMode({ words = [], selectedLesson = 'all', l
                   onClick={handleNextQuestion}
                   className="inline-flex items-center gap-2 rounded-[10px] bg-[#10B981] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#059669]"
                 >
-                  <span>{currentIndex + 1 >= totalQ ? 'Xem kết quả' : 'Câu tiếp theo'}</span>
+                  <span>
+                    {currentIndex + 1 >= totalQ
+                      ? tr(lang, 'Xem kết quả', 'View Results')
+                      : tr(lang, 'Câu tiếp theo', 'Next Question')}
+                  </span>
                   <ArrowRight className="h-4 w-4" />
                 </button>
               </div>

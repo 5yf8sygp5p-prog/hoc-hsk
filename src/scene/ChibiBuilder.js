@@ -27,39 +27,203 @@ function getGroundShadowTexture() {
 }
 
 const CHARACTER_SPRITES = {
-  // Blossom naturally faces RIGHT (+1) in the new pose
   swordsman: {
     name: 'Blossom',
     url: '/characters/blossom.png',
     naturalFacing: 1,
     aura: 0xff5da2,
     size: 2.35,
+    skinRgb: [254, 221, 200],
+    leftEye: { cx: 190, cy: 222, rx: 52, ry: 63 },
+    rightEye: { cx: 298, cy: 222, rx: 58, ry: 65 },
+    isHairOrBrow: (r, g, b) =>
+      (r > 195 && g > 80 && g < 178 && b < 70) || (r > 175 && g < 75 && b < 75),
   },
-  // Bubbles naturally faces RIGHT (+1)
   archer: {
     name: 'Bubbles',
     url: '/characters/bubbles.png',
     naturalFacing: 1,
     aura: 0x38bdf8,
     size: 2.25,
+    skinRgb: [252, 215, 196],
+    leftEye: { cx: 190, cy: 186, rx: 52, ry: 68 },
+    rightEye: { cx: 314, cy: 198, rx: 72, ry: 78 },
+    isHairOrBrow: (r, g, b) => r > 215 && g > 188 && b < 130,
   },
-  // Bliss naturally faces RIGHT (+1)
   mage: {
     name: 'Bliss',
     url: '/characters/bliss.png',
     naturalFacing: 1,
     aura: 0xa855f7,
     size: 2.45,
+    skinRgb: [183, 136, 119],
+    leftEye: { cx: 184, cy: 218, rx: 39, ry: 54 },
+    rightEye: { cx: 288, cy: 204, rx: 64, ry: 74 },
+    isHairOrBrow: (r, g, b, x, y) =>
+      (b > 150 && g > 135 && r < 148) ||
+      (b > 125 && r < 85) ||
+      y < 188 - (x - 235) * 0.25 && x < 236 && y < 194,
   },
-  // Buttercup naturally faces RIGHT (+1)
   monk: {
     name: 'Buttercup',
     url: '/characters/buttercup.png',
     naturalFacing: 1,
     aura: 0x22c55e,
     size: 2.25,
+    skinRgb: [252, 209, 188],
+    leftEye: { cx: 182, cy: 183, rx: 59, ry: 58 },
+    rightEye: { cx: 320, cy: 191, rx: 77, ry: 54 },
+    isHairOrBrow: (_r, _g, _b, x, y) => {
+      if (x < 252) {
+        return y < 127 + (x - 126) * 0.46;
+      }
+      return y < 180 - (x - 262) * 0.34;
+    },
   },
 };
+
+function draw2DStar(ctx, cx, cy, outerR, innerR, points = 5, rot = -Math.PI / 2) {
+  ctx.beginPath();
+  for (let i = 0; i < points * 2; i++) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const a = rot + (i * Math.PI) / points;
+    const x = cx + Math.cos(a) * r;
+    const y = cy + Math.sin(a) * r;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+}
+
+/**
+ * Pre-renders crisp Cartoon Network facial expressions ('blink', 'wink', 'ko') onto
+ * offscreen 512x512 CanvasTextures once when the sprite PNG loads, preserving bangs & brows!
+ */
+function buildExpressionTextures(img, cfg) {
+  if (typeof document === 'undefined') return null;
+  const W = 512;
+  const H = 512;
+
+  const paintClosedEye = (ctx, eye, style = 'blink') => {
+    const imgData = ctx.getImageData(0, 0, W, H);
+    const data = imgData.data;
+    const [sr, sg, sb] = cfg.skinRgb;
+    const x0 = Math.max(0, Math.floor(eye.cx - eye.rx));
+    const x1 = Math.min(W - 1, Math.ceil(eye.cx + eye.rx));
+    const y0 = Math.max(0, Math.floor(eye.cy - eye.ry));
+    const y1 = Math.min(H - 1, Math.ceil(eye.cy + eye.ry));
+
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const nx = (x - eye.cx) / eye.rx;
+        const ny = (y - eye.cy) / eye.ry;
+        if (nx * nx + ny * ny > 1.0) continue;
+
+        const idx = (y * W + x) * 4;
+        const a = data[idx + 3];
+        if (a < 140) continue;
+
+        const r = data[idx];
+        const g = data[idx + 1];
+        const b = data[idx + 2];
+        if (cfg.isHairOrBrow && cfg.isHairOrBrow(r, g, b, x, y)) continue;
+
+        // Keep outer black head outline intact
+        if (nx * nx + ny * ny > 0.86 && r < 38 && g < 38 && b < 38) continue;
+
+        data[idx] = sr;
+        data[idx + 1] = sg;
+        data[idx + 2] = sb;
+      }
+    }
+    ctx.putImageData(imgData, 0, 0);
+
+    ctx.save();
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    if (style === 'blink') {
+      // Smooth curved Cartoon Network closed eyelid arc
+      ctx.lineWidth = 8.5;
+      ctx.beginPath();
+      ctx.moveTo(eye.cx - eye.rx * 0.68, eye.cy + 4);
+      ctx.quadraticCurveTo(eye.cx, eye.cy + eye.ry * 0.36, eye.cx + eye.rx * 0.68, eye.cy + 2);
+      ctx.stroke();
+    } else if (style === 'wink') {
+      // Energetic happy anime wink chevron (> or <)
+      ctx.lineWidth = 9.5;
+      const isRightSide = eye.cx >= 245;
+      ctx.beginPath();
+      if (isRightSide) {
+        ctx.moveTo(eye.cx - eye.rx * 0.52, eye.cy - eye.ry * 0.22);
+        ctx.lineTo(eye.cx + eye.rx * 0.42, eye.cy + 4);
+        ctx.lineTo(eye.cx - eye.rx * 0.52, eye.cy + eye.ry * 0.28);
+      } else {
+        ctx.moveTo(eye.cx + eye.rx * 0.52, eye.cy - eye.ry * 0.22);
+        ctx.lineTo(eye.cx - eye.rx * 0.42, eye.cy + 4);
+        ctx.lineTo(eye.cx + eye.rx * 0.52, eye.cy + eye.ry * 0.28);
+      }
+      ctx.stroke();
+
+      // Cute golden wink star twinkle next to the winking eye
+      draw2DStar(ctx, eye.cx + (isRightSide ? eye.rx * 0.66 : -eye.rx * 0.66), eye.cy - 12, 16, 7, 4);
+      ctx.fillStyle = '#fde047';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#ca8a04';
+      ctx.stroke();
+    } else if (style === 'ko') {
+      // Starry dizzy K.O. eyes ("chết sao sao"!) — big glowing golden cartoon star + dizzy swirl
+      const starR = Math.min(eye.rx, eye.ry) * 0.62;
+      draw2DStar(ctx, eye.cx, eye.cy + 4, starR, starR * 0.44, 5, -Math.PI / 2 + 0.18);
+      ctx.fillStyle = '#facc15';
+      ctx.fill();
+      ctx.lineWidth = 5.5;
+      ctx.strokeStyle = '#0f172a';
+      ctx.stroke();
+
+      // Bright inner white-gold star highlight
+      draw2DStar(ctx, eye.cx, eye.cy + 4, starR * 0.45, starR * 0.2, 5, -Math.PI / 2 + 0.18);
+      ctx.fillStyle = '#fef9c3';
+      ctx.fill();
+    }
+    ctx.restore();
+  };
+
+  const makeVariantTexture = (drawFn) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.drawImage(img, 0, 0, W, H);
+    drawFn(ctx);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    tex.needsUpdate = true;
+    return tex;
+  };
+
+  const blinkTex = makeVariantTexture((ctx) => {
+    paintClosedEye(ctx, cfg.leftEye, 'blink');
+    paintClosedEye(ctx, cfg.rightEye, 'blink');
+  });
+
+  // Wink the larger/front-facing right eye before unleashing signature skill
+  const winkTex = makeVariantTexture((ctx) => {
+    paintClosedEye(ctx, cfg.rightEye, 'wink');
+  });
+
+  // Starry dizzy eyes ("chết sao sao") when knocked out
+  const koTex = makeVariantTexture((ctx) => {
+    paintClosedEye(ctx, cfg.leftEye, 'ko');
+    paintClosedEye(ctx, cfg.rightEye, 'ko');
+  });
+
+  return { blink: blinkTex, wink: winkTex, ko: koTex };
+}
 
 function createStarShape(outerR = 0.16, innerR = 0.07, points = 5) {
   const shape = new THREE.Shape();
@@ -97,11 +261,6 @@ function createPetalShape(width = 0.11, height = 0.18) {
   return shape;
 }
 
-/**
- * Builds elegant, character-tailored 3D glowing aura & orbiting ornaments mounted on
- * spritePivot behind/around the hero so they move, tilt, squash, and flip cleanly without
- * ever covering the character's head, bow, or face.
- */
 function buildSkinAccessories(skinId, cfg, glowAccents) {
   const normalizedSkin =
     skinId === 'hanfu' || skinId === 'starlight' || skinId === 'champion' ? skinId : 'classic';
@@ -110,7 +269,6 @@ function buildSkinAccessories(skinId, cfg, glowAccents) {
   skinGroup.name = `skin_${normalizedSkin}`;
 
   if (normalizedSkin === 'hanfu') {
-    // Flowing crimson-gold silk ribbon ring behind the character + 4 gentle orbiting golden sakura petals
     const ribbonRing = new THREE.Group();
     ribbonRing.position.set(0, 0.02, -0.1);
 
@@ -164,7 +322,6 @@ function buildSkinAccessories(skinId, cfg, glowAccents) {
     ribbonRing.add(outerSilk, innerGoldSilk, secondarySilk, softBackingGlow);
     skinGroup.add(ribbonRing);
 
-    // 4 gentle orbiting golden sakura / cloud petals behind the character
     const petalGeo = new THREE.ShapeGeometry(createPetalShape(0.1, 0.17));
     const petalColors = [0xfef08a, 0xfbbf24, 0xfca5a5, cfg.aura];
     const orbitPetals = petalColors.map((pColor, idx) => {
@@ -214,7 +371,6 @@ function buildSkinAccessories(skinId, cfg, glowAccents) {
       orbitPetals,
     };
   } else if (normalizedSkin === 'starlight') {
-    // Glowing rainbow-gold starlight halo behind the hero + 4 twinkling mini-stars orbiting cleanly around outer perimeter
     const starlightHalo = new THREE.Group();
     starlightHalo.position.set(0, 0.04, -0.11);
 
@@ -257,7 +413,6 @@ function buildSkinAccessories(skinId, cfg, glowAccents) {
     starlightHalo.add(mainHaloRing, rainbowBand, outerCyanRing);
     skinGroup.add(starlightHalo);
 
-    // 4 twinkling mini-stars orbiting cleanly around the outer perimeter
     const miniStarGeo = createExtrudedStarGeometry(0.105, 0.045, 0.028, 4);
     const orbitColors = [
       { color: 0xfef08a, emissive: 0xfacc15, halo: 0xfde047 },
@@ -311,7 +466,6 @@ function buildSkinAccessories(skinId, cfg, glowAccents) {
       orbitStars,
     };
   } else if (normalizedSkin === 'champion') {
-    // Radiant double golden dragon-gold energy ring + rising golden sparkle motes behind the character
     const outerDragonRing = new THREE.Group();
     outerDragonRing.position.set(0, 0.04, -0.11);
 
@@ -358,7 +512,6 @@ function buildSkinAccessories(skinId, cfg, glowAccents) {
     );
     outerDragonRing.add(outerTorus, outerAuraGlow);
 
-    // 8 radiant golden crest spikes around the outer dragon ring
     const rayGeo = new THREE.ConeGeometry(0.048, 0.22, 4);
     for (let i = 0; i < 8; i++) {
       const ang = (i / 8) * Math.PI * 2;
@@ -384,7 +537,6 @@ function buildSkinAccessories(skinId, cfg, glowAccents) {
 
     skinGroup.add(outerDragonRing, innerDragonRing);
 
-    // Rising golden sparkle motes behind the character
     const moteGeo = new THREE.OctahedronGeometry(0.055, 0);
     const risingMotes = Array.from({ length: 6 }, (_, idx) => {
       const moteMat = new THREE.MeshBasicMaterial({
@@ -419,16 +571,11 @@ function buildSkinAccessories(skinId, cfg, glowAccents) {
   return { skinGroup, skinId: normalizedSkin };
 }
 
-/**
- * Builds an attachable 3D Action Energy Aura + Power Fist child group mounted on spritePivot.
- * Hidden during idle and lit up dynamically during punch/beam/slam attacks!
- */
 function buildActionFXGroup(cfg, desiredFacing) {
   const actionFXGroup = new THREE.Group();
   actionFXGroup.name = `action_fx_${cfg.name.toLowerCase()}`;
   actionFXGroup.visible = false;
 
-  // 1. Blazing radial energy aura burst behind hero
   const auraBurst = new THREE.Group();
   auraBurst.position.set(0, 0, -0.05);
 
@@ -463,7 +610,6 @@ function buildActionFXGroup(cfg, desiredFacing) {
   }
   actionFXGroup.add(auraBurst);
 
-  // 2. Glowing 3D Power Fist / Energy Gauntlet on the hero's attacking front side
   const powerFist = new THREE.Group();
   powerFist.position.set(desiredFacing * 0.76, -0.04, 0.14);
 
@@ -525,16 +671,9 @@ function buildActionFXGroup(cfg, desiredFacing) {
   return actionFXGroup;
 }
 
-/**
- * Renders the exact Powerpuff Girls (Power of Four) artwork as a crisp 2.5D floating
- * superhero inside the 3D BattleArena, oriented cleanly toward the front camera and
- * facing their opponent, with soft ground shadow blob, 3D glowing aura ring,
- * unlockable 3D skin aura ornaments, attachable action energy FX, and full
- * BattleArena animation/hit-flash compatibility.
- */
 export function createChibiCharacter(classType = 'swordsman', options = {}) {
   const cfg = CHARACTER_SPRITES[classType] || CHARACTER_SPRITES.swordsman;
-  const side = options.side || 'player'; // 'player' stands on left (+X facing), 'bot' on right (-X facing)
+  const side = options.side || 'player';
   const requestedSkin = options.skinId || 'classic';
   const desiredFacing = side === 'bot' ? -1 : 1;
 
@@ -545,7 +684,7 @@ export function createChibiCharacter(classType = 'swordsman', options = {}) {
   const root = new THREE.Group();
   root.name = `ppg_${classType}_${side}`;
 
-  // Soft ground contact shadow blob (hoisted to arena floor by BattleArena)
+  // Soft ground contact shadow blob
   const shadowTex = getGroundShadowTexture();
   const shadowMat = shadowTex
     ? new THREE.MeshBasicMaterial({
@@ -571,16 +710,34 @@ export function createChibiCharacter(classType = 'swordsman', options = {}) {
   bodyGroup.position.y = hoverBaseY;
   root.add(bodyGroup);
 
-  // Load crisp transparent PNG texture (safe no-op in Node SSR/smoke tests)
+  const expressionTextures = {
+    open: null,
+    blink: null,
+    wink: null,
+    ko: null,
+  };
+
   let spriteMap = null;
   if (typeof window !== 'undefined') {
-    spriteMap = textureLoader.load(cfg.url);
+    spriteMap = textureLoader.load(cfg.url, (loadedTex) => {
+      if (loadedTex?.image) {
+        const variants = buildExpressionTextures(loadedTex.image, cfg);
+        if (variants) {
+          expressionTextures.blink = variants.blink;
+          expressionTextures.wink = variants.wink;
+          expressionTextures.ko = variants.ko;
+          // Apply queued expression if K.O. or blink happened right as texture finished
+          if (root.userData?.currentExpression && root.userData.currentExpression !== 'open') {
+            root.userData.setExpression?.(root.userData.currentExpression);
+          }
+        }
+      }
+    });
     spriteMap.colorSpace = THREE.SRGBColorSpace;
     spriteMap.anisotropy = 4;
+    expressionTextures.open = spriteMap;
   }
 
-  // Use MeshStandardMaterial with emissive map so BattleArena's emissive hit-flash works cleanly
-  // while preserving vivid cartoon colors!
   const spriteMat = new THREE.MeshStandardMaterial({
     map: spriteMap,
     color: 0xffffff,
@@ -597,9 +754,6 @@ export function createChibiCharacter(classType = 'swordsman', options = {}) {
   spriteMat.userData.origEmissiveIntensity = spriteMat.emissiveIntensity;
   flashMaterials.push(spriteMat);
 
-  // Dedicated torso-centered pivot for screen-space squash-and-stretch, banking tilt & backflips
-  // Player slotGroup has rotation.y = +PI/2, Bot slotGroup has rotation.y = -PI/2;
-  // counter-rotating spritePivot aligns its local XY plane directly with screen space (+Z toward camera).
   const spritePivot = new THREE.Group();
   spritePivot.name = `sprite_pivot_${classType}_${side}`;
   spritePivot.position.set(0, cfg.size * 0.48, 0);
@@ -613,20 +767,17 @@ export function createChibiCharacter(classType = 'swordsman', options = {}) {
   spritePlane.position.set(0, 0, 0);
   spritePlane.castShadow = false;
 
-  // Flip horizontally if artwork's natural facing direction doesn't match opponent direction
   const baseFlipX = cfg.naturalFacing === desiredFacing ? 1 : -1;
   spritePlane.scale.set(baseFlipX, 1, 1);
   spritePivot.add(spritePlane);
 
-  // 3D Unlockable Character-Tailored Aura & Ornaments mounted on spritePivot
   const { skinGroup, skinId } = buildSkinAccessories(requestedSkin, cfg, glowAccents);
   spritePivot.add(skinGroup);
 
-  // Attachable 3D Action Energy Aura / Power Fist (hidden during idle, lit during attacks)
   const actionFXGroup = buildActionFXGroup(cfg, desiredFacing);
   spritePivot.add(actionFXGroup);
 
-  // Lively floating cartoon Power Energy Hands (shadow-box in idle, 1-2 punch flurry in attack!)
+  // Lively floating cartoon Power Energy Hands
   const powerHands = new THREE.Group();
   powerHands.name = `power_hands_${classType}_${side}`;
   const handMat = new THREE.MeshStandardMaterial({
@@ -676,7 +827,6 @@ export function createChibiCharacter(classType = 'swordsman', options = {}) {
   bodyGroup.add(auraRing);
   glowAccents.push({ material: auraMat, baseIntensity: 0.65, speed: 2.8, pulseAmp: 0.25 });
 
-  // Lightweight dummy rig nodes so BattleArena's limb animations never throw
   const head = new THREE.Group();
   const leftArm = new THREE.Group();
   const rightArm = new THREE.Group();
@@ -684,11 +834,25 @@ export function createChibiCharacter(classType = 'swordsman', options = {}) {
   const rightLeg = new THREE.Group();
   bodyGroup.add(head, leftArm, rightArm, leftLeg, rightLeg);
 
+  const setExpression = (expr = 'open') => {
+    const targetTex = expressionTextures[expr] || expressionTextures.open;
+    root.userData.currentExpression = expr;
+    if (targetTex && spriteMat.map !== targetTex) {
+      spriteMat.map = targetTex;
+      spriteMat.emissiveMap = targetTex;
+      spriteMat.needsUpdate = true;
+    }
+  };
+
   root.userData = {
     classType,
     bodyGroup,
     spritePivot,
     spritePlane,
+    spriteMat,
+    expressionTextures,
+    currentExpression: 'open',
+    setExpression,
     baseFlipX,
     auraColor: cfg.aura,
     auraRing,

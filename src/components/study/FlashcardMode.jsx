@@ -6,9 +6,11 @@ import {
   RotateCw,
   Shuffle,
   Sparkles,
+  Star,
   Volume2,
 } from 'lucide-react';
 import { speakChinese } from '../../utils/speech';
+import { tr } from '../../data/i18n';
 
 function shuffleArray(list) {
   const copy = [...list];
@@ -19,13 +21,23 @@ function shuffleArray(list) {
   return copy;
 }
 
-export default function FlashcardMode({ words = [], scopeLabel = 'Toàn bộ HSK 1' }) {
+export default function FlashcardMode({
+  words = [],
+  scopeLabel,
+  lang = 'vi',
+  savedWordIds = [],
+  onToggleWordBookmark,
+}) {
   const [deck, setDeck] = useState(() => words);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [isShuffled, setIsShuffled] = useState(false);
   const [masteredIds, setMasteredIds] = useState(() => new Set());
   const [onlyUnmastered, setOnlyUnmastered] = useState(false);
+
+  const savedSet = useMemo(() => new Set(savedWordIds), [savedWordIds]);
+  const displayScopeLabel =
+    scopeLabel || tr(lang, 'Toàn bộ HSK 1', 'All HSK 1');
 
   // Sync deck when scope words change
   useEffect(() => {
@@ -43,6 +55,7 @@ export default function FlashcardMode({ words = [], scopeLabel = 'Toàn bộ HSK
 
   const safeIndex = visibleDeck.length > 0 ? Math.min(currentIndex, visibleDeck.length - 1) : 0;
   const currentWord = visibleDeck[safeIndex] || null;
+  const isCurrentStarred = currentWord ? savedSet.has(currentWord.id) : false;
 
   const masteredInScope = useMemo(() => {
     let count = 0;
@@ -126,8 +139,16 @@ export default function FlashcardMode({ words = [], scopeLabel = 'Toàn bộ HSK
   if (words.length === 0) {
     return (
       <div className="rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] p-10 text-center shadow-sm">
-        <p className="text-base font-bold text-[#1E293B]">Không có từ vựng trong phạm vi này</p>
-        <p className="mt-1 text-sm text-[#64748B]">Vui lòng chọn một bài học khác ở thanh phía trên.</p>
+        <p className="text-base font-bold text-[#1E293B]">
+          {tr(lang, 'Không có từ vựng trong phạm vi này', 'No vocabulary in this scope')}
+        </p>
+        <p className="mt-1 text-sm text-[#64748B]">
+          {tr(
+            lang,
+            'Vui lòng chọn một bài học khác ở thanh phía trên.',
+            'Please choose another lesson from the filter bar above.'
+          )}
+        </p>
       </div>
     );
   }
@@ -144,11 +165,12 @@ export default function FlashcardMode({ words = [], scopeLabel = 'Toàn bộ HSK
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-[#059669]">
               <Sparkles className="h-3.5 w-3.5" />
-              {scopeLabel}
+              {displayScopeLabel}
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1 text-xs font-semibold text-[#475569]">
               <CheckCircle2 className="h-3.5 w-3.5 text-[#10B981]" />
-              Đã thuộc: <strong className="text-[#1E293B]">{masteredInScope}</strong> / {words.length}
+              {tr(lang, 'Đã thuộc:', 'Mastered:')}{' '}
+              <strong className="text-[#1E293B]">{masteredInScope}</strong> / {words.length}
             </span>
           </div>
 
@@ -166,7 +188,9 @@ export default function FlashcardMode({ words = [], scopeLabel = 'Toàn bộ HSK
                   : 'border border-[#E2E8F0] bg-white text-[#475569] hover:border-[#CBD5E1] hover:bg-[#F8FAFC]'
               }`}
             >
-              {onlyUnmastered ? 'Đang lọc: Chưa thuộc' : 'Chỉ ôn từ chưa thuộc'}
+              {onlyUnmastered
+                ? tr(lang, 'Đang lọc: Chưa thuộc', 'Filtering: Unmastered')
+                : tr(lang, 'Chỉ ôn từ chưa thuộc', 'Review unmastered only')}
             </button>
 
             <button
@@ -179,7 +203,7 @@ export default function FlashcardMode({ words = [], scopeLabel = 'Toàn bộ HSK
               }`}
             >
               <Shuffle className="h-3.5 w-3.5" />
-              Xáo trộn
+              {tr(lang, 'Xáo trộn', 'Shuffle')}
             </button>
 
             {isShuffled && (
@@ -188,7 +212,7 @@ export default function FlashcardMode({ words = [], scopeLabel = 'Toàn bộ HSK
                 onClick={handleResetOrder}
                 className="rounded-full border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-semibold text-[#64748B] transition hover:bg-[#F8FAFC] hover:text-[#1E293B]"
               >
-                Theo thứ tự
+                {tr(lang, 'Theo thứ tự', 'Reset order')}
               </button>
             )}
           </div>
@@ -198,7 +222,7 @@ export default function FlashcardMode({ words = [], scopeLabel = 'Toàn bộ HSK
         <div className="mt-4">
           <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-[#64748B]">
             <span>
-              Thẻ{' '}
+              {tr(lang, 'Thẻ', 'Card')}{' '}
               <span className="text-[#1E293B]">
                 {visibleDeck.length > 0 ? safeIndex + 1 : 0} / {visibleDeck.length}
               </span>
@@ -221,10 +245,18 @@ export default function FlashcardMode({ words = [], scopeLabel = 'Toàn bộ HSK
             <CheckCircle2 className="h-8 w-8" />
           </div>
           <h3 className="mt-4 text-lg font-extrabold text-[#1E293B]">
-            Xuất sắc! Bạn đã thuộc hết tất cả thẻ trong phạm vi này
+            {tr(
+              lang,
+              'Xuất sắc! Bạn đã thuộc hết tất cả thẻ trong phạm vi này',
+              'Awesome! You have mastered every card in this scope'
+            )}
           </h3>
           <p className="mt-1 text-sm text-[#64748B]">
-            Tắt bộ lọc &ldquo;Chỉ ôn từ chưa thuộc&rdquo; để xem lại toàn bộ bộ thẻ.
+            {tr(
+              lang,
+              'Tắt bộ lọc “Chỉ ôn từ chưa thuộc” để xem lại toàn bộ bộ thẻ.',
+              'Turn off “Review unmastered only” to browse the full deck again.'
+            )}
           </p>
           <button
             type="button"
@@ -235,7 +267,7 @@ export default function FlashcardMode({ words = [], scopeLabel = 'Toàn bộ HSK
             }}
             className="mt-5 rounded-[10px] bg-[#10B981] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#059669]"
           >
-            Xem lại toàn bộ bộ thẻ
+            {tr(lang, 'Xem lại toàn bộ bộ thẻ', 'View Full Deck')}
           </button>
         </div>
       ) : (
@@ -246,7 +278,7 @@ export default function FlashcardMode({ words = [], scopeLabel = 'Toàn bộ HSK
               onClick={handleFlip}
               role="button"
               tabIndex={0}
-              aria-label="Nhấn để lật thẻ flashcard"
+              aria-label={tr(lang, 'Nhấn để lật thẻ flashcard', 'Click to flip flashcard')}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
@@ -271,25 +303,52 @@ export default function FlashcardMode({ words = [], scopeLabel = 'Toàn bộ HSK
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="rounded-full bg-[#F1F5F9] px-3 py-1 text-xs font-bold text-[#475569]">
-                        Bài {currentWord.lesson}
+                        {tr(lang, `Bài ${currentWord.lesson}`, `Lesson ${currentWord.lesson}`)}
                       </span>
                       {isCurrentMastered && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2.5 py-1 text-xs font-bold text-[#059669]">
                           <CheckCircle2 className="h-3.5 w-3.5" />
-                          Đã thuộc
+                          {tr(lang, 'Đã thuộc', 'Mastered')}
                         </span>
                       )}
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={(e) => handleSpeak(currentWord.hanzi, e)}
-                      aria-label={`Nghe phát âm ${currentWord.hanzi}`}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-1.5 text-xs font-semibold text-[#334155] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#059669]"
-                    >
-                      <Volume2 className="h-4 w-4" />
-                      <span>Nghe phát âm</span>
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      {onToggleWordBookmark && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onToggleWordBookmark(currentWord.id);
+                          }}
+                          title={
+                            isCurrentStarred
+                              ? tr(lang, 'Bỏ dấu ★', 'Remove ★')
+                              : tr(lang, 'Đánh dấu ★ vào Mục của tôi', 'Star ★ to My Stars')
+                          }
+                          className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-bold transition ${
+                            isCurrentStarred
+                              ? 'border-amber-300 bg-amber-50 text-amber-600'
+                              : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B] hover:border-amber-300 hover:text-amber-500'
+                          }`}
+                        >
+                          <Star
+                            className={`h-3.5 w-3.5 ${isCurrentStarred ? 'fill-amber-400 text-amber-500' : ''}`}
+                          />
+                          <span>★</span>
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={(e) => handleSpeak(currentWord.hanzi, e)}
+                        aria-label={tr(lang, `Nghe phát âm ${currentWord.hanzi}`, `Listen to ${currentWord.hanzi}`)}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-1.5 text-xs font-semibold text-[#334155] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#059669]"
+                      >
+                        <Volume2 className="h-4 w-4" />
+                        <span>{tr(lang, 'Nghe phát âm', 'Listen')}</span>
+                      </button>
+                    </div>
                   </div>
 
                   <div className="flex flex-col items-center justify-center text-center">
@@ -303,7 +362,13 @@ export default function FlashcardMode({ words = [], scopeLabel = 'Toàn bộ HSK
 
                   <div className="flex items-center justify-center gap-2 text-xs font-medium text-[#94A3B8]">
                     <RotateCw className="h-3.5 w-3.5" />
-                    <span>Nhấn vào thẻ hoặc phím Space để lật xem nghĩa & ví dụ</span>
+                    <span>
+                      {tr(
+                        lang,
+                        'Nhấn vào thẻ hoặc phím Space để lật xem nghĩa & ví dụ',
+                        'Click card or press Space to flip for meaning & example'
+                      )}
+                    </span>
                   </div>
                 </div>
 
@@ -319,7 +384,7 @@ export default function FlashcardMode({ words = [], scopeLabel = 'Toàn bộ HSK
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-[#059669]">
-                        Nghĩa & Ví dụ
+                        {tr(lang, 'Nghĩa & Ví dụ', 'Meaning & Example')}
                       </span>
                       <span className="font-hanzi text-sm font-bold text-[#1E293B]">
                         {currentWord.hanzi}
@@ -329,14 +394,38 @@ export default function FlashcardMode({ words = [], scopeLabel = 'Toàn bộ HSK
                       </span>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={(e) => handleSpeak(currentWord.hanzi, e)}
-                      aria-label={`Nghe phát âm ${currentWord.hanzi}`}
-                      className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#059669]"
-                    >
-                      <Volume2 className="h-4 w-4" />
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      {onToggleWordBookmark && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onToggleWordBookmark(currentWord.id);
+                          }}
+                          title={
+                            isCurrentStarred
+                              ? tr(lang, 'Bỏ dấu ★', 'Remove ★')
+                              : tr(lang, 'Đánh dấu ★ vào Mục của tôi', 'Star ★ to My Stars')
+                          }
+                          className={`flex h-8 w-8 items-center justify-center rounded-full border transition ${
+                            isCurrentStarred
+                              ? 'border-amber-300 bg-amber-50 text-amber-500'
+                              : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#94A3B8] hover:border-amber-300 hover:text-amber-500'
+                          }`}
+                        >
+                          <Star className={`h-4 w-4 ${isCurrentStarred ? 'fill-amber-400' : ''}`} />
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={(e) => handleSpeak(currentWord.hanzi, e)}
+                        aria-label={tr(lang, `Nghe phát âm ${currentWord.hanzi}`, `Listen to ${currentWord.hanzi}`)}
+                        className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#059669]"
+                      >
+                        <Volume2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
 
                   <div className="my-2 text-center">
@@ -349,7 +438,7 @@ export default function FlashcardMode({ words = [], scopeLabel = 'Toàn bộ HSK
                   <div className="rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC] p-4">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
-                        Câu ví dụ
+                        {tr(lang, 'Câu ví dụ', 'Example Sentence')}
                       </span>
                       {currentWord.example_hanzi && (
                         <button
@@ -358,7 +447,7 @@ export default function FlashcardMode({ words = [], scopeLabel = 'Toàn bộ HSK
                           className="inline-flex items-center gap-1.5 rounded-full bg-[#10B981] px-3 py-1 text-xs font-semibold text-white transition hover:bg-[#059669]"
                         >
                           <Volume2 className="h-3.5 w-3.5" />
-                          <span>Nghe câu ví dụ</span>
+                          <span>{tr(lang, 'Nghe câu ví dụ', 'Play example')}</span>
                         </button>
                       )}
                     </div>
@@ -383,7 +472,7 @@ export default function FlashcardMode({ words = [], scopeLabel = 'Toàn bộ HSK
                 className="inline-flex items-center gap-1.5 rounded-[10px] border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2.5 text-sm font-semibold text-[#334155] shadow-sm transition hover:border-[#CBD5E1] hover:bg-[#F8FAFC] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <ChevronLeft className="h-4 w-4" />
-                <span>Thẻ trước</span>
+                <span>{tr(lang, 'Thẻ trước', 'Previous')}</span>
               </button>
 
               <div className="flex items-center gap-2.5">
@@ -393,7 +482,7 @@ export default function FlashcardMode({ words = [], scopeLabel = 'Toàn bộ HSK
                   className="inline-flex items-center gap-1.5 rounded-[10px] border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2.5 text-sm font-semibold text-[#334155] shadow-sm transition hover:border-[#10B981] hover:text-[#059669]"
                 >
                   <RotateCw className="h-4 w-4" />
-                  <span>Lật thẻ</span>
+                  <span>{tr(lang, 'Lật thẻ', 'Flip Card')}</span>
                 </button>
 
                 <button
@@ -406,7 +495,11 @@ export default function FlashcardMode({ words = [], scopeLabel = 'Toàn bộ HSK
                   }`}
                 >
                   <CheckCircle2 className="h-4 w-4" />
-                  <span>{isCurrentMastered ? 'Đã thuộc ✓' : 'Đánh dấu đã thuộc'}</span>
+                  <span>
+                    {isCurrentMastered
+                      ? tr(lang, 'Đã thuộc ✓', 'Mastered ✓')
+                      : tr(lang, 'Đánh dấu đã thuộc', 'Mark as Mastered')}
+                  </span>
                 </button>
               </div>
 
@@ -416,15 +509,24 @@ export default function FlashcardMode({ words = [], scopeLabel = 'Toàn bộ HSK
                 disabled={visibleDeck.length <= 1}
                 className="inline-flex items-center gap-1.5 rounded-[10px] border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-2.5 text-sm font-semibold text-[#334155] shadow-sm transition hover:border-[#CBD5E1] hover:bg-[#F8FAFC] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <span>Thẻ tiếp</span>
+                <span>{tr(lang, 'Thẻ tiếp', 'Next')}</span>
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>
 
             <p className="mt-3 text-center text-xs text-[#94A3B8]">
-              Phím tắt: <kbd className="rounded border border-[#E2E8F0] bg-white px-1.5 py-0.5 font-mono text-[11px] text-[#475569]">Space</kbd> lật thẻ ·{' '}
-              <kbd className="rounded border border-[#E2E8F0] bg-white px-1.5 py-0.5 font-mono text-[11px] text-[#475569]">←</kbd>{' '}
-              <kbd className="rounded border border-[#E2E8F0] bg-white px-1.5 py-0.5 font-mono text-[11px] text-[#475569]">→</kbd> chuyển thẻ
+              {tr(lang, 'Phím tắt:', 'Shortcuts:')}{' '}
+              <kbd className="rounded border border-[#E2E8F0] bg-white px-1.5 py-0.5 font-mono text-[11px] text-[#475569]">
+                Space
+              </kbd>{' '}
+              {tr(lang, 'lật thẻ', 'flip')} ·{' '}
+              <kbd className="rounded border border-[#E2E8F0] bg-white px-1.5 py-0.5 font-mono text-[11px] text-[#475569]">
+                ←
+              </kbd>{' '}
+              <kbd className="rounded border border-[#E2E8F0] bg-white px-1.5 py-0.5 font-mono text-[11px] text-[#475569]">
+                →
+              </kbd>{' '}
+              {tr(lang, 'chuyển thẻ', 'prev / next')}
             </p>
           </div>
         </>

@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
-  Bookmark,
   BookOpen,
   GraduationCap,
   Headphones,
@@ -11,11 +10,12 @@ import {
   Puzzle,
   Search,
   Sparkles,
+  Star,
   Volume2,
   X,
 } from 'lucide-react';
-import { LESSON_TITLES } from '../data/gameData';
-import { HSK1_LESSONS } from '../data/hsk1Lessons';
+import { getLocalizedLessons } from '../data/hsk1Lessons';
+import { getLessonTitle, tr } from '../data/i18n';
 import { normalizeSearchText } from '../utils/textSearch';
 import { speakChinese } from '../utils/speech';
 import FlashcardMode from './study/FlashcardMode';
@@ -24,14 +24,6 @@ import MatchingGameMode from './study/MatchingGameMode';
 import ShadowingMode from './study/ShadowingMode';
 
 const LESSONS = Array.from({ length: 15 }, (_, idx) => idx + 1);
-
-const STUDY_TABS = [
-  { id: 'vocab', label: 'Từ vựng & Ngữ pháp', icon: BookOpen },
-  { id: 'flashcard', label: 'Flashcard lật thẻ', icon: Layers },
-  { id: 'practice', label: 'Luyện tập & Nghe', icon: Headphones },
-  { id: 'matching', label: 'Mini-game Nối từ', icon: Puzzle },
-  { id: 'shadowing', label: 'Shadowing', icon: Mic },
-];
 
 const WORD_ORDER_BLOCK_STYLES = [
   'border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]',
@@ -49,13 +41,46 @@ export default function Explorer({
   onToggleWordBookmark,
   onToggleSentenceBookmark,
 }) {
-  const savedWordSet = useMemo(() => new Set(bookmarks.wordIds || []), [bookmarks.wordIds]);
-  const [activeSubMode, setActiveSubMode] = useState('vocab'); // 'vocab' | 'flashcard' | 'practice' | 'matching'
-  const [selectedLesson, setSelectedLesson] = useState('all'); // 'all' | 1..15
-  const [vocabSectionView, setVocabSectionView] = useState('both'); // 'both' | 'vocab' | 'grammar'
+  const [activeSubMode, setActiveSubMode] = useState('vocab');
+  const [selectedLesson, setSelectedLesson] = useState('all');
+  const [vocabSectionView, setVocabSectionView] = useState('both');
   const [grammarBrowseLesson, setGrammarBrowseLesson] = useState(1);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeWord, setActiveWord] = useState(null);
+
+  const savedWordSet = useMemo(() => new Set(bookmarks.wordIds || []), [bookmarks.wordIds]);
+  const localizedLessons = useMemo(() => getLocalizedLessons(lang), [lang]);
+
+  const studyTabs = useMemo(
+    () => [
+      {
+        id: 'vocab',
+        label: tr(lang, 'Từ vựng & Ngữ pháp', 'Vocab & Grammar'),
+        icon: BookOpen,
+      },
+      {
+        id: 'flashcard',
+        label: tr(lang, 'Flashcard lật thẻ', '3D Flashcards'),
+        icon: Layers,
+      },
+      {
+        id: 'practice',
+        label: tr(lang, 'Luyện tập & Nghe', 'Practice & Listening'),
+        icon: Headphones,
+      },
+      {
+        id: 'matching',
+        label: tr(lang, 'Mini-game Nối từ', 'Word Match'),
+        icon: Puzzle,
+      },
+      {
+        id: 'shadowing',
+        label: 'Shadowing',
+        icon: Mic,
+      },
+    ],
+    [lang]
+  );
 
   useEffect(() => {
     if (!activeWord) return undefined;
@@ -66,20 +91,17 @@ export default function Explorer({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [activeWord]);
 
-  // Keep grammar browser synced when user selects a specific lesson
   useEffect(() => {
     if (selectedLesson !== 'all') {
       setGrammarBrowseLesson(selectedLesson);
     }
   }, [selectedLesson]);
 
-  // Scope words filtered by selectedLesson (applies to ALL 4 sub-modes)
   const lessonWords = useMemo(() => {
     if (selectedLesson === 'all') return words;
     return words.filter((w) => w.lesson === selectedLesson);
   }, [words, selectedLesson]);
 
-  // Further filtered by search query for the Vocabulary Grid
   const searchedWords = useMemo(() => {
     const normalizedQuery = normalizeSearchText(searchQuery);
     if (!normalizedQuery) return lessonWords;
@@ -94,18 +116,25 @@ export default function Explorer({
 
   const scopeLabel = useMemo(() => {
     if (selectedLesson === 'all') {
-      return `Toàn bộ ${words.length} từ HSK 1`;
+      return tr(
+        lang,
+        `Toàn bộ ${words.length} từ HSK 1`,
+        `All ${words.length} HSK 1 Words`
+      );
     }
-    const title = LESSON_TITLES[selectedLesson] || '';
-    return title ? `Bài ${selectedLesson}: ${title}` : `Bài ${selectedLesson}`;
-  }, [selectedLesson, words.length]);
+    const title = getLessonTitle(selectedLesson, lang);
+    return tr(lang, `Bài ${selectedLesson}: ${title}`, `Lesson ${selectedLesson}: ${title}`);
+  }, [selectedLesson, words.length, lang]);
 
   const activeLessonNum = selectedLesson === 'all' ? grammarBrowseLesson : selectedLesson;
 
   const activeLessonData = useMemo(() => {
-    const list = Array.isArray(HSK1_LESSONS) ? HSK1_LESSONS : [];
-    return list.find((item) => item.lesson === activeLessonNum) || list[0] || null;
-  }, [activeLessonNum]);
+    return (
+      localizedLessons.find((item) => item.lesson === activeLessonNum) ||
+      localizedLessons[0] ||
+      null
+    );
+  }, [localizedLessons, activeLessonNum]);
 
   const handleSpeak = (text, event) => {
     if (event) event.stopPropagation();
@@ -115,27 +144,35 @@ export default function Explorer({
 
   return (
     <div className="space-y-5">
-      {/* Top Study Hub Header + Global Lesson Filter Bar + 4 Sub-mode Tabs */}
+      {/* Top Study Hub Header + Global Lesson Filter Bar + 5 Sub-mode Tabs */}
       <section className="rounded-[14px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <div className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-[#059669]">
               <GraduationCap className="h-3.5 w-3.5" />
-              Trung tâm Ôn tập HSK 1 · {words.length} từ / 15 bài
+              {tr(
+                lang,
+                `Trung tâm Ôn tập HSK 1 · ${words.length} từ / 15 bài`,
+                `HSK 1 Review Hub · ${words.length} Words / 15 Lessons`
+              )}
             </div>
             <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#1E293B]">
-              Học & Luyện tập chuẩn HSK 1
+              {tr(lang, 'Học & Luyện tập chuẩn HSK 1', 'Master Standard HSK 1')}
             </h2>
             <p className="mt-1 text-sm text-[#64748B]">
-              Phạm vi hiện tại:{' '}
+              {tr(lang, 'Phạm vi hiện tại:', 'Current scope:')}{' '}
               <strong className="font-semibold text-[#1E293B]">{scopeLabel}</strong> (
-              {lessonWords.length} từ vựng) — áp dụng cho cả 4 chế độ học bên dưới.
+              {lessonWords.length} {tr(lang, 'từ vựng', 'words')}) —{' '}
+              {tr(
+                lang,
+                'bấm ★ trên bất kỳ từ nào để lưu vào Mục của tôi.',
+                'tap ★ on any word to save it to My Stars.'
+              )}
             </p>
           </div>
 
-          {/* 4 Sub-mode Navigation Tabs */}
           <div className="flex flex-wrap gap-2">
-            {STUDY_TABS.map((tab) => {
+            {studyTabs.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeSubMode === tab.id;
               return (
@@ -168,7 +205,7 @@ export default function Explorer({
                 : 'border border-[#E2E8F0] bg-white text-[#475569] hover:border-[#CBD5E1] hover:bg-[#F8FAFC]'
             }`}
           >
-            Toàn bộ {words.length} từ HSK 1
+            {tr(lang, `Toàn bộ ${words.length} từ HSK 1`, `All ${words.length} HSK 1 Words`)}
           </button>
 
           {LESSONS.map((lessonNum) => {
@@ -177,7 +214,7 @@ export default function Explorer({
               <button
                 key={lessonNum}
                 type="button"
-                title={LESSON_TITLES[lessonNum] || `Bài ${lessonNum}`}
+                title={getLessonTitle(lessonNum, lang)}
                 onClick={() => setSelectedLesson(lessonNum)}
                 className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                   isActive
@@ -185,23 +222,32 @@ export default function Explorer({
                     : 'border border-[#E2E8F0] bg-white text-[#475569] hover:border-[#CBD5E1] hover:bg-[#F8FAFC]'
                 }`}
               >
-                Bài {lessonNum}
+                {tr(lang, `Bài ${lessonNum}`, `Lesson ${lessonNum}`)}
               </button>
             );
           })}
         </div>
       </section>
 
-      {/* SUB-MODE 1: TỪ VỰNG & NGỮ PHÁP */}
+      {/* SUB-MODE 1: VOCAB & GRAMMAR */}
       {activeSubMode === 'vocab' && (
         <div className="space-y-5">
-          {/* Sub-section Filter + Search Bar */}
           <div className="flex flex-col gap-3 rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-sm md:flex-row md:items-center md:justify-between">
             <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] p-1">
               {[
-                { id: 'both', label: 'Từ vựng & Ngữ pháp' },
-                { id: 'vocab', label: `Chỉ Từ vựng (${searchedWords.length})` },
-                { id: 'grammar', label: 'Ngữ pháp & Hội thoại mẫu' },
+                { id: 'both', label: tr(lang, 'Từ vựng & Ngữ pháp', 'Vocab & Grammar') },
+                {
+                  id: 'vocab',
+                  label: tr(
+                    lang,
+                    `Chỉ Từ vựng (${searchedWords.length})`,
+                    `Vocabulary Only (${searchedWords.length})`
+                  ),
+                },
+                {
+                  id: 'grammar',
+                  label: tr(lang, 'Ngữ pháp & Hội thoại mẫu', 'Grammar & Dialogues'),
+                },
               ].map((opt) => (
                 <button
                   key={opt.id}
@@ -225,14 +271,18 @@ export default function Explorer({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Tìm Hanzi, Pinyin hoặc nghĩa..."
+                  placeholder={tr(
+                    lang,
+                    'Tìm Hanzi, Pinyin hoặc nghĩa...',
+                    'Search Hanzi, Pinyin, or meaning...'
+                  )}
                   className="w-full rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] py-2 pl-10 pr-9 text-sm text-[#1E293B] placeholder-[#94A3B8] outline-none transition focus:border-[#10B981] focus:bg-white focus:ring-2 focus:ring-[#10B981]/20"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
-                    aria-label="Xóa tìm kiếm"
+                    aria-label={tr(lang, 'Xóa tìm kiếm', 'Clear search')}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#94A3B8] transition hover:bg-[#F1F5F9] hover:text-[#475569]"
                   >
                     <X className="h-3.5 w-3.5" />
@@ -250,10 +300,11 @@ export default function Explorer({
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2.5 py-0.5 text-xs font-bold text-[#059669]">
                       <Sparkles className="h-3.5 w-3.5" />
-                      Bài {activeLessonData.lesson}
+                      {tr(lang, `Bài ${activeLessonData.lesson}`, `Lesson ${activeLessonData.lesson}`)}
                     </span>
                     <h3 className="text-lg font-extrabold text-[#1E293B]">
-                      Ngữ pháp & Hội thoại mẫu — {activeLessonData.title}
+                      {tr(lang, 'Ngữ pháp & Hội thoại mẫu', 'Grammar & Sample Dialogues')} —{' '}
+                      {activeLessonData.title}
                     </h3>
                   </div>
                   {activeLessonData.theme && (
@@ -261,14 +312,13 @@ export default function Explorer({
                   )}
                 </div>
 
-                {/* When viewing 'all', allow quick browsing across lessons 1-15 for grammar & dialogue */}
                 {selectedLesson === 'all' && (
                   <div className="flex items-center gap-2">
                     <label
                       htmlFor="grammar-lesson-select"
                       className="text-xs font-semibold text-[#64748B]"
                     >
-                      Xem ngữ pháp:
+                      {tr(lang, 'Xem ngữ pháp:', 'Browse lesson:')}
                     </label>
                     <select
                       id="grammar-lesson-select"
@@ -278,7 +328,7 @@ export default function Explorer({
                     >
                       {LESSONS.map((num) => (
                         <option key={num} value={num}>
-                          Bài {num}: {LESSON_TITLES[num] || ''}
+                          {tr(lang, `Bài ${num}`, `Lesson ${num}`)}: {getLessonTitle(num, lang)}
                         </option>
                       ))}
                     </select>
@@ -287,11 +337,17 @@ export default function Explorer({
               </div>
 
               <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
-                {/* Grammar Points + Visual Word Order Diagrams */}
+                {/* Grammar Points */}
                 <div className="space-y-4">
                   <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#64748B]">
                     <BookOpen className="h-4 w-4 text-[#10B981]" />
-                    <span>Trọng điểm ngữ pháp & Sơ đồ trật tự từ</span>
+                    <span>
+                      {tr(
+                        lang,
+                        'Trọng điểm ngữ pháp & Sơ đồ trật tự từ',
+                        'Key Grammar & Word-Order Diagrams'
+                      )}
+                    </span>
                   </div>
 
                   {(activeLessonData.grammar || []).map((g, gIdx) => (
@@ -308,11 +364,10 @@ export default function Explorer({
                         )}
                       </div>
 
-                      {/* Visual Colored Word-Order Blocks joined by Arrows */}
                       {Array.isArray(g.wordOrder) && g.wordOrder.length > 0 && (
                         <div className="mt-3">
                           <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
-                            Sơ đồ trật tự từ
+                            {tr(lang, 'Sơ đồ trật tự từ', 'Word Order')}
                           </div>
                           <div className="flex flex-wrap items-center gap-1.5">
                             {g.wordOrder.map((block, bIdx) => (
@@ -353,7 +408,6 @@ export default function Explorer({
                           <button
                             type="button"
                             onClick={() => handleSpeak(g.example.hanzi)}
-                            aria-label={`Nghe ví dụ ${g.example.hanzi}`}
                             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#059669]"
                           >
                             <Volume2 className="h-4 w-4" />
@@ -364,11 +418,17 @@ export default function Explorer({
                   ))}
                 </div>
 
-                {/* Sample Dialogues A/B with speaker button on every line */}
+                {/* Sample Dialogues A/B */}
                 <div className="space-y-4">
                   <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#64748B]">
                     <MessageSquare className="h-4 w-4 text-[#10B981]" />
-                    <span>Hội thoại mẫu A / B (nhấn loa để nghe từng câu)</span>
+                    <span>
+                      {tr(
+                        lang,
+                        'Hội thoại mẫu A / B (nhấn loa để nghe từng câu)',
+                        'Sample A / B Dialogues (tap speaker to listen)'
+                      )}
+                    </span>
                   </div>
 
                   {(activeLessonData.dialogues || []).map((dialogue, dIdx) => (
@@ -391,8 +451,8 @@ export default function Explorer({
                                 <span
                                   className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${
                                     isSpeakerA
-                                      ? 'bg-[#ECFDF5] text-[#059669]'
-                                      : 'bg-[#EFF6FF] text-[#2563EB]'
+                                      ? 'bg-[#10B981] text-white'
+                                      : 'bg-[#3B82F6] text-white'
                                   }`}
                                 >
                                   {line.speaker}
@@ -401,18 +461,15 @@ export default function Explorer({
                                   <p className="font-hanzi text-base font-bold text-[#1E293B]">
                                     {line.hanzi}
                                   </p>
-                                  <p className="mt-0.5 text-xs font-semibold text-[#10B981]">
+                                  <p className="text-xs font-semibold text-[#10B981]">
                                     {line.pinyin}
                                   </p>
                                   <p className="mt-0.5 text-xs text-[#64748B]">{line.meaning}</p>
                                 </div>
                               </div>
-
                               <button
                                 type="button"
                                 onClick={() => handleSpeak(line.hanzi)}
-                                aria-label={`Nghe câu thoại ${line.hanzi}`}
-                                title="Nghe phát âm tiếng Trung"
                                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#059669]"
                               >
                                 <Volume2 className="h-4 w-4" />
@@ -428,122 +485,117 @@ export default function Explorer({
             </section>
           )}
 
-          {/* VOCABULARY GRID SECTION */}
+          {/* VOCABULARY GRID */}
           {(vocabSectionView === 'both' || vocabSectionView === 'vocab') && (
             <section className="space-y-3">
               <div className="flex items-center justify-between px-1">
-                <h3 className="text-sm font-extrabold uppercase tracking-wider text-[#64748B]">
-                  Danh sách từ vựng ({searchedWords.length} từ)
+                <h3 className="text-base font-extrabold text-[#1E293B]">
+                  {tr(lang, 'Danh sách từ vựng', 'Vocabulary List')} ({searchedWords.length})
                 </h3>
-                <span className="text-xs text-[#94A3B8]">
-                  Nhấn vào thẻ để xem chi tiết & ví dụ đầy đủ
+                <span className="text-xs text-[#64748B]">
+                  {tr(
+                    lang,
+                    'Bấm ★ để đánh dấu từ khó · Bấm thẻ để xem chi tiết',
+                    'Tap ★ to star tricky words · Tap card for details'
+                  )}
                 </span>
               </div>
 
               {searchedWords.length === 0 ? (
                 <div className="flex flex-col items-center justify-center rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] px-6 py-14 text-center">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#F1F5F9] text-[#94A3B8]">
-                    <BookOpen className="h-6 w-6" />
-                  </div>
-                  <p className="mt-3 text-base font-bold text-[#1E293B]">
-                    Không tìm thấy từ vựng phù hợp
-                  </p>
-                  <p className="mt-1 text-sm text-[#64748B]">
-                    Thử từ khóa khác hoặc chọn &ldquo;Toàn bộ {words.length} từ HSK 1&rdquo;.
-                  </p>
+                  <Search className="h-10 w-10 text-[#CBD5E1]" />
+                  <h4 className="mt-3 text-base font-bold text-[#1E293B]">
+                    {tr(lang, 'Không tìm thấy từ vựng phù hợp', 'No matching words found')}
+                  </h4>
                   <button
                     type="button"
                     onClick={() => {
                       setSearchQuery('');
                       setSelectedLesson('all');
                     }}
-                    className="mt-4 rounded-[10px] bg-[#10B981] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#059669]"
+                    className="mt-4 rounded-[10px] bg-[#10B981] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#059669]"
                   >
-                    Đặt lại bộ lọc
+                    {tr(lang, 'Đặt lại bộ lọc', 'Reset Filters')}
                   </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                  {searchedWords.map((word) => (
-                    <article
-                      key={word.id}
-                      onClick={() => setActiveWord(word)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          setActiveWord(word);
-                        }
-                      }}
-                      className="group flex cursor-pointer flex-col justify-between rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] p-4 transition-all hover:-translate-y-0.5 hover:border-[#10B981] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[#10B981]/30"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="inline-flex items-center rounded-md bg-[#F1F5F9] px-2 py-0.5 text-[11px] font-semibold text-[#475569]">
-                          Bài {word.lesson}
-                        </span>
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+                  {searchedWords.map((word) => {
+                    const isStarred = savedWordSet.has(word.id);
+                    return (
+                      <article
+                        key={word.id}
+                        onClick={() => setActiveWord(word)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setActiveWord(word);
+                          }
+                        }}
+                        className="group flex cursor-pointer flex-col justify-between rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] p-4 transition-all hover:-translate-y-0.5 hover:border-[#10B981] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[#10B981]/30"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="inline-flex items-center rounded-md bg-[#F1F5F9] px-2 py-0.5 text-[11px] font-semibold text-[#475569]">
+                            {tr(lang, `Bài ${word.lesson}`, `Lesson ${word.lesson}`)}
+                          </span>
 
-                        <div className="flex items-center gap-1">
-                          {onToggleWordBookmark && (
+                          <div className="flex items-center gap-1">
                             <button
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                onToggleWordBookmark(word.id);
+                                onToggleWordBookmark?.(word.id);
                               }}
-                              aria-label={`Lưu từ khó ${word.hanzi}`}
                               title={
-                                savedWordSet.has(word.id)
-                                  ? 'Bỏ lưu khỏi Mục của tôi'
-                                  : 'Lưu vào Mục của tôi'
+                                isStarred
+                                  ? tr(lang, 'Bỏ dấu ★', 'Remove ★')
+                                  : tr(lang, 'Đánh dấu ★ vào Mục của tôi', 'Star ★ to My Stars')
                               }
                               className={`flex h-8 w-8 items-center justify-center rounded-full border transition ${
-                                savedWordSet.has(word.id)
+                                isStarred
                                   ? 'border-amber-300 bg-amber-50 text-amber-500'
                                   : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#94A3B8] hover:border-amber-300 hover:text-amber-500'
                               }`}
                             >
-                              <Bookmark
-                                className={`h-3.5 w-3.5 ${
-                                  savedWordSet.has(word.id) ? 'fill-amber-400' : ''
-                                }`}
+                              <Star
+                                className={`h-4 w-4 ${isStarred ? 'fill-amber-400' : ''}`}
                               />
                             </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={(e) => handleSpeak(word.hanzi, e)}
-                            aria-label={`Nghe phát âm ${word.hanzi}`}
-                            title="Nghe phát âm tiếng Trung"
-                            className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#059669]"
-                          >
-                            <Volume2 className="h-4 w-4" />
-                          </button>
+                            <button
+                              type="button"
+                              onClick={(e) => handleSpeak(word.hanzi, e)}
+                              title={tr(lang, 'Nghe phát âm', 'Listen')}
+                              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#059669]"
+                            >
+                              <Volume2 className="h-4 w-4" />
+                            </button>
+                          </div>
                         </div>
-                      </div>
 
-                      <div className="my-3 text-center">
-                        <div className="font-hanzi text-3xl font-bold tracking-wide text-[#1E293B] transition-colors group-hover:text-[#059669]">
-                          {word.hanzi}
-                        </div>
-                        <div className="mt-1 text-sm font-semibold text-[#10B981]">
-                          {word.pinyin}
-                        </div>
-                        <p className="mt-1.5 line-clamp-2 text-sm font-semibold text-[#334155]">
-                          {word.meaning}
-                        </p>
-                      </div>
-
-                      {/* Short example preview */}
-                      {word.example_hanzi && (
-                        <div className="border-t border-[#F1F5F9] pt-2.5 text-center">
-                          <p className="truncate font-hanzi text-xs font-medium text-[#64748B]">
-                            VD: {word.example_hanzi}
+                        <div className="my-3 text-center">
+                          <div className="font-hanzi text-3xl font-bold tracking-wide text-[#1E293B] transition-colors group-hover:text-[#059669]">
+                            {word.hanzi}
+                          </div>
+                          <div className="mt-1 text-sm font-semibold text-[#10B981]">
+                            {word.pinyin}
+                          </div>
+                          <p className="mt-1.5 line-clamp-2 text-sm font-semibold text-[#334155]">
+                            {word.meaning}
                           </p>
                         </div>
-                      )}
-                    </article>
-                  ))}
+
+                        {word.example_hanzi && (
+                          <div className="border-t border-[#F1F5F9] pt-2.5 text-center">
+                            <p className="truncate font-hanzi text-xs font-medium text-[#64748B]">
+                              {tr(lang, 'VD:', 'Ex:')} {word.example_hanzi}
+                            </p>
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })}
                 </div>
               )}
             </section>
@@ -551,22 +603,38 @@ export default function Explorer({
         </div>
       )}
 
-      {/* SUB-MODE 2: FLASHCARD LẬT THẺ */}
+      {/* SUB-MODE 2: FLASHCARDS */}
       {activeSubMode === 'flashcard' && (
-        <FlashcardMode words={lessonWords} scopeLabel={scopeLabel} />
+        <FlashcardMode
+          words={lessonWords}
+          scopeLabel={scopeLabel}
+          lang={lang}
+          savedWordIds={bookmarks.wordIds}
+          onToggleWordBookmark={onToggleWordBookmark}
+        />
       )}
 
-      {/* SUB-MODE 3: LUYỆN TẬP & NGHE */}
+      {/* SUB-MODE 3: PRACTICE & LISTENING */}
       {activeSubMode === 'practice' && (
         <PracticeQuizMode
           words={lessonWords}
           selectedLesson={selectedLesson}
-          lessonsData={HSK1_LESSONS}
+          lessonsData={localizedLessons}
+          lang={lang}
+          savedWordIds={bookmarks.wordIds}
+          onToggleWordBookmark={onToggleWordBookmark}
         />
       )}
 
-      {/* SUB-MODE 4: MINI-GAME NỐI TỪ */}
-      {activeSubMode === 'matching' && <MatchingGameMode words={lessonWords} />}
+      {/* SUB-MODE 4: WORD MATCHING */}
+      {activeSubMode === 'matching' && (
+        <MatchingGameMode
+          words={lessonWords}
+          lang={lang}
+          savedWordIds={bookmarks.wordIds}
+          onToggleWordBookmark={onToggleWordBookmark}
+        />
+      )}
 
       {/* SUB-MODE 5: SHADOWING */}
       {activeSubMode === 'shadowing' && (
@@ -577,14 +645,13 @@ export default function Explorer({
         />
       )}
 
-      {/* Light Mode Word Detail Modal */}
+      {/* Word Detail Modal */}
       {activeWord && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[2px]"
           onClick={() => setActiveWord(null)}
           role="dialog"
           aria-modal="true"
-          aria-labelledby="word-modal-title"
         >
           <div
             className="w-full max-w-md rounded-[16px] border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-xl"
@@ -593,29 +660,42 @@ export default function Explorer({
             <div className="flex items-start justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full bg-[#ECFDF5] px-2.5 py-1 text-xs font-bold text-[#059669]">
-                  Bài {activeWord.lesson}
+                  {tr(lang, `Bài ${activeWord.lesson}`, `Lesson ${activeWord.lesson}`)}
                 </span>
-                {LESSON_TITLES[activeWord.lesson] && (
-                  <span className="text-xs font-medium text-[#64748B]">
-                    {LESSON_TITLES[activeWord.lesson]}
-                  </span>
-                )}
+                <span className="text-xs font-medium text-[#64748B]">
+                  {getLessonTitle(activeWord.lesson, lang)}
+                </span>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setActiveWord(null)}
-                aria-label="Đóng chi tiết từ vựng"
-                className="rounded-lg p-1.5 text-[#94A3B8] transition hover:bg-[#F1F5F9] hover:text-[#1E293B]"
-              >
-                <X className="h-5 w-5" />
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => onToggleWordBookmark?.(activeWord.id)}
+                  className={`flex h-8 w-8 items-center justify-center rounded-lg border transition ${
+                    savedWordSet.has(activeWord.id)
+                      ? 'border-amber-300 bg-amber-50 text-amber-500'
+                      : 'border-[#E2E8F0] text-[#94A3B8] hover:border-amber-300 hover:text-amber-500'
+                  }`}
+                  title={tr(lang, 'Đánh dấu ★', 'Star ★')}
+                >
+                  <Star
+                    className={`h-4 w-4 ${
+                      savedWordSet.has(activeWord.id) ? 'fill-amber-400' : ''
+                    }`}
+                  />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveWord(null)}
+                  className="rounded-lg p-1.5 text-[#94A3B8] transition hover:bg-[#F1F5F9] hover:text-[#1E293B]"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
             </div>
 
             <div className="mt-4 flex flex-col items-center rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-5 text-center">
-              <h3 id="word-modal-title" className="font-hanzi text-5xl font-bold text-[#1E293B]">
-                {activeWord.hanzi}
-              </h3>
+              <h3 className="font-hanzi text-5xl font-bold text-[#1E293B]">{activeWord.hanzi}</h3>
               <p className="mt-2 text-lg font-semibold text-[#10B981]">{activeWord.pinyin}</p>
               <p className="mt-1 text-base font-medium text-[#334155]">{activeWord.meaning}</p>
 
@@ -625,15 +705,14 @@ export default function Explorer({
                 className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#10B981] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#059669]"
               >
                 <Volume2 className="h-3.5 w-3.5" />
-                <span>Nghe phát âm</span>
+                <span>{tr(lang, 'Nghe phát âm', 'Pronounce')}</span>
               </button>
             </div>
 
-            {/* Example sentence */}
             <div className="mt-4 rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] p-4">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
-                  Ví dụ minh họa
+                  {tr(lang, 'Ví dụ minh họa', 'Example Sentence')}
                 </span>
                 {activeWord.example_hanzi && (
                   <button
@@ -642,7 +721,7 @@ export default function Explorer({
                     className="inline-flex items-center gap-1 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-xs font-semibold text-[#475569] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#059669]"
                   >
                     <Volume2 className="h-3.5 w-3.5" />
-                    <span>Nghe câu</span>
+                    <span>{tr(lang, 'Nghe câu', 'Listen')}</span>
                   </button>
                 )}
               </div>

@@ -350,6 +350,10 @@ export class BattleArena {
       facingDir, // +1 for player (faces right +X), -1 for bot (faces left -X)
       idlePhase: side === 'player' ? 0 : Math.PI * 0.75,
       ambientSparkleTimer: side === 'player' ? 0.08 : 0.22,
+      blinkCooldown: side === 'player' ? 1.4 : 2.3,
+      blinkActiveTimer: 0,
+      doubleBlinkPending: false,
+      winkSparkleFired: false,
       isKO: false,
       koTimer: 0,
       koDuration: 0.62,
@@ -655,9 +659,16 @@ export class BattleArena {
     loser.koTimer = 0;
     loser.koShockwaveFired = false;
     loser.koDizzyElapsed = 0;
+    loser.rig?.setExpression?.('ko');
     this._restoreFlashMaterials(loser);
     this._playClip(loser, 'ko', 0.12);
-    this._triggerCameraShake(0.24);
+    this._triggerCameraShake(0.28);
+    this._spawnKOStarExplosion(
+      loser.group.position.x,
+      FLOOR_Y + 1.25,
+      loser.group.position.z + 0.15,
+      20
+    );
   }
 
   /**
@@ -677,6 +688,9 @@ export class BattleArena {
       f.koTimer = 0;
       f.koShockwaveFired = false;
       f.koDizzyElapsed = 0;
+      f.blinkActiveTimer = 0;
+      f.blinkCooldown = 1.6 + Math.random() * 1.8;
+      f.rig?.setExpression?.('open');
       this._restoreFlashMaterials(f);
       this._playClip(f, 'idle', 0.18);
 
@@ -1973,39 +1987,166 @@ export class BattleArena {
   }
 
   /**
-   * Attaches 3 cute orbiting golden dizzy stars above the KO'd hero's head.
+   * Spawns a twinkling golden wink star burst near the character's winking eye before casting a skill.
+   */
+  _spawnWinkStar(x, y, z, accentColor = 0xfacc15) {
+    const group = new THREE.Group();
+    group.position.set(x, y, z);
+
+    const goldMat = new THREE.MeshBasicMaterial({
+      color: 0xfef08a,
+      transparent: true,
+      opacity: 1,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const accentMat = new THREE.MeshBasicMaterial({
+      color: accentColor,
+      transparent: true,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+
+    const star4 = new THREE.Mesh(this._createStarGeometry(0.32, 0.08, 4), goldMat);
+    const halo = new THREE.Mesh(new THREE.CircleGeometry(0.36, 16), accentMat);
+    halo.position.z = -0.02;
+    group.add(halo, star4);
+
+    this._registerEffect(group, 0.34, (dt, progress) => {
+      const pop = Math.sin(progress * Math.PI);
+      group.scale.setScalar(0.3 + pop * 1.15);
+      star4.rotation.z += dt * 7.5;
+      goldMat.opacity = 1 - progress * 0.85;
+      accentMat.opacity = 0.85 * (1 - progress);
+    });
+  }
+
+  /**
+   * Spawns a dramatic "Chết sao sao" fountain explosion of 3D colorful cartoon stars on K.O.!
+   */
+  _spawnKOStarExplosion(x, y, z, count = 20) {
+    const group = new THREE.Group();
+    group.position.set(x, y, z);
+
+    const starGeoLarge = this._createStarGeometry(0.24, 0.1, 5);
+    const starGeoSmall = this._createStarGeometry(0.16, 0.068, 5);
+    const palette = [0xfacc15, 0xfef08a, 0xff5da2, 0x38bdf8, 0xc084fc, 0x4ade80];
+    const stars = [];
+
+    for (let i = 0; i < count; i++) {
+      const col = palette[i % palette.length];
+      const mat = new THREE.MeshBasicMaterial({
+        color: col,
+        transparent: true,
+        opacity: 1,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const mesh = new THREE.Mesh(i % 2 === 0 ? starGeoLarge : starGeoSmall, mat);
+
+      const haloMat = new THREE.MeshBasicMaterial({
+        color: col,
+        transparent: true,
+        opacity: 0.45,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const halo = new THREE.Mesh(new THREE.CircleGeometry(0.24, 10), haloMat);
+      halo.position.z = -0.01;
+      mesh.add(halo);
+
+      const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
+      const speed = 1.6 + Math.random() * 2.5;
+      stars.push({
+        mesh,
+        mat,
+        haloMat,
+        vx: Math.cos(angle) * speed,
+        vy: 2.3 + Math.random() * 2.6,
+        vz: (Math.random() - 0.5) * 1.8,
+        spin: (Math.random() - 0.5) * 12,
+        baseScale: 0.75 + Math.random() * 0.55,
+      });
+      group.add(mesh);
+    }
+
+    const floorLocalY = FLOOR_Y + 0.14 - y;
+    this._registerEffect(group, 1.35, (dt, progress) => {
+      const fade = progress > 0.65 ? 1 - (progress - 0.65) / 0.35 : 1;
+      stars.forEach((s) => {
+        s.vy -= 7.8 * dt;
+        s.mesh.position.x += s.vx * dt;
+        s.mesh.position.y += s.vy * dt;
+        s.mesh.position.z += s.vz * dt;
+        if (s.mesh.position.y < floorLocalY) {
+          s.mesh.position.y = floorLocalY;
+          s.vy = Math.abs(s.vy) * 0.48;
+          s.vx *= 0.82;
+        }
+        s.mesh.rotation.z += s.spin * dt;
+        const twinkle = s.baseScale * (0.85 + Math.sin(progress * 22 + s.spin) * 0.2);
+        s.mesh.scale.setScalar(Math.max(0.05, twinkle * fade));
+        s.mat.opacity = fade;
+        s.haloMat.opacity = 0.45 * fade;
+      });
+    });
+  }
+
+  /**
+   * Attaches a radiant 6-star 3D Dizzy Crown + glowing golden orbit ring above the KO'd hero's head ("chết sao sao").
    */
   _attachKODizzyStars(fighter) {
     this._clearKODizzyStars(fighter);
 
     const dizzyGroup = new THREE.Group();
     dizzyGroup.name = `ko-dizzy-stars-${fighter.side}`;
-    const starGeo = this._createStarGeometry(0.16, 0.068, 5);
+
+    // Glowing golden dizzy orbit track ring
+    const orbitRingMat = new THREE.MeshBasicMaterial({
+      color: 0xfde047,
+      transparent: true,
+      opacity: 0.42,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const orbitRing = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.022, 8, 40), orbitRingMat);
+    orbitRing.rotation.x = Math.PI / 2 - 0.28;
+    dizzyGroup.add(orbitRing);
+
+    const starGeoBig = this._createStarGeometry(0.22, 0.095, 5);
+    const starGeoMed = this._createStarGeometry(0.15, 0.064, 5);
+    const starColors = [0xfacc15, 0xff5da2, 0xfef08a, 0x38bdf8, 0xfacc15, 0xc084fc];
     const stars = [];
 
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 6; i++) {
+      const col = starColors[i % starColors.length];
       const starMat = new THREE.MeshBasicMaterial({
-        color: i === 1 ? 0xfef08a : 0xfacc15,
+        color: col,
         side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.98,
+        opacity: 0.99,
       });
-      const starMesh = new THREE.Mesh(starGeo, starMat);
+      const starMesh = new THREE.Mesh(i % 2 === 0 ? starGeoBig : starGeoMed, starMat);
       const haloMat = new THREE.MeshBasicMaterial({
         color: 0xfde047,
         transparent: true,
-        opacity: 0.52,
+        opacity: 0.58,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       });
-      const halo = new THREE.Mesh(new THREE.CircleGeometry(0.20, 12), haloMat);
+      const halo = new THREE.Mesh(new THREE.CircleGeometry(0.26, 14), haloMat);
       halo.position.z = -0.01;
       starMesh.add(halo);
       dizzyGroup.add(starMesh);
-      stars.push({ mesh: starMesh, phase: (i / 3) * Math.PI * 2 });
+      stars.push({ mesh: starMesh, phase: (i / 6) * Math.PI * 2, isBig: i % 2 === 0 });
     }
 
     dizzyGroup.userData.stars = stars;
+    dizzyGroup.userData.orbitRing = orbitRing;
     this.scene.add(dizzyGroup);
     fighter.koDizzyGroup = dizzyGroup;
   }
@@ -2247,35 +2388,89 @@ export class BattleArena {
 
       if (p >= 0.68 && !f.koShockwaveFired) {
         f.koShockwaveFired = true;
-        this._triggerCameraShake(0.28);
+        this._triggerCameraShake(0.32);
         this._spawnKOShockwave(f.group.position.x - f.facingDir * 0.35, f.group.position.z);
+        this._spawnKOStarExplosion(
+          f.group.position.x - f.facingDir * 0.45,
+          FLOOR_Y + 0.55,
+          f.group.position.z + 0.18,
+          18
+        );
         this._attachKODizzyStars(f);
       }
 
-      // Orbit 3 cute golden dizzy stars above the KO'd hero's head
+      // Orbit 6 radiant dizzy stars + glowing crown above the KO'd hero's head
       if (f.koDizzyGroup && f.koDizzyGroup.userData.stars) {
         const headX = f.group.position.x - f.facingDir * 0.65;
-        const headY = FLOOR_Y + 1.28;
-        const headZ = f.group.position.z + 0.18;
+        const headY = FLOOR_Y + 1.24 + Math.sin(f.koDizzyElapsed * 3.2) * 0.05;
+        const headZ = f.group.position.z + 0.22;
         f.koDizzyGroup.position.set(headX, headY, headZ);
 
-        const spinT = f.koDizzyElapsed * 3.8;
+        const spinT = f.koDizzyElapsed * 4.4;
+        if (f.koDizzyGroup.userData.orbitRing) {
+          f.koDizzyGroup.userData.orbitRing.rotation.z = spinT * 0.5;
+        }
         f.koDizzyGroup.userData.stars.forEach((star) => {
           const ang = spinT + star.phase;
-          const rx = 0.54;
-          const ry = 0.17;
-          const rz = 0.24;
+          const rx = 0.68;
+          const ry = 0.22;
+          const rz = 0.32;
           star.mesh.position.set(
             Math.cos(ang) * rx,
-            Math.sin(ang) * ry + Math.sin(spinT * 2 + star.phase) * 0.04,
+            Math.sin(ang) * ry + Math.sin(spinT * 2.4 + star.phase) * 0.06,
             Math.sin(ang) * rz
           );
-          star.mesh.rotation.z = spinT * 1.6 + star.phase;
-          const depthScale = 0.85 + Math.sin(ang) * 0.2;
+          star.mesh.rotation.z = spinT * 2.1 + star.phase;
+          const baseS = star.isBig ? 1.08 : 0.86;
+          const depthScale = baseS * (0.85 + Math.sin(ang) * 0.24);
           star.mesh.scale.setScalar(depthScale);
         });
       }
       return;
+    }
+
+    // Natural Eye Blinking, Hit Blink & Pre-Skill Signature Wink
+    if (rig?.setExpression) {
+      if (f.attackAnim) {
+        const ap = f.attackAnim.timer / Math.max(0.01, f.attackAnim.duration);
+        if (ap < 0.3) {
+          rig.setExpression('wink');
+          if (!f.attackAnim.winkSparkleFired) {
+            f.attackAnim.winkSparkleFired = true;
+            this._spawnWinkStar(
+              f.group.position.x + f.facingDir * 0.38,
+              FLOOR_Y + baseY + 1.48,
+              f.group.position.z + 0.28,
+              f.auraColor
+            );
+          }
+        } else {
+          rig.setExpression('open');
+        }
+      } else if (f.hitTimer > f.hitDuration * 0.35) {
+        rig.setExpression('blink');
+      } else {
+        if (f.blinkActiveTimer > 0) {
+          f.blinkActiveTimer -= dt;
+          rig.setExpression('blink');
+          if (f.blinkActiveTimer <= 0) {
+            rig.setExpression('open');
+            if (f.doubleBlinkPending) {
+              f.doubleBlinkPending = false;
+              f.blinkCooldown = 0.11;
+            } else {
+              f.blinkCooldown = 2.1 + Math.random() * 2.2;
+            }
+          }
+        } else {
+          rig.setExpression('open');
+          f.blinkCooldown -= dt;
+          if (f.blinkCooldown <= 0) {
+            f.blinkActiveTimer = 0.14;
+            f.doubleBlinkPending = Math.random() < 0.28;
+          }
+        }
+      }
     }
 
     // 3. Lively Cartoon Idle: figure-8 hover, elastic squash-and-stretch, shadow-boxing hands & banking tilt
@@ -2952,23 +3147,30 @@ export class BattleArena {
       }
     }
 
-    // Apply container-level transforms cleanly
-    f.group.position.set(posX, FLOOR_Y, posZ);
-    motionGroup.position.y = baseY + bobY;
+    // Apply container-level transforms with frame-rate-independent exponential smoothing
+    const smoothAlpha = f.attackAnim || f.hitTimer > 0 ? 1 - Math.exp(-dt * 28) : 1 - Math.exp(-dt * 16);
+    f.group.position.x = THREE.MathUtils.lerp(f.group.position.x, posX, smoothAlpha);
+    f.group.position.y = FLOOR_Y;
+    f.group.position.z = THREE.MathUtils.lerp(f.group.position.z, posZ, smoothAlpha);
+    motionGroup.position.y = THREE.MathUtils.lerp(motionGroup.position.y, baseY + bobY, smoothAlpha);
 
     if (spritePivot) {
       // Keep motionGroup upright so flat 2.5D sprite NEVER rotates edge-on to camera
       motionGroup.rotation.x = 0;
       motionGroup.rotation.z = 0;
-      spritePivot.rotation.z = pivotTiltZ;
-      spritePivot.scale.set(pivotScaleX, pivotScaleY, 1);
+      spritePivot.rotation.z = THREE.MathUtils.lerp(spritePivot.rotation.z, pivotTiltZ, smoothAlpha);
+      spritePivot.scale.set(
+        THREE.MathUtils.lerp(spritePivot.scale.x, pivotScaleX, smoothAlpha),
+        THREE.MathUtils.lerp(spritePivot.scale.y, pivotScaleY, smoothAlpha),
+        1
+      );
     } else {
-      motionGroup.rotation.x = bodyTiltX;
-      motionGroup.rotation.z = bodyTiltZ;
+      motionGroup.rotation.x = THREE.MathUtils.lerp(motionGroup.rotation.x, bodyTiltX, smoothAlpha);
+      motionGroup.rotation.z = THREE.MathUtils.lerp(motionGroup.rotation.z, bodyTiltZ, smoothAlpha);
     }
 
     if (auraRing) {
-      auraRing.scale.setScalar(auraScale);
+      auraRing.scale.setScalar(THREE.MathUtils.lerp(auraRing.scale.x, auraScale, smoothAlpha));
     }
 
     // Apply procedural limb/head transforms & glow accent pulse
@@ -3024,6 +3226,11 @@ export class BattleArena {
 
   _disposeObject(root) {
     if (!root) return;
+    if (root.userData?.expressionTextures) {
+      Object.values(root.userData.expressionTextures).forEach((tex) => {
+        if (tex && tex.dispose) tex.dispose();
+      });
+    }
     root.traverse((obj) => {
       if (obj.geometry) {
         obj.geometry.dispose();

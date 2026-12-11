@@ -1,450 +1,375 @@
-/**
- * Natural Expressive Mandarin Chinese Pronunciation Engine (2-Tier).
- *
- * Tier 1: Studio-quality Mandarin audio via Youdao Dictionary TTS (Beijing Mandarin female voice)
- *         with HTMLAudioElement caching, active playback cancellation, and 1800ms timeout guard.
- * Tier 2: Smart-ranked neural/enhanced Web Speech API (speechSynthesis) fallback with
- *         zh-CN voice prioritization and natural HSK 1 prosody.
- */
-
+const VOICE_STORAGE_KEY = 'hsk1_ppg_voice_v1';
 const YOUDAO_TTS_BASE = 'https://dict.youdao.com/dictvoice';
-const TIER1_TIMEOUT_MS = 1800;
-const MAX_AUDIO_CACHE_SIZE = 200;
+const AUDIO_CACHE_LIMIT = 64;
+const PLAY_START_TIMEOUT_MS = 1800;
 
 const audioCache = new Map();
-
 let activeAudio = null;
-let activeUtterance = null;
-let fallbackTimerId = null;
-let activeRequestId = 0;
+let activeTimeoutId = null;
+let currentRequestId = 0;
 
 let cachedVoices = [];
-let cachedBestVoice = null;
 let voicesListenerAttached = false;
 
-function getSpeechSynthesis() {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-    return null;
-  }
-  return window.speechSynthesis;
-}
-
-function clearFallbackTimer() {
-  if (fallbackTimerId !== null) {
-    clearTimeout(fallbackTimerId);
-    fallbackTimerId = null;
-  }
-}
-
-function detachAudioHandlers(audio) {
-  if (!audio) return;
-  audio.onplaying = null;
-  audio.onended = null;
-  audio.onerror = null;
-}
-
-function stopActiveAudio() {
-  clearFallbackTimer();
-  if (!activeAudio) return;
-  const audio = activeAudio;
-  activeAudio = null;
-  detachAudioHandlers(audio);
+export function getVoiceSettings() {
   try {
-    audio.pause();
-    audio.currentTime = 0;
-  } catch {
-    // Ignore media element state errors
-  }
-}
-
-function buildYoudaoUrl(cleanText) {
-  return `${YOUDAO_TTS_BASE}?audio=${encodeURIComponent(cleanText)}&le=zh&type=1`;
-}
-
-function getOrCreateAudio(cleanText) {
-  const existing = audioCache.get(cleanText);
-  if (existing) {
-    // Refresh LRU order
-    audioCache.delete(cleanText);
-    audioCache.set(cleanText, existing);
-    return existing;
-  }
-
-  const audio = new Audio(buildYoudaoUrl(cleanText));
-  audio.preload = 'auto';
-
-  if (audioCache.size >= MAX_AUDIO_CACHE_SIZE) {
-    const oldestKey = audioCache.keys().next().value;
-    if (oldestKey !== undefined) {
-      audioCache.delete(oldestKey);
+    if (typeof window === 'undefined' || !window.localStorage) {
+      return { gender: 'female', rate: 0.9 };
     }
+    const raw = window.localStorage.getItem(VOICE_STORAGE_KEY);
+    if (!raw) return { gender: 'female', rate: 0.9 };
+    const parsed = JSON.parse(raw);
+    return {
+      gender: parsed?.gender === 'male' ? 'male' : 'female',
+      rate:
+        typeof parsed?.rate === 'number' && parsed.rate >= 0.65 && parsed.rate <= 1.25
+          ? parsed.rate
+          : 0.9,
+    };
+  } catch {
+    return { gender: 'female', rate: 0.9 };
   }
-  audioCache.set(cleanText, audio);
-  return audio;
 }
 
-/**
- * Scores a SpeechSynthesisVoice for Mandarin Chinese (zh-CN) naturalness.
- * Returns -1 for non-Chinese voices.
- *
- * Priority order:
- * 1. Online/Neural zh-CN voices (Xiaoxiao, Yunxi, Xiaoyi, Natural, Neural)
- * 2. Google 普通话（中国大陆）
- * 3. Apple Enhanced/Premium (Tingting Enhanced/Premium, Meijia, Lili)
- * 4. Any other zh-CN / zh_CN voice
- * 5. Other non-Cantonese zh voices (only if no zh-CN exists)
- * 6. Cantonese zh-HK (last resort only if no zh-CN / Mandarin exists)
- */
-function scoreMandarinVoice(voice) {
-  if (!voice) return -1;
-
-  const lang = (voice.lang || '').replace(/_/g, '-').toLowerCase();
-  const name = (voice.name || '').toLowerCase();
-
-  const isChineseLang = lang.startsWith('zh') || lang.startsWith('cmn');
-  if (!isChineseLang) return -1;
-
-  const isCantonese =
-    lang.includes('hk') ||
-    lang.includes('yue') ||
-    name.includes('cantonese') ||
-    name.includes('sinji') ||
-    name.includes('sin-ji');
-
-  const isZhCN =
-    lang === 'zh-cn' ||
-    lang === 'zh-hans-cn' ||
-    lang === 'zh-hans' ||
-    lang === 'cmn-hans-cn';
-
-  // Avoid Cantonese unless literally no Mandarin/zh-CN voice exists
-  if (isCantonese) {
-    return 10;
+export function saveVoiceSettings(next) {
+  const current = getVoiceSettings();
+  const merged = {
+    gender: next?.gender === 'male' ? 'male' : next?.gender === 'female' ? 'female' : current.gender,
+    rate:
+      typeof next?.rate === 'number' && next.rate >= 0.65 && next.rate <= 1.25
+        ? next.rate
+        : current.rate,
+  };
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(VOICE_STORAGE_KEY, JSON.stringify(merged));
+    }
+  } catch {
+    // Ignore storage errors
   }
+  return merged;
+}
 
-  // Tier 1: Online/Neural Mandarin voices
-  const isTopNeuralName =
-    name.includes('xiaoxiao') ||
-    name.includes('yunxi') ||
-    name.includes('xiaoyi');
-  const isNeuralKeyword =
-    name.includes('natural') || name.includes('neural');
-
-  if (isZhCN && (isTopNeuralName || isNeuralKeyword)) {
-    let score = 1000;
-    if (name.includes('xiaoxiao')) score += 40;
-    else if (name.includes('yunxi')) score += 30;
-    else if (name.includes('xiaoyi')) score += 25;
-    if (isNeuralKeyword) score += 15;
-    if (voice.localService === false) score += 5;
-    return score;
-  }
-
-  // Tier 2: Google 普通话（中国大陆）
-  if (
-    name.includes('google') &&
-    (name.includes('普通话') || name.includes('中国大陆') || isZhCN)
-  ) {
-    return 850;
-  }
-
-  // Tier 3: Apple Enhanced/Premium Mandarin voices
-  const isPremium = name.includes('premium');
-  const isEnhanced = name.includes('enhanced');
-  const isTingting = name.includes('tingting') || name.includes('ting-ting');
-  const isMeijia = name.includes('meijia');
-  const isLili = name.includes('lili');
-
-  if (isTingting && (isPremium || isEnhanced)) {
-    return isPremium ? 740 : 720;
-  }
-  if (isMeijia || isLili) {
-    let score = isZhCN ? 680 : 650;
-    if (isPremium) score += 20;
-    else if (isEnhanced) score += 10;
-    return score;
-  }
-  if (isZhCN && (isPremium || isEnhanced)) {
-    return isPremium ? 660 : 640;
-  }
-
-  // Tier 4: Any other zh-CN voice (e.g. standard Tingting, Microsoft Huihui/Kangkang)
-  if (isZhCN) {
-    return isTingting ? 520 : 500;
-  }
-
-  // Non-zh-CN neural/natural Mandarin (e.g. zh-TW) only if no zh-CN exists
-  if (isTopNeuralName || isNeuralKeyword) {
-    return 300;
-  }
-
-  // Other non-Cantonese zh voices (e.g. zh-TW, zh-SG)
-  return 200;
+function isBrowserSpeechSupported() {
+  return (
+    typeof window !== 'undefined' &&
+    'speechSynthesis' in window &&
+    typeof window.SpeechSynthesisUtterance !== 'undefined'
+  );
 }
 
 function refreshVoices() {
-  const synth = getSpeechSynthesis();
-  if (!synth || typeof synth.getVoices !== 'function') {
-    return [];
-  }
-
+  if (!isBrowserSpeechSupported()) return [];
   try {
-    const voices = synth.getVoices() || [];
-    if (voices.length > 0) {
-      cachedVoices = voices;
-      let best = null;
-      let bestScore = -1;
-      for (const voice of voices) {
-        const score = scoreMandarinVoice(voice);
-        if (score > bestScore) {
-          bestScore = score;
-          best = voice;
-        }
-      }
-      cachedBestVoice = best;
+    const list = window.speechSynthesis.getVoices();
+    if (Array.isArray(list) && list.length > 0) {
+      cachedVoices = list;
     }
-    return cachedVoices;
   } catch {
-    return cachedVoices;
+    // Ignore getVoices error
   }
+  return cachedVoices;
 }
 
-function initVoicePreloading() {
-  const synth = getSpeechSynthesis();
-  if (!synth || voicesListenerAttached) return;
-
-  voicesListenerAttached = true;
+function ensureVoicesPreloaded() {
+  if (!isBrowserSpeechSupported()) return;
   refreshVoices();
-
-  try {
-    if (typeof synth.addEventListener === 'function') {
-      synth.addEventListener('voiceschanged', refreshVoices);
-    } else {
-      synth.onvoiceschanged = refreshVoices;
+  if (!voicesListenerAttached) {
+    voicesListenerAttached = true;
+    try {
+      const synth = window.speechSynthesis;
+      if (typeof synth.addEventListener === 'function') {
+        synth.addEventListener('voiceschanged', refreshVoices);
+      } else {
+        synth.onvoiceschanged = refreshVoices;
+      }
+    } catch {
+      // Ignore listener attachment errors
     }
-  } catch {
-    // Ignore restricted environments where listeners cannot be attached
   }
 }
 
-// Pre-load voices immediately on module import
-initVoicePreloading();
+ensureVoicesPreloaded();
 
-function getBestMandarinVoice() {
-  initVoicePreloading();
-  if (!cachedBestVoice || cachedVoices.length === 0) {
-    refreshVoices();
+/**
+ * Adds natural Mandarin sentence ending so TTS produces warm, complete tone
+ * contours & emotional inflection rather than clipped single-syllable output.
+ */
+function shapeExpressiveMandarinText(rawText) {
+  const clean = String(rawText || '').trim();
+  if (!clean) return '';
+  if (/[。！？!?，、；：…]$/.test(clean)) {
+    return clean;
   }
-  return cachedBestVoice;
+  return `${clean}。`;
 }
 
-function speakWithSynthesis(cleanText, options, requestId) {
-  if (requestId !== activeRequestId) return;
+function scoreMandarinVoice(voice, gender = 'female') {
+  if (!voice) return -1;
+  const lang = String(voice.lang || '').replace('_', '-').toLowerCase();
+  const name = String(voice.name || '');
+  const lowerName = name.toLowerCase();
 
-  const synth = getSpeechSynthesis();
-  if (!synth || typeof SpeechSynthesisUtterance === 'undefined') {
-    if (typeof options.onError === 'function') {
-      options.onError(new Error('Speech synthesis is unavailable'));
-    }
-    return;
+  // Strictly avoid Cantonese unless nothing else exists
+  const isCantonese =
+    lang.includes('zh-hk') ||
+    lang.includes('yue') ||
+    lowerName.includes('cantonese') ||
+    lowerName.includes('hong kong') ||
+    lowerName.includes('sinji') ||
+    lowerName.includes('sin-ji');
+
+  const isMainland =
+    lang === 'zh-cn' ||
+    lang.startsWith('zh-cn-') ||
+    lang.startsWith('cmn-hans') ||
+    lang.includes('hans');
+
+  const isAnyMandarin = isMainland || lang === 'zh' || lang.startsWith('zh-tw');
+  if (!isAnyMandarin && !isCantonese) return -1;
+  if (isCantonese) return 1;
+
+  const isMaleVoice =
+    /yunxi|yunjian|yunyang|yunze|kangkang|reed|eddy|rocko|grandpa|li-mu|limu|binbin|male/i.test(
+      name
+    );
+  const isFemaleVoice =
+    /xiaoxiao|xiaoyi|xiaohan|xiaomo|xiaoxuan|tingting|ting-ting|shelley|sandy|flo|meijia|lili|huihui|yaoyao|female/i.test(
+      name
+    );
+
+  let score = isMainland ? 100 : 55;
+
+  if (gender === 'male') {
+    if (/yunxi|yunjian|yunyang/i.test(name)) score += 120; // Top neural expressive male
+    else if (/reed/i.test(name)) score += 95; // Warm natural Apple Mainland male
+    else if (/eddy/i.test(name)) score += 90; // Clear Apple Mainland male
+    else if (/rocko|kangkang|li-mu|limu/i.test(name)) score += 80;
+    else if (isMaleVoice) score += 70;
+    else if (/google\s*普通话/i.test(name)) score += 35; // Pitch-shifted fallback
+    else if (isFemaleVoice) score -= 30;
+  } else {
+    if (/xiaoxiao|xiaoyi|xiaohan/i.test(name)) score += 120; // Top neural expressive female
+    else if (/(tingting|ting-ting).*(premium|enhanced)/i.test(name)) score += 105;
+    else if (/google\s*普通话/i.test(name)) score += 95;
+    else if (/shelley|sandy/i.test(name)) score += 88;
+    else if (/tingting|ting-ting|meijia|lili/i.test(name)) score += 80;
+    else if (isFemaleVoice) score += 65;
+    else if (isMaleVoice) score -= 35;
   }
 
-  try {
-    synth.cancel();
+  if (/natural|neural|online|premium|enhanced/i.test(name)) {
+    score += 20;
+  }
 
-    const utterance = new SpeechSynthesisUtterance(cleanText);
-    utterance.lang = 'zh-CN';
-    utterance.rate = typeof options.rate === 'number' ? options.rate : 0.85;
-    utterance.pitch = typeof options.pitch === 'number' ? options.pitch : 1.04;
-    if (typeof options.volume === 'number') {
-      utterance.volume = Math.min(1, Math.max(0, options.volume));
+  return score;
+}
+
+function pickBestVoice(gender = 'female') {
+  const voices = cachedVoices.length > 0 ? cachedVoices : refreshVoices();
+  if (!voices || voices.length === 0) return { voice: null, isNativeGenderMatch: false };
+
+  let bestVoice = null;
+  let bestScore = -1;
+
+  for (const v of voices) {
+    const s = scoreMandarinVoice(v, gender);
+    if (s > bestScore) {
+      bestScore = s;
+      bestVoice = v;
     }
+  }
 
-    const bestVoice = getBestMandarinVoice();
-    if (bestVoice) {
-      utterance.voice = bestVoice;
-      if (bestVoice.lang) {
-        utterance.lang = bestVoice.lang;
-      }
+  const name = String(bestVoice?.name || '');
+  const isNativeMale =
+    /yunxi|yunjian|yunyang|yunze|kangkang|reed|eddy|rocko|li-mu|limu|binbin|male/i.test(name);
+
+  return {
+    voice: bestScore > 0 ? bestVoice : null,
+    isNativeGenderMatch: gender === 'male' ? isNativeMale : true,
+  };
+}
+
+function clearPendingTimeout() {
+  if (activeTimeoutId !== null) {
+    clearTimeout(activeTimeoutId);
+    activeTimeoutId = null;
+  }
+}
+
+function stopActiveHtmlAudio() {
+  clearPendingTimeout();
+  if (activeAudio) {
+    try {
+      activeAudio.onplaying = null;
+      activeAudio.onerror = null;
+      activeAudio.onended = null;
+      activeAudio.pause();
+      activeAudio.currentTime = 0;
+    } catch {
+      // Ignore audio element reset errors
     }
-
-    activeUtterance = utterance;
-
-    utterance.onstart = (event) => {
-      if (requestId !== activeRequestId) return;
-      if (typeof options.onStart === 'function') {
-        options.onStart(event);
-      }
-    };
-
-    utterance.onend = (event) => {
-      if (activeUtterance === utterance) {
-        activeUtterance = null;
-      }
-      if (requestId !== activeRequestId) return;
-      if (typeof options.onEnd === 'function') {
-        options.onEnd(event);
-      }
-    };
-
-    utterance.onerror = (event) => {
-      if (activeUtterance === utterance) {
-        activeUtterance = null;
-      }
-      if (requestId !== activeRequestId) return;
-      if (typeof options.onError === 'function') {
-        options.onError(event);
-      }
-    };
-
-    synth.speak(utterance);
-  } catch (err) {
-    activeUtterance = null;
-    if (requestId === activeRequestId && typeof options.onError === 'function') {
-      options.onError(err);
-    }
+    activeAudio = null;
   }
 }
 
 export function stopSpeaking() {
-  activeRequestId += 1;
-  stopActiveAudio();
-  activeUtterance = null;
+  currentRequestId += 1;
+  stopActiveHtmlAudio();
 
-  const synth = getSpeechSynthesis();
-  if (!synth) return;
-  try {
-    synth.cancel();
-  } catch {
-    // Ignore errors from browsers with restricted speechSynthesis state
+  if (isBrowserSpeechSupported()) {
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      // Ignore speechSynthesis cancel errors
+    }
   }
 }
 
-export function speakChinese(text, options = {}) {
-  const cleanText = typeof text === 'string' ? text.trim() : '';
-  if (!cleanText) {
-    return;
-  }
+function speakWithBrowserFallback(cleanText, options = {}, requestId, gender = 'female', baseRate = 0.9) {
+  if (requestId !== currentRequestId) return;
+  if (!isBrowserSpeechSupported()) return;
 
-  // Cancel any active Tier 1 HTMLAudio or Tier 2 speechSynthesis playback
-  stopSpeaking();
-  const requestId = activeRequestId;
+  try {
+    window.speechSynthesis.cancel();
+    const expressiveText = shapeExpressiveMandarinText(cleanText);
+    const utterance = new window.SpeechSynthesisUtterance(expressiveText);
+    const { voice, isNativeGenderMatch } = pickBestVoice(gender);
 
-  const canUseHtmlAudio =
-    typeof window !== 'undefined' && typeof Audio !== 'undefined';
-  const cachedAudio = canUseHtmlAudio ? audioCache.get(cleanText) : null;
-  const isOffline =
-    typeof navigator !== 'undefined' && navigator.onLine === false;
-
-  // If HTMLAudio is unavailable or offline without a ready cached clip, go straight to Tier 2
-  if (!canUseHtmlAudio || (isOffline && (!cachedAudio || cachedAudio.readyState < 2))) {
-    speakWithSynthesis(cleanText, options, requestId);
-    return;
-  }
-
-  let started = false;
-  let fellBack = false;
-
-  const triggerFallback = (audioToCleanup) => {
-    if (fellBack || started || requestId !== activeRequestId) return;
-    fellBack = true;
-    clearFallbackTimer();
-
-    if (audioToCleanup) {
-      detachAudioHandlers(audioToCleanup);
-      try {
-        audioToCleanup.pause();
-        audioToCleanup.currentTime = 0;
-      } catch {
-        // Ignore cleanup errors
-      }
-      if (activeAudio === audioToCleanup) {
-        activeAudio = null;
-      }
-      // Evict failed clip from cache so future attempts can retry cleanly
-      if (audioCache.get(cleanText) === audioToCleanup) {
-        audioCache.delete(cleanText);
-      }
+    if (voice) {
+      utterance.voice = voice;
+      utterance.lang = voice.lang || 'zh-CN';
+    } else {
+      utterance.lang = 'zh-CN';
     }
 
-    speakWithSynthesis(cleanText, options, requestId);
+    const targetRate = typeof options.rate === 'number' ? options.rate : baseRate;
+    utterance.rate = Math.min(1.2, Math.max(0.65, targetRate * 0.96));
+
+    if (gender === 'male') {
+      // Warm resonant male pitch (natural 0.96 if true male voice, deeper 0.78 if shifting neutral voice)
+      utterance.pitch = isNativeGenderMatch ? 0.96 : 0.76;
+    } else {
+      // Gentle expressive female inflection
+      utterance.pitch = 1.06;
+    }
+    utterance.volume = 1;
+
+    window.speechSynthesis.speak(utterance);
+  } catch {
+    // Gracefully no-op
+  }
+}
+
+function getOrCreateCachedAudio(cleanText) {
+  const url = `${YOUDAO_TTS_BASE}?audio=${encodeURIComponent(cleanText)}&le=zh&type=1`;
+  if (audioCache.has(url)) {
+    const cached = audioCache.get(url);
+    audioCache.delete(url);
+    audioCache.set(url, cached);
+    return cached;
+  }
+
+  const audio = new Audio(url);
+  audio.preload = 'auto';
+
+  if (audioCache.size >= AUDIO_CACHE_LIMIT) {
+    const oldestKey = audioCache.keys().next().value;
+    audioCache.delete(oldestKey);
+  }
+  audioCache.set(url, audio);
+  return audio;
+}
+
+export function speakChinese(text, options = {}) {
+  const cleanText = typeof text === 'string' ? text.trim() : String(text ?? '').trim();
+  if (!cleanText) return;
+  if (typeof window === 'undefined') return;
+
+  stopSpeaking();
+  const requestId = currentRequestId;
+
+  const saved = getVoiceSettings();
+  const gender = options.gender || saved.gender || 'female';
+  const effectiveRate = typeof options.rate === 'number' ? options.rate : saved.rate || 0.9;
+
+  // Check if user selected Male voice OR if a top-tier Neural voice is available
+  if (gender === 'male') {
+    speakWithBrowserFallback(cleanText, options, requestId, 'male', effectiveRate);
+    return;
+  }
+
+  // Female voice: if Microsoft Xiaoxiao Neural is present (Edge), prefer it for maximum emotional prosody;
+  // otherwise use Youdao Studio Beijing Female recording with automatic neural fallback!
+  const { voice: topFemale } = pickBestVoice('female');
+  if (topFemale && /xiaoxiao|xiaoyi/i.test(topFemale.name || '')) {
+    speakWithBrowserFallback(cleanText, options, requestId, 'female', effectiveRate);
+    return;
+  }
+
+  if (typeof Audio === 'undefined') {
+    speakWithBrowserFallback(cleanText, options, requestId, 'female', effectiveRate);
+    return;
+  }
+
+  let fallbackTriggered = false;
+  const triggerFallback = () => {
+    if (fallbackTriggered || requestId !== currentRequestId) return;
+    fallbackTriggered = true;
+    stopActiveHtmlAudio();
+    speakWithBrowserFallback(cleanText, options, requestId, 'female', effectiveRate);
   };
 
   try {
-    const audio = getOrCreateAudio(cleanText);
-    detachAudioHandlers(audio);
-
-    try {
-      audio.pause();
-      audio.currentTime = 0;
-    } catch {
-      // Ignore seek/pause errors on uninitialized audio
-    }
-
-    audio.playbackRate = options.rate
-      ? Math.min(1.15, Math.max(0.7, options.rate / 0.9))
-      : 0.95;
-
-    if (typeof options.volume === 'number') {
-      audio.volume = Math.min(1, Math.max(0, options.volume));
-    }
-
+    const expressiveQuery = shapeExpressiveMandarinText(cleanText);
+    const audio = getOrCreateCachedAudio(expressiveQuery);
     activeAudio = audio;
 
-    audio.onplaying = (event) => {
-      if (requestId !== activeRequestId || fellBack) {
-        try {
-          audio.pause();
-        } catch {
-          // Ignore
-        }
-        return;
-      }
-      if (!started) {
-        started = true;
-        clearFallbackTimer();
-        if (typeof options.onStart === 'function') {
-          options.onStart(event);
-        }
-      }
+    try {
+      audio.currentTime = 0;
+    } catch {
+      // Ignore seek error before metadata loads
+    }
+
+    const playbackRate = Math.min(1.18, Math.max(0.7, effectiveRate / 0.92));
+    audio.playbackRate = playbackRate;
+    audio.defaultPlaybackRate = playbackRate;
+
+    let started = false;
+    audio.onplaying = () => {
+      if (requestId !== currentRequestId) return;
+      started = true;
+      clearPendingTimeout();
     };
 
-    audio.onended = (event) => {
-      clearFallbackTimer();
-      detachAudioHandlers(audio);
-      if (activeAudio === audio) {
-        activeAudio = null;
-      }
-      if (requestId !== activeRequestId || fellBack) return;
-      if (typeof options.onEnd === 'function') {
-        options.onEnd(event);
-      }
+    audio.onended = () => {
+      if (requestId !== currentRequestId) return;
+      clearPendingTimeout();
+      if (activeAudio === audio) activeAudio = null;
     };
 
     audio.onerror = () => {
-      triggerFallback(audio);
+      triggerFallback();
     };
 
-    // Guard against hanging network/blocked requests: fall back if playback hasn't started in 1800ms
-    fallbackTimerId = setTimeout(() => {
-      fallbackTimerId = null;
-      if (!started && requestId === activeRequestId) {
-        triggerFallback(audio);
-      }
-    }, TIER1_TIMEOUT_MS);
+    activeTimeoutId = setTimeout(() => {
+      if (!started) triggerFallback();
+    }, PLAY_START_TIMEOUT_MS);
 
     const playPromise = audio.play();
     if (playPromise && typeof playPromise.catch === 'function') {
       playPromise.catch(() => {
-        triggerFallback(audio);
+        triggerFallback();
       });
     }
   } catch {
-    triggerFallback(activeAudio);
+    triggerFallback();
   }
 }
 
 export default {
   speakChinese,
   stopSpeaking,
+  getVoiceSettings,
+  saveVoiceSettings,
 };

@@ -1,33 +1,22 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Award,
   BookOpen,
-  CalendarCheck,
   Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
-  Flame,
-  Gift,
   GraduationCap,
-  Lock,
+  Lightbulb,
   MessageSquare,
-  Sparkles,
   Star,
   Swords,
   Volume2,
 } from 'lucide-react';
-import { HSK1_LESSONS } from '../data/hsk1Lessons';
-import {
-  CHECKIN_MILESTONES,
-  OUTFIT_SKINS,
-  PINYIN_BASICS,
-  getUnlockedSkinIds,
-  hasCheckedInToday,
-} from '../data/skinsAndProgress';
+import { getLocalizedLessons } from '../data/hsk1Lessons';
+import { getPinyinBasics, tr } from '../data/i18n';
 import { speakChinese } from '../utils/speech';
 
-const DAYS = Array.from({ length: 15 }, (_, idx) => idx + 1);
+const DAYS = Array.from({ length: 15 }, (_, i) => i + 1);
 
 const WORD_ORDER_STYLES = [
   'border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]',
@@ -39,43 +28,44 @@ const WORD_ORDER_STYLES = [
 
 export default function RoadmapTab({
   words = [],
-  progress = { checkInDays: 0, lastCheckInDate: null, stars: 0, completedDays: [], selectedSkinId: 'classic' },
-  onCheckIn,
-  onSimulateNextDay,
+  progress,
+  lang = 'vi',
+  bookmarks = { wordIds: [], sentences: [] },
+  onToggleWordBookmark,
   onToggleDayComplete,
-  selectedSkinId,
-  onSelectSkin,
   onPracticeDayInBattle,
 }) {
-  const completedDays = progress?.completedDays || [];
-  const checkInDays = progress?.checkInDays || 0;
-  const stars = progress?.stars || 0;
-  const activeSkinId = selectedSkinId || progress?.selectedSkinId || 'classic';
-  const checkedInToday = hasCheckedInToday(progress);
+  const safeProgress = progress || {
+    stars: 0,
+    completedDays: [],
+  };
 
-  const initialDay = useMemo(() => {
-    const firstUnfinished = DAYS.find((d) => !completedDays.includes(d));
-    return firstUnfinished || 1;
-  }, []);
+  const completedDays = Array.isArray(safeProgress.completedDays)
+    ? safeProgress.completedDays
+    : [];
+  const stars = Number.isFinite(safeProgress.stars) ? safeProgress.stars : 0;
 
-  const [selectedDay, setSelectedDay] = useState(initialDay);
   const [showDay0, setShowDay0] = useState(true);
+  const [selectedDay, setSelectedDay] = useState(() => {
+    const firstIncomplete = DAYS.find((d) => !completedDays.includes(d));
+    return firstIncomplete || 1;
+  });
 
-  const unlockedSkinIds = useMemo(() => getUnlockedSkinIds(checkInDays), [checkInDays]);
+  const savedWordSet = useMemo(() => new Set(bookmarks.wordIds || []), [bookmarks.wordIds]);
+  const pinyinBasics = useMemo(() => getPinyinBasics(lang), [lang]);
+  const localizedLessons = useMemo(() => getLocalizedLessons(lang), [lang]);
 
   const currentLesson = useMemo(
-    () => HSK1_LESSONS.find((l) => l.lesson === selectedDay) || HSK1_LESSONS[0],
-    [selectedDay]
+    () => localizedLessons.find((l) => l.lesson === selectedDay) || localizedLessons[0],
+    [localizedLessons, selectedDay]
   );
 
   const dayWords = useMemo(
-    () => words.filter((w) => w.lesson === selectedDay),
+    () => words.filter((w) => Number(w.lesson) === selectedDay),
     [words, selectedDay]
   );
 
   const isSelectedDayCompleted = completedDays.includes(selectedDay);
-  const checkInProgressPct = Math.min(100, Math.round((checkInDays / 14) * 100));
-  const studyProgressPct = Math.round((completedDays.length / 15) * 100);
 
   return (
     <div className="min-h-full bg-[#F5F7FA] px-4 py-6 text-[#1E293B] sm:px-6 lg:px-8">
@@ -85,13 +75,21 @@ export default function RoadmapTab({
           <div>
             <div className="inline-flex items-center gap-1.5 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-1 text-xs font-semibold text-[#047857]">
               <GraduationCap className="h-3.5 w-3.5" />
-              Lộ trình 15 ngày cho người mới bắt đầu từ con số 0
+              {tr(
+                lang,
+                'Lộ trình 15 ngày cho người mới bắt đầu từ con số 0',
+                '15-Day Step-by-Step Curriculum for Absolute Beginners'
+              )}
             </div>
             <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#1E293B]">
-              Lộ Trình Học HSK 1 Từng Ngày
+              {tr(lang, 'Lộ Trình Học HSK 1 Từng Ngày', 'Daily HSK 1 Study Roadmap')}
             </h1>
             <p className="mt-1 text-sm text-[#64748B]">
-              Mỗi ngày chỉ cần 10–15 phút: học 10 từ mới và nắm 1 mẫu câu cơ bản.
+              {tr(
+                lang,
+                'Mỗi ngày chỉ cần 10–15 phút: học 10 từ mới (bấm ★ lưu từ khó) và nắm vững mẫu câu cơ bản.',
+                'Just 10–15 minutes a day: learn 10 new words (tap ★ to save tricky ones) and master core patterns.'
+              )}
             </p>
           </div>
 
@@ -100,14 +98,14 @@ export default function RoadmapTab({
             <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2.5 text-center">
               <div className="flex items-center justify-center gap-1 text-xs font-semibold text-[#64748B]">
                 <Star className="h-3.5 w-3.5 fill-[#F59E0B] text-[#F59E0B]" />
-                Sao HSK
+                {tr(lang, 'Sao HSK', 'HSK Stars')}
               </div>
               <div className="mt-0.5 text-lg font-extrabold text-[#1E293B]">{stars} ⭐</div>
             </div>
             <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2.5 text-center">
               <div className="flex items-center justify-center gap-1 text-xs font-semibold text-[#64748B]">
                 <BookOpen className="h-3.5 w-3.5 text-[#10B981]" />
-                Tiến độ
+                {tr(lang, 'Tiến độ', 'Progress')}
               </div>
               <div className="mt-0.5 text-lg font-extrabold text-[#10B981]">
                 {completedDays.length}/15
@@ -129,75 +127,88 @@ export default function RoadmapTab({
               </span>
               <div>
                 <h2 className="text-lg font-bold text-[#1E293B]">
-                  1. Ngày 0 — Nhập môn cho người chưa biết gì (4 Thanh điệu &amp; Pinyin)
+                  {tr(
+                    lang,
+                    '1. Ngày 0 — Nhập môn cho người chưa biết gì (4 Thanh điệu & Pinyin)',
+                    '1. Day 0 — Beginner Guide (4 Mandarin Tones & Pinyin)'
+                  )}
                 </h2>
                 <p className="text-sm text-[#64748B]">
-                  Chưa từng học tiếng Trung? Nghe thử 4 thanh điệu kinh điển này trước khi vào Ngày 1 nhé!
+                  {tr(
+                    lang,
+                    'Chưa từng học tiếng Trung? Nghe thử 4 thanh điệu kinh điển này trước khi vào Ngày 1 nhé!',
+                    'Brand new to Chinese? Listen to the 4 classic tones before starting Day 1!'
+                  )}
                 </p>
               </div>
             </div>
             <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-bold text-[#475569]">
-              {showDay0 ? 'Thu gọn' : 'Mở hướng dẫn'}
+              {showDay0
+                ? tr(lang, 'Thu gọn', 'Collapse')
+                : tr(lang, 'Mở hướng dẫn', 'Expand')}
               {showDay0 ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
             </span>
           </button>
 
           {showDay0 && (
             <div className="mt-5 space-y-4">
-              {/* 4 Tones Grid */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {PINYIN_BASICS.tones.map((item) => (
+                {pinyinBasics.tones.map((t) => (
                   <div
-                    key={item.tone}
-                    className="flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 transition hover:border-[#10B981]/60 hover:bg-white"
+                    key={t.tone}
+                    className="flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 transition hover:border-[#10B981]"
                   >
                     <div>
                       <div className="flex items-center justify-between">
                         <span
                           className="rounded-full px-2.5 py-0.5 text-xs font-bold"
                           style={{
-                            backgroundColor: `${item.accent}1A`,
-                            color: item.accent,
+                            backgroundColor: `${t.accent}1A`,
+                            color: t.accent,
                           }}
                         >
-                          {item.name}
+                          {t.name}
                         </span>
                         <button
                           type="button"
-                          onClick={() => speakChinese(item.hanzi, { rate: 0.8 })}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#E2E8F0] bg-white text-[#10B981] shadow-sm transition hover:border-[#10B981] hover:bg-[#ECFDF5]"
-                          title={`Nghe phát âm ${item.hanzi} (${item.pinyin})`}
-                          aria-label={`Nghe phát âm ${item.pinyin}`}
+                          onClick={() => speakChinese(t.hanzi)}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#E2E8F0] bg-white text-[#1E293B] shadow-sm transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#047857]"
+                          title={tr(lang, `Nghe ${t.pinyin}`, `Listen to ${t.pinyin}`)}
                         >
                           <Volume2 className="h-4 w-4" />
                         </button>
                       </div>
 
                       <div className="mt-3 flex items-baseline gap-2.5">
-                        <span className="text-3xl font-extrabold text-[#1E293B]">{item.hanzi}</span>
-                        <span className="text-xl font-bold text-[#059669]">{item.pinyin}</span>
+                        <span className="text-3xl font-extrabold text-[#1E293B]">{t.hanzi}</span>
+                        <span className="text-lg font-bold text-[#059669]">{t.pinyin}</span>
+                        <span className="text-xs font-semibold text-[#64748B]">
+                          ({t.meaning})
+                        </span>
                       </div>
-                      <div className="mt-1 text-sm font-bold text-[#334155]">
-                        Nghĩa: {item.meaning}
-                      </div>
-                      <div className="mt-1 text-xs font-semibold text-[#64748B]">{item.contour}</div>
+
+                      <p className="mt-2 text-xs font-bold text-[#334155]">{t.contour}</p>
+                      <p className="mt-1 text-xs leading-relaxed text-[#64748B]">{t.guide}</p>
                     </div>
-                    <p className="mt-2.5 border-t border-[#E2E8F0] pt-2 text-xs leading-relaxed text-[#64748B]">
-                      {item.guide}
-                    </p>
                   </div>
                 ))}
               </div>
 
-              {/* 4 Beginner Pinyin Tips */}
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                {PINYIN_BASICS.tips.map((tip) => (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {pinyinBasics.tips.map((tip, idx) => (
                   <div
-                    key={tip.title}
-                    className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5"
+                    key={idx}
+                    className="flex items-start gap-2.5 rounded-xl border border-[#E2E8F0] bg-white p-3.5"
                   >
-                    <h3 className="text-xs font-bold text-[#047857]">{tip.title}</h3>
-                    <p className="mt-1 text-xs leading-relaxed text-[#475569]">{tip.detail}</p>
+                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#FEF3C7] text-[#D97706]">
+                      <Lightbulb className="h-3.5 w-3.5" />
+                    </span>
+                    <div>
+                      <h3 className="text-xs font-bold text-[#1E293B]">{tip.title}</h3>
+                      <p className="mt-0.5 text-xs leading-relaxed text-[#64748B]">
+                        {tip.detail}
+                      </p>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -205,33 +216,46 @@ export default function RoadmapTab({
           )}
         </section>
 
-        {/* SECTION 3: 15-Day HSK 1 Study Roadmap */}
+        {/* SECTION 2: 15-Day Curriculum */}
         <section className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2.5">
               <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#ECFDF5] text-[#10B981]">
                 <BookOpen className="h-4 w-4" />
               </span>
               <div>
                 <h2 className="text-lg font-bold text-[#1E293B]">
-                  3. Giáo trình HSK 1 từng ngày (Ngày 1 → Ngày 15)
+                  {tr(
+                    lang,
+                    '2. Giáo trình HSK 1 từng ngày (Ngày 1 → Ngày 15)',
+                    '2. Day-by-Day HSK 1 Curriculum (Day 1 → Day 15)'
+                  )}
                 </h2>
                 <p className="text-sm text-[#64748B]">
-                  Chọn một ngày để học 10 từ vựng, xem cấu trúc câu &amp; nghe hội thoại mẫu.
+                  {tr(
+                    lang,
+                    'Chọn từng ngày bên dưới để học 10 từ vựng, mẫu câu ngữ pháp và hội thoại thực tế.',
+                    'Select a day below to study 10 words, core grammar structures, and real dialogues.'
+                  )}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 text-xs font-bold text-[#047857]">
-              <span>Hoàn thành: {completedDays.length}/15 ngày ({studyProgressPct}%)</span>
+            <div className="text-xs font-bold text-[#047857]">
+              {tr(
+                lang,
+                `Đã hoàn thành ${completedDays.length} / 15 ngày`,
+                `Completed ${completedDays.length} / 15 days`
+              )}
             </div>
           </div>
 
-          {/* 15-Day Selector Strip */}
-          <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-[repeat(15,minmax(0,1fr))]">
+          {/* 15-Day Strip */}
+          <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-15">
             {DAYS.map((dayNum) => {
-              const isDone = completedDays.includes(dayNum);
               const isSelected = selectedDay === dayNum;
+              const isDone = completedDays.includes(dayNum);
+
               return (
                 <button
                   key={dayNum}
@@ -241,19 +265,21 @@ export default function RoadmapTab({
                     isSelected
                       ? 'border-[#10B981] bg-[#10B981] text-white shadow-sm'
                       : isDone
-                      ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857] hover:border-[#10B981]'
-                      : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-[#10B981]/60 hover:bg-white'
+                        ? 'border-[#A7F3D0] bg-[#ECFDF5] text-[#047857] hover:border-[#10B981]'
+                        : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-[#CBD5E1] hover:bg-white'
                   }`}
                 >
-                  <span className="text-[10px] font-semibold opacity-80">Ngày</span>
+                  <span className="text-[10px] font-semibold opacity-85">
+                    {tr(lang, 'Ngày', 'Day')}
+                  </span>
                   <span className="text-sm font-extrabold">{dayNum}</span>
                   {isDone && (
                     <span
                       className={`mt-0.5 inline-flex h-4 w-4 items-center justify-center rounded-full ${
-                        isSelected ? 'bg-white/25 text-white' : 'bg-[#10B981] text-white'
+                        isSelected ? 'bg-white text-[#10B981]' : 'bg-[#10B981] text-white'
                       }`}
                     >
-                      <Check className="h-2.5 w-2.5" />
+                      <Check className="h-2.5 w-2.5 stroke-[3]" />
                     </span>
                   )}
                 </button>
@@ -261,107 +287,141 @@ export default function RoadmapTab({
             })}
           </div>
 
-          {/* Selected Day Detailed Study Card */}
+          {/* Active Day Detail Card */}
           {currentLesson && (
-            <div className="mt-5 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-5">
-              {/* Day Header & Actions */}
-              <div className="flex flex-col gap-4 border-b border-[#E2E8F0] pb-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="mt-6 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-5">
+              <div className="flex flex-col gap-3 border-b border-[#E2E8F0] pb-4 md:flex-row md:items-center md:justify-between">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="rounded-full bg-[#10B981] px-3 py-0.5 text-xs font-bold text-white">
-                      Ngày {selectedDay} / 15
+                      {tr(lang, `Ngày ${selectedDay} / 15`, `Day ${selectedDay} / 15`)}
                     </span>
                     {isSelectedDayCompleted && (
                       <span className="inline-flex items-center gap-1 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2.5 py-0.5 text-xs font-bold text-[#047857]">
                         <CheckCircle2 className="h-3.5 w-3.5" />
-                        Đã hoàn thành
+                        {tr(lang, 'Đã hoàn thành', 'Completed')}
                       </span>
                     )}
                   </div>
                   <h3 className="mt-2 text-xl font-extrabold text-[#1E293B]">
                     {currentLesson.title}
                   </h3>
-                  <p className="mt-0.5 text-sm text-[#64748B]">Chủ đề: {currentLesson.theme}</p>
+                  <p className="mt-0.5 text-sm text-[#64748B]">{currentLesson.theme}</p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5">
                   <button
                     type="button"
-                    onClick={() => onToggleDayComplete && onToggleDayComplete(selectedDay)}
-                    className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition ${
+                    onClick={() => onToggleDayComplete?.(selectedDay)}
+                    className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold transition ${
                       isSelectedDayCompleted
-                        ? 'border border-[#A7F3D0] bg-[#ECFDF5] text-[#047857] hover:bg-[#D1FAE5]'
-                        : 'border border-[#10B981] bg-white text-[#047857] hover:bg-[#ECFDF5]'
+                        ? 'border border-[#10B981] bg-[#ECFDF5] text-[#047857] hover:bg-[#D1FAE5]'
+                        : 'border border-[#CBD5E1] bg-white text-[#1E293B] hover:border-[#10B981] hover:text-[#047857]'
                     }`}
                   >
-                    <CheckCircle2 className="h-4 w-4" />
+                    <CheckCircle2 className="h-4 w-4 text-[#10B981]" />
                     {isSelectedDayCompleted
-                      ? `Đã hoàn thành Ngày ${selectedDay} ✓`
-                      : `Hoàn thành Ngày ${selectedDay} (+30 ⭐)`}
+                      ? tr(lang, `Đã xong Ngày ${selectedDay} ✓`, `Day ${selectedDay} Done ✓`)
+                      : tr(
+                          lang,
+                          `Hoàn thành Ngày ${selectedDay} (+30 ⭐)`,
+                          `Complete Day ${selectedDay} (+30 ⭐)`
+                        )}
                   </button>
 
                   <button
                     type="button"
-                    onClick={() =>
-                      onPracticeDayInBattle && onPracticeDayInBattle(selectedDay)
-                    }
+                    onClick={() => onPracticeDayInBattle?.(selectedDay)}
                     className="inline-flex items-center gap-2 rounded-xl bg-[#10B981] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#059669]"
                   >
                     <Swords className="h-4 w-4" />
-                    Luyện tập ôn Ngày {selectedDay}
+                    {tr(
+                      lang,
+                      `Thi đấu ôn Ngày ${selectedDay}`,
+                      `Battle Quiz · Day ${selectedDay}`
+                    )}
                   </button>
                 </div>
               </div>
 
-              {/* 10 New Words of the Day */}
+              {/* 10 New Words of the Day (EVERY word has ★ Star button!) */}
               <div className="mt-5">
                 <div className="mb-3 flex items-center justify-between">
                   <h4 className="text-sm font-bold text-[#1E293B]">
-                    Từ vựng mới của Ngày {selectedDay} ({dayWords.length} từ)
+                    {tr(
+                      lang,
+                      `Từ vựng mới của Ngày ${selectedDay} (${dayWords.length} từ)`,
+                      `New Words for Day ${selectedDay} (${dayWords.length} words)`
+                    )}
                   </h4>
                   <span className="text-xs text-[#64748B]">
-                    Bấm biểu tượng loa để nghe phát âm chuẩn Bắc Kinh
+                    {tr(
+                      lang,
+                      'Bấm ★ để lưu từ khó · Bấm loa để nghe phát âm',
+                      'Tap ★ to star tricky words · Tap speaker to listen'
+                    )}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
-                  {dayWords.map((word) => (
-                    <div
-                      key={word.id || `${word.lesson}-${word.hanzi}`}
-                      className="flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-white p-3.5 transition hover:border-[#10B981]/60 hover:shadow-sm"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <div className="text-2xl font-extrabold text-[#1E293B]">
-                            {word.hanzi}
+                  {dayWords.map((word) => {
+                    const isStarred = savedWordSet.has(word.id);
+                    return (
+                      <div
+                        key={word.id || `${word.lesson}-${word.hanzi}`}
+                        className="flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-white p-3.5 transition hover:border-[#10B981]/60 hover:shadow-sm"
+                      >
+                        <div className="flex items-start justify-between gap-1.5">
+                          <div>
+                            <div className="font-hanzi text-2xl font-extrabold text-[#1E293B]">
+                              {word.hanzi}
+                            </div>
+                            <div className="text-xs font-bold text-[#059669]">{word.pinyin}</div>
                           </div>
-                          <div className="text-xs font-bold text-[#059669]">{word.pinyin}</div>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => onToggleWordBookmark?.(word.id)}
+                              className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition ${
+                                isStarred
+                                  ? 'border-amber-300 bg-amber-50 text-amber-500'
+                                  : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#94A3B8] hover:border-amber-300 hover:text-amber-500'
+                              }`}
+                              title={tr(lang, 'Đánh dấu ★', 'Star ★')}
+                            >
+                              <Star
+                                className={`h-3.5 w-3.5 ${isStarred ? 'fill-amber-400' : ''}`}
+                              />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => speakChinese(word.hanzi)}
+                              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#E2E8F0] bg-[#F8FAFC] text-[#10B981] transition hover:border-[#10B981] hover:bg-[#ECFDF5]"
+                              title={tr(lang, 'Nghe phát âm', 'Listen')}
+                            >
+                              <Volume2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => speakChinese(word.hanzi)}
-                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E2E8F0] bg-[#F8FAFC] text-[#10B981] transition hover:border-[#10B981] hover:bg-[#ECFDF5]"
-                          title={`Nghe phát âm ${word.hanzi}`}
-                          aria-label={`Nghe phát âm ${word.hanzi}`}
-                        >
-                          <Volume2 className="h-4 w-4" />
-                        </button>
+                        <div className="mt-2 border-t border-[#F1F5F9] pt-2 text-xs font-semibold text-[#334155]">
+                          {word.meaning}
+                        </div>
                       </div>
-                      <div className="mt-2 border-t border-[#F1F5F9] pt-2 text-xs font-semibold text-[#334155]">
-                        {word.meaning}
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
 
               {/* Grammar & Dialogue Grid */}
               <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
-                {/* Key Grammar */}
                 <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
                   <div className="flex items-center gap-2 text-sm font-bold text-[#1E293B]">
                     <GraduationCap className="h-4 w-4 text-[#10B981]" />
-                    Mẫu câu &amp; Trật tự từ trọng tâm
+                    {tr(
+                      lang,
+                      'Mẫu câu & Trật tự từ trọng tâm',
+                      'Core Sentence Patterns & Word Order'
+                    )}
                   </div>
 
                   <div className="mt-3 space-y-3.5">
@@ -397,7 +457,7 @@ export default function RoadmapTab({
                         {g.example && (
                           <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] px-3 py-2">
                             <div className="min-w-0">
-                              <div className="text-sm font-bold text-[#1E293B]">
+                              <div className="font-hanzi text-sm font-bold text-[#1E293B]">
                                 {g.example.hanzi}
                               </div>
                               <div className="text-xs font-medium text-[#047857]">
@@ -409,8 +469,6 @@ export default function RoadmapTab({
                               type="button"
                               onClick={() => speakChinese(g.example.hanzi)}
                               className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[#10B981] shadow-sm transition hover:bg-[#10B981] hover:text-white"
-                              title="Nghe câu ví dụ"
-                              aria-label="Nghe câu ví dụ"
                             >
                               <Volume2 className="h-4 w-4" />
                             </button>
@@ -425,7 +483,11 @@ export default function RoadmapTab({
                 <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
                   <div className="flex items-center gap-2 text-sm font-bold text-[#1E293B]">
                     <MessageSquare className="h-4 w-4 text-[#10B981]" />
-                    Hội thoại mẫu A / B (Bấm loa để luyện nghe)
+                    {tr(
+                      lang,
+                      'Hội thoại mẫu A / B (Bấm loa để luyện nghe)',
+                      'Sample A / B Dialogues (Tap speaker to listen)'
+                    )}
                   </div>
 
                   <div className="mt-3 space-y-3.5">
@@ -445,7 +507,7 @@ export default function RoadmapTab({
                                 key={`${line.speaker}-${lIdx}`}
                                 className="flex items-center justify-between gap-2.5 rounded-lg border border-[#E2E8F0] bg-white px-3 py-2"
                               >
-                                <div className="flex items-start gap-2.5 min-w-0">
+                                <div className="flex min-w-0 items-start gap-2.5">
                                   <span
                                     className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${
                                       isSpeakerA
@@ -456,7 +518,7 @@ export default function RoadmapTab({
                                     {line.speaker}
                                   </span>
                                   <div className="min-w-0">
-                                    <div className="text-sm font-bold text-[#1E293B]">
+                                    <div className="font-hanzi text-sm font-bold text-[#1E293B]">
                                       {line.hanzi}
                                     </div>
                                     <div className="text-xs font-medium text-[#059669]">
@@ -469,8 +531,6 @@ export default function RoadmapTab({
                                   type="button"
                                   onClick={() => speakChinese(line.hanzi)}
                                   className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E2E8F0] bg-[#F8FAFC] text-[#10B981] transition hover:border-[#10B981] hover:bg-[#ECFDF5]"
-                                  title={`Nghe câu thoại: ${line.hanzi}`}
-                                  aria-label={`Nghe câu thoại ${line.hanzi}`}
                                 >
                                   <Volume2 className="h-4 w-4" />
                                 </button>

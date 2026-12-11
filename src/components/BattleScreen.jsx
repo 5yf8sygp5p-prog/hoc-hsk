@@ -10,41 +10,47 @@ import {
   Clock,
   CheckCircle2,
   Sparkles,
+  Star,
   Zap,
 } from 'lucide-react';
 import BattleArena from '../scene/BattleArena';
 import soundEngine from '../audio/soundEngine';
-import allHsk1Words from '../data/hsk1.json';
+import rawHsk1Words from '../data/hsk1.json';
 import { speakChinese } from '../utils/speech';
+import { tr } from '../data/i18n';
 
 const MAX_HP = 100;
 const QUESTION_DURATION_MS = 10000;
 const MATCHING_DURATION_MS = 1200;
-const KO_DURATION_MS = 1400;
+const KO_DURATION_MS = 1550;
 const SKILL_CALLOUT_DURATION_MS = 1150;
 
 const SKILL_CALLOUT_THEMES = {
   swordsman: {
     heroLabel: 'Blossom',
-    skillName: 'Hơi Thở Băng Giá!',
+    skillVi: 'Hơi Thở Băng Giá!',
+    skillEn: 'Ice Breath Beam!',
     from: '#F45BA0',
     to: '#38BDF8',
   },
   archer: {
     heroLabel: 'Bubbles',
-    skillName: 'Sóng Âm Siêu Thanh!',
+    skillVi: 'Sóng Âm Siêu Thanh!',
+    skillEn: 'Supersonic Boom!',
     from: '#0EA5E9',
     to: '#60A5FA',
   },
   mage: {
     heroLabel: 'Bliss',
-    skillName: 'Lôi Điện Tím!',
+    skillVi: 'Lôi Điện Tím!',
+    skillEn: 'Violet Thunderstrike!',
     from: '#9333EA',
     to: '#C084FC',
   },
   monk: {
     heroLabel: 'Buttercup',
-    skillName: 'Cú Đấm Siêu Lực!',
+    skillVi: 'Cú Đấm Siêu Lực!',
+    skillEn: 'Mega Emerald Smash!',
     from: '#16A34A',
     to: '#4ADE80',
   },
@@ -52,16 +58,14 @@ const SKILL_CALLOUT_THEMES = {
 
 const DEFAULT_PLAYER_HERO = {
   id: 'swordsman',
-  name: 'Kiếm khách',
-  hanziTitle: '剑客',
-  skillName: 'Nhất Kiếm Đoạt Hồn',
+  name: 'Blossom',
+  hanziTitle: '花花',
 };
 
 const DEFAULT_BOT_HERO = {
   id: 'mage',
-  name: 'Pháp sư',
-  hanziTitle: '法师',
-  skillName: 'Ngũ Hành Trận Pháp',
+  name: 'Bliss',
+  hanziTitle: '碧丝',
 };
 
 function formatTime(totalSeconds) {
@@ -139,17 +143,32 @@ export default function BattleScreen({
   lang = 'vi',
   scope,
   scopeWords,
+  savedWordIds = [],
+  onToggleWordBookmark,
   onExitToLobby,
 }) {
   const playerHero = playerHeroProp || DEFAULT_PLAYER_HERO;
   const botHero = botHeroProp || DEFAULT_BOT_HERO;
 
+  const localizedAllWords = useMemo(() => {
+    if (lang === 'en') {
+      return rawHsk1Words.map((w) => ({
+        ...w,
+        meaning: w.meaning_en || w.meaning,
+        example_meaning: w.example_meaning_en || w.example_meaning,
+      }));
+    }
+    return rawHsk1Words;
+  }, [lang]);
+
   const wordPool = useMemo(() => {
     if (Array.isArray(scopeWords) && scopeWords.length > 0) {
       return scopeWords;
     }
-    return allHsk1Words;
-  }, [scopeWords]);
+    return localizedAllWords;
+  }, [scopeWords, localizedAllWords]);
+
+  const savedSet = useMemo(() => new Set(savedWordIds), [savedWordIds]);
 
   // Core battle state
   const [phase, setPhase] = useState('matching'); // 'matching' | 'countdown' | 'playing' | 'ko' | 'result'
@@ -163,7 +182,7 @@ export default function BattleScreen({
   const [question, setQuestion] = useState(null);
   const [questionProgress, setQuestionProgress] = useState(100);
   const [selectedOptionId, setSelectedOptionId] = useState(null);
-  const [answerFeedback, setAnswerFeedback] = useState(null); // null | 'correct' | 'wrong' | 'timeout' | 'bot-stole'
+  const [answerFeedback, setAnswerFeedback] = useState(null);
   const [botStoleBanner, setBotStoleBanner] = useState(false);
 
   // Stats & visuals
@@ -192,6 +211,8 @@ export default function BattleScreen({
   const rafRef = useRef(null);
   const popupIdRef = useRef(0);
   const skillCalloutIdRef = useRef(0);
+
+  const fightText = tr(lang, 'CHIẾN!', 'FIGHT!');
 
   useEffect(() => {
     phaseRef.current = phase;
@@ -231,37 +252,43 @@ export default function BattleScreen({
     timeoutsRef.current.clear();
   }, [clearQuestionTimers]);
 
-  const triggerSkillCallout = useCallback((side, hero) => {
-    if (skillCalloutTimeoutRef.current != null) {
-      window.clearTimeout(skillCalloutTimeoutRef.current);
-      skillCalloutTimeoutRef.current = null;
-    }
+  const triggerSkillCallout = useCallback(
+    (side, hero) => {
+      if (skillCalloutTimeoutRef.current != null) {
+        window.clearTimeout(skillCalloutTimeoutRef.current);
+        skillCalloutTimeoutRef.current = null;
+      }
 
-    const theme = SKILL_CALLOUT_THEMES[hero?.id] || SKILL_CALLOUT_THEMES.swordsman;
-    const id = ++skillCalloutIdRef.current;
+      const theme = SKILL_CALLOUT_THEMES[hero?.id] || SKILL_CALLOUT_THEMES.swordsman;
+      const id = ++skillCalloutIdRef.current;
 
-    setSkillCallout({
-      id,
-      side,
-      attackerName: hero?.name || theme.heroLabel,
-      skillName: theme.skillName,
-      from: theme.from,
-      to: theme.to,
-    });
+      setSkillCallout({
+        id,
+        side,
+        attackerName: hero?.name || theme.heroLabel,
+        skillName: lang === 'en' ? theme.skillEn : theme.skillVi,
+        from: theme.from,
+        to: theme.to,
+      });
 
-    skillCalloutTimeoutRef.current = window.setTimeout(() => {
-      skillCalloutTimeoutRef.current = null;
-      setSkillCallout((prev) => (prev && prev.id === id ? null : prev));
-    }, SKILL_CALLOUT_DURATION_MS);
-  }, []);
+      skillCalloutTimeoutRef.current = window.setTimeout(() => {
+        skillCalloutTimeoutRef.current = null;
+        setSkillCallout((prev) => (prev && prev.id === id ? null : prev));
+      }, SKILL_CALLOUT_DURATION_MS);
+    },
+    [lang]
+  );
 
-  const spawnDamagePopup = useCallback((side, amount) => {
-    const id = ++popupIdRef.current;
-    setDamagePopups((prev) => [...prev, { id, side, amount }]);
-    scheduleTimeout(() => {
-      setDamagePopups((prev) => prev.filter((item) => item.id !== id));
-    }, 950);
-  }, [scheduleTimeout]);
+  const spawnDamagePopup = useCallback(
+    (side, amount) => {
+      const id = ++popupIdRef.current;
+      setDamagePopups((prev) => [...prev, { id, side, amount }]);
+      scheduleTimeout(() => {
+        setDamagePopups((prev) => prev.filter((item) => item.id !== id));
+      }, 950);
+    },
+    [scheduleTimeout]
+  );
 
   // Trigger KO -> Result end sequence
   const triggerKO = useCallback(
@@ -290,12 +317,11 @@ export default function BattleScreen({
     [clearAllTimers, scheduleTimeout]
   );
 
-  // Ref for loadNextQuestion to break mutual recursion with Bot AI / timeout
   const loadNextQuestionRef = useRef(null);
 
   const applyBotAttack = useCallback(
     (reason) => {
-      const dmg = 15 + Math.floor(Math.random() * 6); // 15-20
+      const dmg = 15 + Math.floor(Math.random() * 6);
       triggerSkillCallout('bot', botHero);
       try {
         arenaRef.current?.playAttack?.('bot', botHero.id);
@@ -343,7 +369,7 @@ export default function BattleScreen({
     remainingMsRef.current = QUESTION_DURATION_MS;
 
     const idx = questionIndexRef.current++;
-    const nextQ = buildQuestion(wordPool, allHsk1Words, idx, lastWordIdRef.current);
+    const nextQ = buildQuestion(wordPool, localizedAllWords, idx, lastWordIdRef.current);
     lastWordIdRef.current = nextQ.target.id;
     questionRef.current = nextQ;
 
@@ -388,7 +414,7 @@ export default function BattleScreen({
       setAnswerFeedback('bot-stole');
       applyBotAttack('bot-stole');
     }, botDelay);
-  }, [applyBotAttack, clearQuestionTimers, wordPool]);
+  }, [applyBotAttack, clearQuestionTimers, wordPool, localizedAllWords]);
 
   useEffect(() => {
     loadNextQuestionRef.current = loadNextQuestion;
@@ -413,7 +439,7 @@ export default function BattleScreen({
     }, 1600);
 
     scheduleTimeout(() => {
-      setCountdownText('CHIẾN!');
+      setCountdownText(fightText);
       soundEngine.playCountdown(true);
     }, 2400);
 
@@ -429,7 +455,7 @@ export default function BattleScreen({
 
       loadNextQuestionRef.current?.();
     }, 2900);
-  }, [clearAllTimers, scheduleTimeout]);
+  }, [clearAllTimers, scheduleTimeout, fightText]);
 
   // Initialize 3D BattleArena once for the current hero pair
   useEffect(() => {
@@ -492,7 +518,6 @@ export default function BattleScreen({
         setAnswerFeedback('correct');
         setCorrectCount((prev) => prev + 1);
 
-        // Faster answer = higher damage (15 to 25 HP)
         const speedRatio = Math.max(
           0,
           Math.min(1, remainingMsRef.current / QUESTION_DURATION_MS)
@@ -591,7 +616,6 @@ export default function BattleScreen({
     onExitToLobby?.();
   }, [clearAllTimers, onExitToLobby]);
 
-  // Earned points calculation for result card
   const earnedPoints = useMemo(() => {
     if (isVictory) {
       return 50 + correctCount * 15 + Math.round(playerHp * 0.5);
@@ -599,7 +623,6 @@ export default function BattleScreen({
     return 15 + correctCount * 8;
   }, [isVictory, correctCount, playerHp]);
 
-  // Timer bar color shifts smoothly as time runs low
   const timerBarColor =
     questionProgress > 50
       ? 'bg-emerald-400'
@@ -609,10 +632,10 @@ export default function BattleScreen({
 
   const playerHpPct = Math.max(0, Math.min(100, (playerHp / MAX_HP) * 100));
   const botHpPct = Math.max(0, Math.min(100, (botHp / MAX_HP) * 100));
+  const isQuestionStarred = question?.target ? savedSet.has(question.target.id) : false;
 
   return (
-    <div className="fixed inset-0 w-screen h-screen overflow-hidden select-none bg-[#07111a] text-white">
-      {/* Local keyframes for battle overlays */}
+    <div className="fixed inset-0 h-screen w-screen select-none overflow-hidden bg-[#07111a] text-white">
       <style>{`
         @keyframes battleDamageFloat {
           0% { opacity: 0; transform: translate(-50%, 8px) scale(0.75); }
@@ -647,14 +670,11 @@ export default function BattleScreen({
       `}</style>
 
       {/* Fullscreen 3D Battle Arena Canvas */}
-      <div
-        ref={containerRef}
-        className="absolute inset-0 w-full h-full z-0"
-      />
+      <div ref={containerRef} className="absolute inset-0 z-0 h-full w-full" />
 
-      {/* Subtle top & bottom vignette for HUD legibility */}
+      {/* Subtle top vignette for HUD legibility */}
       <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-36 z-10"
+        className="pointer-events-none absolute inset-x-0 top-0 z-10 h-36"
         style={{
           background:
             'linear-gradient(180deg, rgba(6, 15, 24, 0.72) 0%, rgba(6, 15, 24, 0) 100%)',
@@ -662,24 +682,24 @@ export default function BattleScreen({
       />
 
       {/* ==================== TOP HUD ==================== */}
-      <header className="absolute top-0 inset-x-0 z-20 px-4 pt-3 sm:px-6 sm:pt-4 pointer-events-none">
-        <div className="max-w-6xl mx-auto flex items-start justify-between gap-3 sm:gap-5">
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-20 px-4 pt-3 sm:px-6 sm:pt-4">
+        <div className="mx-auto flex max-w-6xl items-start justify-between gap-3 sm:gap-5">
           {/* Left: Player HP Panel */}
-          <div className="flex-1 max-w-[340px] pointer-events-auto">
-            <div className="flex items-center justify-between mb-1.5">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-md text-xs font-hanzi font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+          <div className="pointer-events-auto max-w-[340px] flex-1">
+            <div className="mb-1.5 flex items-center justify-between">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="inline-flex items-center justify-center rounded-md border border-emerald-400/30 bg-emerald-500/20 px-2 py-0.5 font-hanzi text-xs font-semibold text-emerald-300">
                   {playerHero.hanziTitle}
                 </span>
-                <span className="font-bold text-sm sm:text-base text-white truncate drop-shadow">
-                  {playerName || 'Bạn'} · {playerHero.name}
+                <span className="truncate text-sm font-bold text-white drop-shadow sm:text-base">
+                  {playerName || tr(lang, 'Bạn', 'You')} · {playerHero.name}
                 </span>
               </div>
-              <span className="text-xs sm:text-sm font-bold tabular-nums text-emerald-300 ml-2 shrink-0 drop-shadow">
+              <span className="ml-2 shrink-0 text-xs font-bold tabular-nums text-emerald-300 drop-shadow sm:text-sm">
                 {playerHp}/{MAX_HP}
               </span>
             </div>
-            <div className="h-3.5 sm:h-4 w-full rounded-full bg-slate-900/80 border border-white/15 overflow-hidden shadow-lg p-0.5">
+            <div className="h-3.5 w-full overflow-hidden rounded-full border border-white/15 bg-slate-900/80 p-0.5 shadow-lg sm:h-4">
               <div
                 className={`h-full rounded-full transition-all duration-300 ease-out ${
                   playerHpPct > 50
@@ -694,66 +714,74 @@ export default function BattleScreen({
           </div>
 
           {/* Center: Match Elapsed Timer Pill */}
-          <div className="shrink-0 flex flex-col items-center pointer-events-auto">
+          <div className="pointer-events-auto flex shrink-0 flex-col items-center">
             <div
-              className="flex items-center gap-2 px-4 py-1.5 rounded-full border border-cyan-300/25 shadow-lg backdrop-blur-md"
+              className="flex items-center gap-2 rounded-full border border-cyan-300/25 px-4 py-1.5 shadow-lg backdrop-blur-md"
               style={{ background: 'rgba(15, 42, 54, 0.85)' }}
             >
-              <Clock className="w-4 h-4 text-cyan-300" />
-              <span className="font-mono font-bold text-sm sm:text-base tracking-wider tabular-nums text-white">
+              <Clock className="h-4 w-4 text-cyan-300" />
+              <span className="font-mono text-sm font-bold tracking-wider tabular-nums text-white sm:text-base">
                 {formatTime(elapsedSec)}
               </span>
             </div>
             {scope?.label && (
-              <span className="mt-1 text-[11px] font-medium text-cyan-200/80 tracking-wide drop-shadow">
+              <span className="mt-1 text-[11px] font-medium tracking-wide text-cyan-200/80 drop-shadow">
                 {scope.label}
               </span>
             )}
           </div>
 
           {/* Right: Bot HP Panel + Utility Buttons */}
-          <div className="flex-1 max-w-[380px] flex items-start justify-end gap-2.5 sm:gap-3 pointer-events-auto">
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between mb-1.5">
-                <span className="text-xs sm:text-sm font-bold tabular-nums text-rose-300 mr-2 shrink-0 drop-shadow">
+          <div className="pointer-events-auto flex max-w-[380px] flex-1 items-start justify-end gap-2.5 sm:gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="mb-1.5 flex items-center justify-between">
+                <span className="mr-2 shrink-0 text-xs font-bold tabular-nums text-rose-300 drop-shadow sm:text-sm">
                   {botHp}/{MAX_HP}
                 </span>
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="font-bold text-sm sm:text-base text-white truncate drop-shadow">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="truncate text-sm font-bold text-white drop-shadow sm:text-base">
                     {botHero.name} (Bot)
                   </span>
-                  <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-md text-xs font-hanzi font-semibold bg-rose-500/20 text-rose-300 border border-rose-400/30">
+                  <span className="inline-flex items-center justify-center rounded-md border border-rose-400/30 bg-rose-500/20 px-2 py-0.5 font-hanzi text-xs font-semibold text-rose-300">
                     {botHero.hanziTitle}
                   </span>
                 </div>
               </div>
-              <div className="h-3.5 sm:h-4 w-full rounded-full bg-slate-900/80 border border-white/15 overflow-hidden shadow-lg p-0.5">
+              <div className="h-3.5 w-full overflow-hidden rounded-full border border-white/15 bg-slate-900/80 p-0.5 shadow-lg sm:h-4">
                 <div
-                  className="h-full ml-auto rounded-full bg-gradient-to-l from-rose-500 to-orange-400 transition-all duration-300 ease-out"
+                  className="ml-auto h-full rounded-full bg-gradient-to-l from-rose-500 to-orange-400 transition-all duration-300 ease-out"
                   style={{ width: `${botHpPct}%` }}
                 />
               </div>
             </div>
 
             {/* Sound & Exit buttons */}
-            <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
+            <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
               <button
                 type="button"
                 onClick={handleToggleMute}
-                title={muted ? 'Bật âm thanh' : 'Tắt âm thanh'}
-                aria-label={muted ? 'Bật âm thanh' : 'Tắt âm thanh'}
-                className="w-9 h-9 rounded-xl flex items-center justify-center border border-white/15 bg-slate-900/75 hover:bg-slate-800/90 text-cyan-200 hover:text-white transition-colors backdrop-blur-md shadow"
+                title={
+                  muted
+                    ? tr(lang, 'Bật âm thanh hiệu ứng', 'Unmute SFX')
+                    : tr(lang, 'Tắt âm thanh hiệu ứng', 'Mute SFX')
+                }
+                aria-label={
+                  muted
+                    ? tr(lang, 'Bật âm thanh hiệu ứng', 'Unmute SFX')
+                    : tr(lang, 'Tắt âm thanh hiệu ứng', 'Mute SFX')
+                }
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-slate-900/75 text-cyan-200 shadow backdrop-blur-md transition-colors hover:bg-slate-800/90 hover:text-white"
               >
-                {muted ? <VolumeX className="w-4 h-4 text-rose-300" /> : <Volume2 className="w-4 h-4" />}
+                {muted ? <VolumeX className="h-4 w-4 text-rose-300" /> : <Volume2 className="h-4 w-4" />}
               </button>
               <button
                 type="button"
                 onClick={handleExit}
-                title="Về sảnh"
-                aria-label="Về sảnh"
-                className="w-9 h-9 rounded-xl flex items-center justify-center border border-white/15 bg-slate-900/75 hover:bg-rose-600/80 text-slate-200 hover:text-white transition-colors backdrop-blur-md shadow"
+                title={tr(lang, 'Về sảnh', 'Exit to Lobby')}
+                aria-label={tr(lang, 'Về sảnh', 'Exit to Lobby')}
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-slate-900/75 text-slate-200 shadow backdrop-blur-md transition-colors hover:bg-rose-600/80 hover:text-white"
               >
-                <LogOut className="w-4 h-4" />
+                <LogOut className="h-4 w-4" />
               </button>
             </div>
           </div>
@@ -762,13 +790,11 @@ export default function BattleScreen({
 
       {/* ==================== CARTOON SKILL CALLOUT BANNER ==================== */}
       {skillCallout && (
-        <div
-          className="pointer-events-none absolute top-24 sm:top-28 inset-x-0 z-20 px-4 sm:px-6"
-        >
-          <div className="max-w-6xl w-full mx-auto flex">
+        <div className="pointer-events-none absolute inset-x-0 top-24 z-20 px-4 sm:top-28 sm:px-6">
+          <div className="mx-auto flex w-full max-w-6xl">
             <div
               key={skillCallout.id}
-              className={`relative max-w-[85vw] sm:max-w-md px-4 sm:px-5 py-2 sm:py-2.5 rounded-2xl border-[3px] border-slate-950 ${
+              className={`relative max-w-[85vw] rounded-2xl border-[3px] border-slate-950 px-4 py-2 sm:max-w-md sm:px-5 sm:py-2.5 ${
                 skillCallout.side === 'player' ? 'mr-auto' : 'ml-auto'
               }`}
               style={{
@@ -782,18 +808,20 @@ export default function BattleScreen({
                 } ${SKILL_CALLOUT_DURATION_MS}ms cubic-bezier(0.22, 1, 0.36, 1) forwards`,
               }}
             >
-              <div className="flex items-center gap-2 sm:gap-2.5 skew-x-[8deg]">
-                <span className="inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-slate-950/90 border-2 border-white/85 shrink-0 shadow">
-                  <Zap className="w-4 h-4 text-yellow-300 fill-yellow-300" />
+              <div className="flex skew-x-[8deg] items-center gap-2 sm:gap-2.5">
+                <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border-2 border-white/85 bg-slate-950/90 shadow sm:h-8 sm:w-8">
+                  <Zap className="h-4 w-4 fill-yellow-300 text-yellow-300" />
                 </span>
                 <div className="min-w-0 leading-tight">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-widest text-slate-950 bg-white/90 px-1.5 py-0.5 rounded-md border border-slate-950/80">
-                      {skillCallout.side === 'player' ? 'Tuyệt kỹ' : 'Bot ra chiêu'}
+                    <span className="rounded-md border border-slate-950/80 bg-white/90 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-widest text-slate-950 sm:text-[11px]">
+                      {skillCallout.side === 'player'
+                        ? tr(lang, 'Tuyệt kỹ', 'Signature Skill')
+                        : tr(lang, 'Bot ra chiêu', 'Bot Skill')}
                     </span>
                   </div>
                   <p
-                    className="mt-0.5 font-black text-sm sm:text-lg text-white tracking-tight truncate"
+                    className="mt-0.5 truncate text-sm font-black tracking-tight text-white sm:text-lg"
                     style={{
                       textShadow:
                         '0 2px 0 #090d16, 1px 1px 0 #090d16, -1px -1px 0 #090d16, 1px -1px 0 #090d16, -1px 1px 0 #090d16',
@@ -818,15 +846,9 @@ export default function BattleScreen({
               top: '34%',
               animation: 'battleDamageFloat 0.92s cubic-bezier(0.22, 1, 0.36, 1) forwards',
             }}
-            className="absolute font-extrabold text-2xl sm:text-3xl tracking-tight drop-shadow-[0_3px_10px_rgba(0,0,0,0.85)]"
+            className="absolute text-2xl font-extrabold tracking-tight drop-shadow-[0_3px_10px_rgba(0,0,0,0.85)] sm:text-3xl"
           >
-            <span
-              className={
-                popup.side === 'bot'
-                  ? 'text-amber-300'
-                  : 'text-rose-400'
-              }
-            >
+            <span className={popup.side === 'bot' ? 'text-amber-300' : 'text-rose-400'}>
               -{popup.amount} HP
             </span>
           </div>
@@ -837,15 +859,15 @@ export default function BattleScreen({
       {phase === 'matching' && (
         <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm">
           <div
-            className="px-8 py-7 rounded-2xl border border-cyan-300/25 shadow-2xl text-center max-w-md w-[90%]"
+            className="w-[90%] max-w-md rounded-2xl border border-cyan-300/25 px-8 py-7 text-center shadow-2xl"
             style={{ background: 'rgba(15, 42, 54, 0.94)' }}
           >
-            <div className="w-12 h-12 mx-auto mb-4 rounded-full border-4 border-cyan-400/30 border-t-cyan-300 animate-spin" />
-            <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
-              Đang tìm đối thủ...
+            <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-4 border-cyan-400/30 border-t-cyan-300" />
+            <h2 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
+              {tr(lang, 'Đang tìm đối thủ...', 'Finding opponent...')}
             </h2>
             <p className="mt-2 text-sm text-cyan-200/80">
-              {playerHero.name} <span className="text-amber-300 font-bold mx-1.5">VS</span>{' '}
+              {playerHero.name} <span className="mx-1.5 font-bold text-amber-300">VS</span>{' '}
               {botHero.name} (Bot)
             </p>
           </div>
@@ -859,9 +881,9 @@ export default function BattleScreen({
             key={countdownText}
             style={{ animation: 'battleCountPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards' }}
             className={`font-black tracking-tight drop-shadow-[0_8px_28px_rgba(0,0,0,0.8)] ${
-              countdownText === 'CHIẾN!'
-                ? 'text-6xl sm:text-8xl text-amber-300'
-                : 'text-8xl sm:text-9xl text-white'
+              countdownText === fightText
+                ? 'text-6xl text-amber-300 sm:text-8xl'
+                : 'text-8xl text-white sm:text-9xl'
             }`}
           >
             {countdownText}
@@ -871,21 +893,20 @@ export default function BattleScreen({
 
       {/* ==================== PHASE 3: QUESTION BOX ==================== */}
       {phase === 'playing' && question && (
-        <div className="absolute bottom-4 sm:bottom-6 inset-x-0 z-20 px-4 flex flex-col items-center pointer-events-none">
-          {/* Subtle Bot-stole badge */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex flex-col items-center px-4 sm:bottom-6">
           {botStoleBanner && (
-            <div className="mb-2.5 px-3.5 py-1 rounded-full bg-rose-500/90 border border-rose-300/40 text-white text-xs sm:text-sm font-semibold shadow-lg flex items-center gap-1.5 animate-bounce">
-              <Zap className="w-3.5 h-3.5" />
-              <span>Bot đã trả lời trước!</span>
+            <div className="mb-2.5 flex animate-bounce items-center gap-1.5 rounded-full border border-rose-300/40 bg-rose-500/90 px-3.5 py-1 text-xs font-semibold text-white shadow-lg sm:text-sm">
+              <Zap className="h-3.5 w-3.5" />
+              <span>{tr(lang, 'Bot đã trả lời trước!', 'Bot answered first!')}</span>
             </div>
           )}
 
           <div
-            className="pointer-events-auto relative w-full max-w-2xl rounded-[16px] border border-cyan-300/25 shadow-[0_18px_48px_rgba(0,0,0,0.55)] backdrop-blur-md overflow-hidden"
+            className="pointer-events-auto relative w-full max-w-2xl overflow-hidden rounded-[16px] border border-cyan-300/25 shadow-[0_18px_48px_rgba(0,0,0,0.55)] backdrop-blur-md"
             style={{ background: 'rgba(15, 42, 54, 0.92)' }}
           >
             {/* 10-second horizontal draining timer bar along the top edge */}
-            <div className="w-full h-1.5 bg-slate-950/70 overflow-hidden">
+            <div className="h-1.5 w-full overflow-hidden bg-slate-950/70">
               <div
                 className={`h-full ${timerBarColor} transition-colors duration-200`}
                 style={{ width: `${questionProgress}%` }}
@@ -894,51 +915,95 @@ export default function BattleScreen({
 
             <div className="p-4 sm:p-5">
               {/* Question prompt */}
-              <div className="text-center mb-4">
-                <span className="inline-block text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-cyan-300/85 mb-1">
+              <div className="mb-4 text-center">
+                <span className="mb-1 inline-block text-[11px] font-semibold uppercase tracking-wider text-cyan-300/85 sm:text-xs">
                   {question.mode === 'hanzi-to-meaning'
-                    ? lang === 'en'
-                      ? 'Choose the correct English meaning'
-                      : 'Chọn nghĩa tiếng Việt đúng'
-                    : lang === 'en'
-                      ? 'Choose the correct Hanzi & Pinyin'
-                      : 'Chọn chữ Hán & Pinyin đúng'}
+                    ? tr(
+                        lang,
+                        'Chọn nghĩa tiếng Việt đúng',
+                        'Choose the correct English meaning'
+                      )
+                    : tr(
+                        lang,
+                        'Chọn chữ Hán & Pinyin đúng',
+                        'Choose the correct Hanzi & Pinyin'
+                      )}
                 </span>
 
                 {question.mode === 'hanzi-to-meaning' ? (
-                  <div className="flex items-center justify-center gap-3">
+                  <div className="flex items-center justify-center gap-2.5">
                     <div className="flex flex-col items-center justify-center">
-                      <div className="font-hanzi text-3xl sm:text-4xl font-bold text-white leading-tight tracking-wide">
+                      <div className="font-hanzi text-3xl font-bold leading-tight tracking-wide text-white sm:text-4xl">
                         {question.target.hanzi}
                       </div>
-                      <div className="text-sm sm:text-base font-medium text-cyan-200 mt-0.5">
+                      <div className="mt-0.5 text-sm font-medium text-cyan-200 sm:text-base">
                         {question.target.pinyin}
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => speakChinese(question.target.hanzi)}
-                      title="Nghe phát âm tiếng Trung (zh-CN)"
-                      aria-label="Nghe phát âm tiếng Trung"
+                      title={tr(lang, 'Nghe phát âm tiếng Trung', 'Play Mandarin pronunciation')}
+                      aria-label={tr(lang, 'Nghe phát âm tiếng Trung', 'Play Mandarin pronunciation')}
                       className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-cyan-300/35 bg-cyan-400/15 text-cyan-200 transition hover:bg-cyan-400/30 hover:text-white active:scale-95"
                     >
                       <Volume2 className="h-5 w-5" />
                     </button>
+                    {onToggleWordBookmark && (
+                      <button
+                        type="button"
+                        onClick={() => onToggleWordBookmark(question.target.id)}
+                        title={
+                          isQuestionStarred
+                            ? tr(lang, 'Bỏ dấu ★', 'Remove ★')
+                            : tr(lang, 'Đánh dấu ★ từ này', 'Star ★ this word')
+                        }
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition active:scale-95 ${
+                          isQuestionStarred
+                            ? 'border-amber-300 bg-amber-400/20 text-amber-300'
+                            : 'border-white/20 bg-white/10 text-white/70 hover:border-amber-300/60 hover:text-amber-300'
+                        }`}
+                      >
+                        <Star
+                          className={`h-4 w-4 ${isQuestionStarred ? 'fill-amber-300 text-amber-300' : ''}`}
+                        />
+                      </button>
+                    )}
                   </div>
                 ) : (
-                  <div className="flex items-center justify-center gap-3 py-1">
-                    <div className="text-xl sm:text-2xl font-bold text-white leading-snug">
+                  <div className="flex items-center justify-center gap-2.5 py-1">
+                    <div className="text-xl font-bold leading-snug text-white sm:text-2xl">
                       {question.target.meaning}
                     </div>
                     <button
                       type="button"
                       onClick={() => speakChinese(question.target.hanzi)}
-                      title="Gợi ý phát âm tiếng Trung (zh-CN)"
-                      aria-label="Nghe phát âm gợi ý"
+                      title={tr(lang, 'Gợi ý phát âm tiếng Trung', 'Play Mandarin audio hint')}
+                      aria-label={tr(lang, 'Gợi ý phát âm tiếng Trung', 'Play Mandarin audio hint')}
                       className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-cyan-300/35 bg-cyan-400/15 text-cyan-200 transition hover:bg-cyan-400/30 hover:text-white active:scale-95"
                     >
                       <Volume2 className="h-4 w-4" />
                     </button>
+                    {onToggleWordBookmark && (
+                      <button
+                        type="button"
+                        onClick={() => onToggleWordBookmark(question.target.id)}
+                        title={
+                          isQuestionStarred
+                            ? tr(lang, 'Bỏ dấu ★', 'Remove ★')
+                            : tr(lang, 'Đánh dấu ★ từ này', 'Star ★ this word')
+                        }
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition active:scale-95 ${
+                          isQuestionStarred
+                            ? 'border-amber-300 bg-amber-400/20 text-amber-300'
+                            : 'border-white/20 bg-white/10 text-white/70 hover:border-amber-300/60 hover:text-amber-300'
+                        }`}
+                      >
+                        <Star
+                          className={`h-4 w-4 ${isQuestionStarred ? 'fill-amber-300 text-amber-300' : ''}`}
+                        />
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -977,24 +1042,24 @@ export default function BattleScreen({
                       type="button"
                       disabled={locked}
                       onClick={() => handleSelectOption(option)}
-                      className={`group relative flex items-center gap-2.5 sm:gap-3 px-3.5 py-3 sm:px-4 sm:py-3.5 rounded-xl border text-left transition-all duration-150 ${btnStyle} ${
-                        !locked ? 'active:scale-[0.98] cursor-pointer' : 'cursor-default'
+                      className={`group relative flex items-center gap-2.5 rounded-xl border px-3.5 py-3 text-left transition-all duration-150 sm:gap-3 sm:px-4 sm:py-3.5 ${btnStyle} ${
+                        !locked ? 'cursor-pointer active:scale-[0.98]' : 'cursor-default'
                       }`}
                     >
-                      <span className="shrink-0 w-6 h-6 rounded-lg bg-black/25 border border-white/15 flex items-center justify-center text-xs font-bold text-cyan-200">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-black/25 text-xs font-bold text-cyan-200">
                         {letter}
                       </span>
 
                       {question.mode === 'hanzi-to-meaning' ? (
-                        <span className="font-semibold text-sm sm:text-base leading-snug line-clamp-2">
+                        <span className="line-clamp-2 text-sm font-semibold leading-snug sm:text-base">
                           {option.meaning}
                         </span>
                       ) : (
                         <div className="min-w-0">
-                          <div className="font-hanzi text-lg sm:text-xl font-bold leading-tight truncate">
+                          <div className="truncate font-hanzi text-lg font-bold leading-tight sm:text-xl">
                             {option.hanzi}
                           </div>
-                          <div className="text-xs text-cyan-100/85 truncate">
+                          <div className="truncate text-xs text-cyan-100/85">
                             {option.pinyin}
                           </div>
                         </div>
@@ -1010,16 +1075,18 @@ export default function BattleScreen({
 
       {/* ==================== PHASE 4: K.O. OVERLAY ==================== */}
       {phase === 'ko' && (
-        <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-black/35">
+        <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-black/30">
           <div
             style={{ animation: 'battleKoSlam 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards' }}
             className="text-center"
           >
-            <div className="font-black text-8xl sm:text-9xl tracking-widest text-transparent bg-clip-text bg-gradient-to-b from-amber-200 via-amber-400 to-rose-600 drop-shadow-[0_10px_32px_rgba(225,29,72,0.75)]">
-              K.O.
+            <div className="bg-gradient-to-b from-amber-200 via-amber-400 to-rose-600 bg-clip-text text-8xl font-black tracking-widest text-transparent drop-shadow-[0_10px_32px_rgba(225,29,72,0.75)] sm:text-9xl">
+              K.O. ★
             </div>
-            <div className="mt-2 text-lg sm:text-xl font-bold uppercase tracking-[0.25em] text-white drop-shadow">
-              {isVictory ? 'Đối thủ đã gục ngã!' : 'Bạn đã bị hạ gục!'}
+            <div className="mt-2 text-lg font-bold uppercase tracking-[0.25em] text-white drop-shadow sm:text-xl">
+              {isVictory
+                ? tr(lang, 'Đối thủ đã gục ngã!', 'Opponent Knocked Out!')
+                : tr(lang, 'Bạn đã bị hạ gục!', 'You Were Knocked Out!')}
             </div>
           </div>
         </div>
@@ -1027,19 +1094,19 @@ export default function BattleScreen({
 
       {/* ==================== PHASE 5: RESULT CARD ==================== */}
       {phase === 'result' && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/70 backdrop-blur-md p-4">
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-md">
           <div
-            className="w-full max-w-md rounded-2xl border border-cyan-300/25 shadow-[0_24px_64px_rgba(0,0,0,0.65)] p-6 sm:p-7 text-center"
+            className="w-full max-w-md rounded-2xl border border-cyan-300/25 p-6 text-center shadow-[0_24px_64px_rgba(0,0,0,0.65)] sm:p-7"
             style={{ background: 'rgba(13, 35, 50, 0.96)' }}
           >
             <div
-              className={`w-16 h-16 mx-auto mb-4 rounded-2xl flex items-center justify-center border ${
+              className={`mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border ${
                 isVictory
-                  ? 'bg-amber-400/15 border-amber-300/40 text-amber-300'
-                  : 'bg-rose-500/15 border-rose-400/40 text-rose-300'
+                  ? 'border-amber-300/40 bg-amber-400/15 text-amber-300'
+                  : 'border-rose-400/40 bg-rose-500/15 text-rose-300'
               }`}
             >
-              {isVictory ? <Trophy className="w-8 h-8" /> : <Skull className="w-8 h-8" />}
+              {isVictory ? <Trophy className="h-8 w-8" /> : <Skull className="h-8 w-8" />}
             </div>
 
             <h2
@@ -1047,38 +1114,52 @@ export default function BattleScreen({
                 isVictory ? 'text-amber-300' : 'text-rose-400'
               }`}
             >
-              {isVictory ? 'Chiến thắng!' : 'Thất bại'}
+              {isVictory
+                ? tr(lang, 'Chiến thắng!', 'Victory!')
+                : tr(lang, 'Thất bại', 'Defeat')}
             </h2>
             <p className="mt-1 text-sm text-cyan-100/75">
               {isVictory
-                ? `${playerHero.name} đã đánh bại ${botHero.name} (Bot)`
-                : `${botHero.name} (Bot) đã giành ưu thế trận này`}
+                ? tr(
+                    lang,
+                    `${playerHero.name} đã đánh bại ${botHero.name} (Bot)`,
+                    `${playerHero.name} defeated ${botHero.name} (Bot)`
+                  )
+                : tr(
+                    lang,
+                    `${botHero.name} (Bot) đã giành ưu thế trận này`,
+                    `${botHero.name} (Bot) won this match`
+                  )}
             </p>
 
             {/* Match Stats */}
             <div className="mt-6 grid grid-cols-3 gap-2.5">
-              <div className="rounded-xl bg-slate-950/55 border border-white/10 p-3">
-                <CheckCircle2 className="w-4 h-4 mx-auto text-emerald-400 mb-1" />
-                <div className="text-lg font-bold tabular-nums text-white">
-                  {correctCount}
+              <div className="rounded-xl border border-white/10 bg-slate-950/55 p-3">
+                <CheckCircle2 className="mx-auto mb-1 h-4 w-4 text-emerald-400" />
+                <div className="text-lg font-bold tabular-nums text-white">{correctCount}</div>
+                <div className="text-[11px] text-cyan-200/70">
+                  {tr(lang, 'Số câu đúng', 'Correct')}
                 </div>
-                <div className="text-[11px] text-cyan-200/70">Số câu đúng</div>
               </div>
 
-              <div className="rounded-xl bg-slate-950/55 border border-white/10 p-3">
-                <Clock className="w-4 h-4 mx-auto text-cyan-300 mb-1" />
+              <div className="rounded-xl border border-white/10 bg-slate-950/55 p-3">
+                <Clock className="mx-auto mb-1 h-4 w-4 text-cyan-300" />
                 <div className="text-lg font-bold tabular-nums text-white">
                   {formatTime(elapsedSec)}
                 </div>
-                <div className="text-[11px] text-cyan-200/70">Tổng thời gian</div>
+                <div className="text-[11px] text-cyan-200/70">
+                  {tr(lang, 'Tổng thời gian', 'Total Time')}
+                </div>
               </div>
 
-              <div className="rounded-xl bg-slate-950/55 border border-white/10 p-3">
-                <Sparkles className="w-4 h-4 mx-auto text-amber-300 mb-1" />
+              <div className="rounded-xl border border-white/10 bg-slate-950/55 p-3">
+                <Sparkles className="mx-auto mb-1 h-4 w-4 text-amber-300" />
                 <div className="text-lg font-bold tabular-nums text-amber-300">
                   +{earnedPoints}
                 </div>
-                <div className="text-[11px] text-cyan-200/70">Điểm nhận được</div>
+                <div className="text-[11px] text-cyan-200/70">
+                  {tr(lang, 'Điểm nhận được', 'Points Earned')}
+                </div>
               </div>
             </div>
 
@@ -1087,18 +1168,18 @@ export default function BattleScreen({
               <button
                 type="button"
                 onClick={handleRematch}
-                className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-bold text-sm bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition-colors shadow-lg cursor-pointer"
+                className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-slate-950 shadow-lg transition-colors hover:bg-emerald-400"
               >
-                <RotateCcw className="w-4 h-4" />
-                <span>Chơi lại</span>
+                <RotateCcw className="h-4 w-4" />
+                <span>{tr(lang, 'Chơi lại', 'Play Again')}</span>
               </button>
               <button
                 type="button"
                 onClick={handleExit}
-                className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-bold text-sm bg-white/10 hover:bg-white/20 border border-white/15 text-white transition-colors cursor-pointer"
+                className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-white/20"
               >
-                <Home className="w-4 h-4" />
-                <span>Về sảnh</span>
+                <Home className="h-4 w-4" />
+                <span>{tr(lang, 'Về sảnh', 'Back to Lobby')}</span>
               </button>
             </div>
           </div>
