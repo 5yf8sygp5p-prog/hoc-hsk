@@ -18,6 +18,12 @@ import {
   toggleWordBookmark,
   toggleSentenceBookmark,
 } from './data/bookmarksStore';
+import {
+  loadSrsMap,
+  saveSrsMap,
+  rateWordSrs,
+  getSrsStats,
+} from './data/srsStore';
 import { getVoiceSettings, saveVoiceSettings } from './utils/speech';
 import Sidebar from './components/Sidebar';
 import RoadmapTab from './components/RoadmapTab';
@@ -52,6 +58,14 @@ export default function App() {
     }
   });
 
+  const [hskVersion, setHskVersion] = useState(() => {
+    try {
+      return window.localStorage.getItem('hsk1_version_v1') || '3.0';
+    } catch {
+      return '3.0';
+    }
+  });
+
   const [voiceSettings, setVoiceSettings] = useState(() => getVoiceSettings());
 
   const [screen, setScreen] = useState('lobby'); // 'lobby' | 'battle'
@@ -64,6 +78,8 @@ export default function App() {
 
   const [progress, setProgress] = useState(() => loadProgress(getProgressStorageKey(loadUser())));
   const [bookmarks, setBookmarks] = useState(() => loadBookmarks(loadUser()));
+  const [srsMap, setSrsMap] = useState(() => loadSrsMap(loadUser()));
+  const [explorerIntent, setExplorerIntent] = useState(null);
   const [toastMessage, setToastMessage] = useState(null);
   const [pvp, setPvp] = useState(null); // { code, role, room, oppName, oppHeroId } | null
 
@@ -71,7 +87,10 @@ export default function App() {
 
   const storageKey = useMemo(() => getProgressStorageKey(user), [user]);
   const localizedHeroes = useMemo(() => getHeroClasses(lang), [lang]);
-  const localizedScopes = useMemo(() => getBattleScopes(lang), [lang]);
+  const localizedScopes = useMemo(
+    () => getBattleScopes(lang, hskVersion),
+    [lang, hskVersion]
+  );
 
   useEffect(() => {
     document.title =
@@ -79,8 +98,8 @@ export default function App() {
     document.documentElement.lang = lang === 'en' ? 'en' : 'vi';
   }, [lang]);
 
-  // Dynamically localize all 150 HSK 1 words for Việt-Trung or English-Chinese
-  const localizedWords = useMemo(() => {
+  // Dynamically localize all 500 HSK 1 words and filter by HSK 2.0 (150) vs HSK 3.0 (500)
+  const localizedAllWords = useMemo(() => {
     if (lang === 'en') {
       return hsk1Words.map((w) => ({
         ...w,
@@ -90,6 +109,41 @@ export default function App() {
     }
     return hsk1Words;
   }, [lang]);
+
+  const localizedWords = useMemo(() => {
+    if (hskVersion === '2.0') {
+      return localizedAllWords.filter((w) => w.version === '2.0' || w.lesson <= 15);
+    }
+    return localizedAllWords;
+  }, [localizedAllWords, hskVersion]);
+
+  const srsStats = useMemo(
+    () => getSrsStats(localizedWords, srsMap),
+    [localizedWords, srsMap]
+  );
+
+  const handleChangeHskVersion = (nextVer) => {
+    setHskVersion(nextVer);
+    setSelectedScopeId('all');
+    try {
+      window.localStorage.setItem('hsk1_version_v1', nextVer);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleRateSrs = (wordId, rating) => {
+    setSrsMap((prev) => {
+      const next = rateWordSrs(prev, wordId, rating);
+      saveSrsMap(next, user);
+      return next;
+    });
+  };
+
+  const handleStartSrsReview = (dueOnly = true) => {
+    setActiveTab('explore');
+    setExplorerIntent({ subMode: 'flashcard', dueOnly, nonce: Date.now() });
+  };
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -134,6 +188,7 @@ export default function App() {
     const merged = hasAccountData ? existingAccountProgress : saveProgress(progress, userKey);
     setProgress(merged);
     setBookmarks(loadBookmarks(loggedInUser));
+    setSrsMap(loadSrsMap(loggedInUser));
     setIsAuthModalOpen(false);
     showToast(
       tr(
@@ -162,6 +217,7 @@ export default function App() {
     setUser(null);
     setProgress(loadProgress(getProgressStorageKey(null)));
     setBookmarks(loadBookmarks(null));
+    setSrsMap(loadSrsMap(null));
     showToast(
       tr(
         lang,
@@ -360,6 +416,7 @@ export default function App() {
             activeTab={activeTab}
             onTabChange={setActiveTab}
             totalWords={localizedWords.length}
+            totalDays={hskVersion === '2.0' ? 15 : 30}
             completedDaysCount={progress.completedDays.length}
             savedCount={savedTotalCount}
             lang={lang}
@@ -381,6 +438,7 @@ export default function App() {
                 <RoadmapTab
                   words={localizedWords}
                   lang={lang}
+                  hskVersion={hskVersion}
                   progress={progress}
                   bookmarks={bookmarks}
                   onToggleWordBookmark={handleToggleWordBookmark}
@@ -393,9 +451,14 @@ export default function App() {
                 <Explorer
                   words={localizedWords}
                   lang={lang}
+                  hskVersion={hskVersion}
+                  onChangeHskVersion={handleChangeHskVersion}
                   bookmarks={bookmarks}
                   onToggleWordBookmark={handleToggleWordBookmark}
                   onToggleSentenceBookmark={handleToggleSentenceBookmark}
+                  srsMap={srsMap}
+                  onRateSrs={handleRateSrs}
+                  launchIntent={explorerIntent}
                 />
               )}
 
@@ -416,6 +479,10 @@ export default function App() {
                 <Lobby
                   words={localizedWords}
                   lang={lang}
+                  hskVersion={hskVersion}
+                  onChangeHskVersion={handleChangeHskVersion}
+                  dueCount={srsStats.dueCount}
+                  onStartSrsReview={handleStartSrsReview}
                   selectedScopeId={selectedScopeId}
                   onSelectScope={(id) => {
                     setCustomBattleDay(null);

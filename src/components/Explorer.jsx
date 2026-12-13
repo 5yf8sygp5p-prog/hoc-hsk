@@ -4,6 +4,7 @@ import {
   BookOpen,
   GraduationCap,
   Headphones,
+  Keyboard,
   Layers,
   MessageSquare,
   Mic,
@@ -21,9 +22,8 @@ import { speakChinese } from '../utils/speech';
 import FlashcardMode from './study/FlashcardMode';
 import PracticeQuizMode from './study/PracticeQuizMode';
 import MatchingGameMode from './study/MatchingGameMode';
+import DictationMode from './study/DictationMode';
 import ShadowingMode from './study/ShadowingMode';
-
-const LESSONS = Array.from({ length: 15 }, (_, idx) => idx + 1);
 
 const WORD_ORDER_BLOCK_STYLES = [
   'border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]',
@@ -37,16 +37,42 @@ const WORD_ORDER_BLOCK_STYLES = [
 export default function Explorer({
   words = [],
   lang = 'vi',
+  hskVersion = '3.0',
+  onChangeHskVersion,
   bookmarks = { wordIds: [], sentences: [] },
   onToggleWordBookmark,
   onToggleSentenceBookmark,
+  srsMap = {},
+  onRateSrs,
+  launchIntent = null,
 }) {
   const [activeSubMode, setActiveSubMode] = useState('vocab');
+  const [dueOnlyFlag, setDueOnlyFlag] = useState(false);
   const [selectedLesson, setSelectedLesson] = useState('all');
   const [vocabSectionView, setVocabSectionView] = useState('both');
   const [grammarBrowseLesson, setGrammarBrowseLesson] = useState(1);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeWord, setActiveWord] = useState(null);
+
+  const LESSONS = useMemo(
+    () => Array.from({ length: hskVersion === '2.0' ? 15 : 30 }, (_, idx) => idx + 1),
+    [hskVersion]
+  );
+
+  useEffect(() => {
+    if (hskVersion === '2.0' && selectedLesson !== 'all' && selectedLesson > 15) {
+      setSelectedLesson('all');
+      setGrammarBrowseLesson(1);
+    }
+  }, [hskVersion, selectedLesson]);
+
+  useEffect(() => {
+    if (launchIntent?.subMode) {
+      setActiveSubMode(launchIntent.subMode);
+      setDueOnlyFlag(Boolean(launchIntent.dueOnly));
+      if (launchIntent.dueOnly) setSelectedLesson('all');
+    }
+  }, [launchIntent]);
 
   const savedWordSet = useMemo(() => new Set(bookmarks.wordIds || []), [bookmarks.wordIds]);
   const localizedLessons = useMemo(() => getLocalizedLessons(lang), [lang]);
@@ -60,8 +86,13 @@ export default function Explorer({
       },
       {
         id: 'flashcard',
-        label: tr(lang, 'Flashcard lật thẻ', '3D Flashcards'),
+        label: tr(lang, 'Flashcard SRS', 'SRS Flashcards'),
         icon: Layers,
+      },
+      {
+        id: 'dictation',
+        label: tr(lang, 'Nghe chép (Dictation)', 'Dictation'),
+        icon: Keyboard,
       },
       {
         id: 'practice',
@@ -148,12 +179,41 @@ export default function Explorer({
       <section className="rounded-[14px] border border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-sm">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-[#059669]">
-              <GraduationCap className="h-3.5 w-3.5" />
-              {tr(
-                lang,
-                `Trung tâm Ôn tập HSK 1 · ${words.length} từ / 15 bài`,
-                `HSK 1 Review Hub · ${words.length} Words / 15 Lessons`
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-[#059669]">
+                <GraduationCap className="h-3.5 w-3.5" />
+                {tr(
+                  lang,
+                  `HSK 1 (${hskVersion}) · ${words.length} từ / ${LESSONS.length} bài`,
+                  `HSK 1 (${hskVersion}) · ${words.length} Words / ${LESSONS.length} Lessons`
+                )}
+              </div>
+
+              {onChangeHskVersion && (
+                <div className="inline-flex rounded-full border border-[#E2E8F0] bg-[#F8FAFC] p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => onChangeHskVersion('2.0')}
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold transition ${
+                      hskVersion === '2.0'
+                        ? 'bg-[#10B981] text-white shadow-xs'
+                        : 'text-[#64748B] hover:text-[#1E293B]'
+                    }`}
+                  >
+                    HSK 2.0 (150)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onChangeHskVersion('3.0')}
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold transition ${
+                      hskVersion === '3.0'
+                        ? 'bg-[#10B981] text-white shadow-xs'
+                        : 'text-[#64748B] hover:text-[#1E293B]'
+                    }`}
+                  >
+                    HSK 3.0 (500)
+                  </button>
+                </div>
               )}
             </div>
             <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#1E293B]">
@@ -603,11 +663,24 @@ export default function Explorer({
         </div>
       )}
 
-      {/* SUB-MODE 2: FLASHCARDS */}
+      {/* SUB-MODE 2: FLASHCARDS (SRS) */}
       {activeSubMode === 'flashcard' && (
         <FlashcardMode
           words={lessonWords}
           scopeLabel={scopeLabel}
+          lang={lang}
+          savedWordIds={bookmarks.wordIds}
+          onToggleWordBookmark={onToggleWordBookmark}
+          srsMap={srsMap}
+          onRateSrs={onRateSrs}
+          initialDueOnly={dueOnlyFlag}
+        />
+      )}
+
+      {/* SUB-MODE 2B: DICTATION (PINYIN + HANZI TILES) */}
+      {activeSubMode === 'dictation' && (
+        <DictationMode
+          words={lessonWords}
           lang={lang}
           savedWordIds={bookmarks.wordIds}
           onToggleWordBookmark={onToggleWordBookmark}

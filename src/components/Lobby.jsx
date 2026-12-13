@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import {
   CheckCircle2,
+  Clock,
   Info,
   Sparkles,
   Swords,
   Trophy,
   Users,
-  X,
 } from 'lucide-react';
 import {
   getBattleScopes,
@@ -44,6 +44,10 @@ const AVATAR_RING_STYLES = {
 export default function Lobby({
   words = [],
   lang = 'vi',
+  hskVersion = '3.0',
+  onChangeHskVersion,
+  dueCount = 0,
+  onStartSrsReview,
   selectedScopeId,
   onSelectScope,
   selectedHeroId,
@@ -54,7 +58,7 @@ export default function Lobby({
 }) {
   const [isFriendModalOpen, setIsFriendModalOpen] = useState(false);
 
-  const scopes = useMemo(() => getBattleScopes(lang), [lang]);
+  const scopes = useMemo(() => getBattleScopes(lang, hskVersion), [lang, hskVersion]);
   const heroes = useMemo(() => getHeroClasses(lang), [lang]);
   const rules = useMemo(() => getGameRules(lang), [lang]);
   const sampleLeaderboard = useMemo(() => getLeaderboard(lang), [lang]);
@@ -101,15 +105,80 @@ export default function Lobby({
           </div>
         )}
 
-        {/* 1. Question Scope */}
+        {/* Today's SRS Due Review Card */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-amber-200 bg-gradient-to-r from-amber-50 via-[#FFFBEB] to-white px-4 py-3">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-600">
+              <Clock className="h-5 w-5" />
+            </span>
+            <div>
+              <p className="text-sm font-extrabold text-[#1E293B]">
+                {tr(
+                  lang,
+                  `Hôm nay cần ôn: ${dueCount} từ`,
+                  `Due for review today: ${dueCount} words`
+                )}
+              </p>
+              <p className="text-xs text-[#64748B]">
+                {dueCount > 0
+                  ? tr(
+                      lang,
+                      'Ôn nhanh Flashcard SRS để ghi nhớ bền vững trước khi quên.',
+                      'Review due SRS flashcards before you forget them.'
+                    )
+                  : tr(
+                      lang,
+                      'Chưa có từ quá hạn! Bấm mở Flashcard SRS để bắt đầu lên lịch ôn.',
+                      'No overdue cards! Open SRS Flashcards to schedule new words.'
+                    )}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onStartSrsReview?.(dueCount > 0)}
+            className="shrink-0 rounded-[10px] bg-amber-500 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-amber-600"
+          >
+            {dueCount > 0
+              ? tr(lang, `Ôn ngay (${dueCount})`, `Review Now (${dueCount})`)
+              : tr(lang, 'Mở Flashcard SRS', 'Open SRS Deck')}
+          </button>
+        </div>
+
+        {/* 1. Question Scope + HSK 2.0 / 3.0 Filter */}
         <div>
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-extrabold text-[#1E293B]">
               {tr(lang, 'Chọn trình độ câu hỏi', 'Select Question Scope')}
             </h2>
-            <span className="text-xs font-medium text-[#64748B]">
-              {tr(lang, 'Phạm vi từ vựng HSK 1', 'HSK 1 Vocabulary Pool')}
-            </span>
+
+            {onChangeHskVersion && (
+              <div className="inline-flex rounded-full border border-[#E2E8F0] bg-[#F8FAFC] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => onChangeHskVersion('2.0')}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                    hskVersion === '2.0'
+                      ? 'bg-[#10B981] text-white shadow-xs'
+                      : 'text-[#64748B] hover:text-[#1E293B]'
+                  }`}
+                >
+                  HSK 2.0 (150)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onChangeHskVersion('3.0')}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                    hskVersion === '3.0'
+                      ? 'bg-[#10B981] text-white shadow-xs'
+                      : 'text-[#64748B] hover:text-[#1E293B]'
+                  }`}
+                >
+                  HSK 3.0 (500)
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">

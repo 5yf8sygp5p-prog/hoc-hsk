@@ -16,7 +16,8 @@ import { tr } from '../data/i18n.js';
 export default function Sidebar({
   activeTab,
   onTabChange,
-  totalWords = 150,
+  totalWords = 500,
+  totalDays = 30,
   completedDaysCount = 0,
   savedCount = 0,
   lang = 'vi',
@@ -31,7 +32,7 @@ export default function Sidebar({
       label: tr(lang, 'Lộ trình học', 'Daily Roadmap'),
       short: tr(lang, 'Lộ trình', 'Roadmap'),
       icon: CalendarCheck,
-      badge: `${completedDaysCount}/15`,
+      badge: `${completedDaysCount}/${totalDays}`,
     },
     {
       id: 'explore',
@@ -80,7 +81,7 @@ export default function Sidebar({
             {tr(lang, 'Học HSK 1', 'Learn HSK 1')}
           </h1>
           <p className="truncate text-[11px] font-medium text-[#64748B]">
-            {tr(lang, 'Tiếng Trung 150 từ', '150 Essential Words')}
+            {tr(lang, `Tiếng Trung ${totalWords} từ`, `${totalWords} Essential Words`)}
           </p>
         </div>
       </div>

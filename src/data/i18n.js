@@ -23,6 +23,21 @@ export const LESSON_TITLES_EN = {
   13: 'Weather & Communication',
   14: 'Hobbies & Lifestyle',
   15: 'Travel & Transport',
+  16: 'Social & Politeness',
+  17: 'Family & Relationships',
+  18: 'Body & Health',
+  19: 'Time & Schedule',
+  20: 'Food & Dining',
+  21: 'Shopping & Money',
+  22: 'Home & Objects',
+  23: 'Transport & Directions',
+  24: 'School & Study',
+  25: 'Work & Career',
+  26: 'Tech & Media',
+  27: 'Hobbies & Sports',
+  28: 'Weather & Nature',
+  29: 'Emotions & Qualities',
+  30: 'Verbs & Connectors',
 };
 
 export function getLessonTitle(lessonNum, lang = 'vi') {
@@ -30,7 +45,23 @@ export function getLessonTitle(lessonNum, lang = 'vi') {
   return LESSON_TITLES[lessonNum] || `Bài ${lessonNum}`;
 }
 
-export function getBattleScopes(lang = 'vi') {
+export function getBattleScopes(lang = 'vi', hskVersion = '3.0') {
+  if (hskVersion === '3.0') {
+    if (lang === 'en') {
+      return [
+        { id: 'lesson-1-10', label: 'Lessons 1 – 10', subtitle: 'HSK 2.0 Core Basics', minLesson: 1, maxLesson: 10 },
+        { id: 'lesson-11-20', label: 'Lessons 11 – 20', subtitle: 'Daily Life, Health & Dining', minLesson: 11, maxLesson: 20 },
+        { id: 'lesson-21-30', label: 'Lessons 21 – 30', subtitle: 'Work, Tech, Nature & Connectors', minLesson: 21, maxLesson: 30 },
+        { id: 'all', label: 'All HSK 3.0 (500 Words)', subtitle: 'Full 30-Lesson Challenge', minLesson: 1, maxLesson: 30 },
+      ];
+    }
+    return [
+      { id: 'lesson-1-10', label: 'Bài 1 – 10', subtitle: 'Nền tảng giao tiếp cốt lõi', minLesson: 1, maxLesson: 10 },
+      { id: 'lesson-11-20', label: 'Bài 11 – 20', subtitle: 'Đời sống, Sức khỏe & Ẩm thực', minLesson: 11, maxLesson: 20 },
+      { id: 'lesson-21-30', label: 'Bài 21 – 30', subtitle: 'Công việc, Công nghệ & Thiên nhiên', minLesson: 21, maxLesson: 30 },
+      { id: 'all', label: 'Toàn bộ HSK 3.0 (500 từ)', subtitle: 'Thử thách trọn bộ 30 bài', minLesson: 1, maxLesson: 30 },
+    ];
+  }
   if (lang !== 'en') return BATTLE_SCOPES;
   return [
     {
@@ -56,7 +87,7 @@ export function getBattleScopes(lang = 'vi') {
     },
     {
       id: 'all',
-      label: 'All HSK 1 (150 Words)',
+      label: 'All HSK 2.0 (150 Words)',
       subtitle: 'Full 15-Lesson Challenge',
       minLesson: 1,
       maxLesson: 15,

@@ -16,8 +16,6 @@ import { getLocalizedLessons } from '../data/hsk1Lessons';
 import { getPinyinBasics, tr } from '../data/i18n';
 import { speakChinese } from '../utils/speech';
 
-const DAYS = Array.from({ length: 15 }, (_, i) => i + 1);
-
 const WORD_ORDER_STYLES = [
   'border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]',
   'border-[#BFDBFE] bg-[#EFF6FF] text-[#1E40AF]',
@@ -30,11 +28,16 @@ export default function RoadmapTab({
   words = [],
   progress,
   lang = 'vi',
+  hskVersion = '3.0',
   bookmarks = { wordIds: [], sentences: [] },
   onToggleWordBookmark,
   onToggleDayComplete,
   onPracticeDayInBattle,
 }) {
+  const DAYS = useMemo(
+    () => Array.from({ length: hskVersion === '2.0' ? 15 : 30 }, (_, i) => i + 1),
+    [hskVersion]
+  );
   const safeProgress = progress || {
     stars: 0,
     completedDays: [],

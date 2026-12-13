@@ -14,6 +14,21 @@ export const LESSON_TITLES = {
   13: 'Thời tiết & Giao tiếp',
   14: 'Sở thích & Đời sống',
   15: 'Đi lại & Du lịch',
+  16: 'Giao tiếp & Xã giao',
+  17: 'Gia đình & Mối quan hệ',
+  18: 'Cơ thể & Sức khỏe',
+  19: 'Thời gian & Lịch trình',
+  20: 'Ăn uống & Nhà hàng',
+  21: 'Mua sắm & Tiền bạc',
+  22: 'Nhà cửa & Đồ dùng',
+  23: 'Giao thông & Phương hướng',
+  24: 'Trường học & Học tập',
+  25: 'Công việc & Nghề nghiệp',
+  26: 'Công nghệ & Internet',
+  27: 'Sở thích & Thể thao',
+  28: 'Thời tiết & Thiên nhiên',
+  29: 'Cảm xúc & Tính cách',
+  30: 'Hành động & Liên từ',
 };
 
 export const BATTLE_SCOPES = [

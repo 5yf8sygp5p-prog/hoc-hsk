@@ -1,4 +1,5 @@
 import { HSK1_LESSONS_EN } from './hsk1LessonsEn';
+import { getExtraLessons } from './hsk30LessonsExtra';
 
 export const HSK1_LESSONS = [
   {
@@ -1092,7 +1093,8 @@ export const HSK1_LESSONS = [
 ];
 
 export function getLocalizedLessons(lang = 'vi') {
-  return lang === 'en' ? HSK1_LESSONS_EN : HSK1_LESSONS;
+  const base = lang === 'en' ? HSK1_LESSONS_EN : HSK1_LESSONS;
+  return [...base, ...getExtraLessons(lang)];
 }
 
 export function getLessonGuide(lessonNumber, lang = 'vi') {

@@ -14,12 +14,14 @@ import {
 import { SHADOWING_LESSONS } from '../../data/shadowingLessons';
 import { speakChinese, stopSpeaking } from '../../utils/speech';
 import { tr } from '../../data/i18n';
+import YouTubeShadowingPlayer from './YouTubeShadowingPlayer';
 
 export default function ShadowingMode({
   lang = 'vi',
   bookmarks,
   onToggleSentenceBookmark,
 }) {
+  const [shadowSource, setShadowSource] = useState('youtube'); // 'youtube' | 'audio'
   const [selectedLessonId, setSelectedLessonId] = useState(SHADOWING_LESSONS[0].id);
   const [speed, setSpeed] = useState(0.9);
   const [showPinyin, setShowPinyin] = useState(true);
@@ -143,6 +145,43 @@ export default function ShadowingMode({
 
   return (
     <div className="space-y-5">
+      {/* Source Mode Toggle: YouTube Synced vs Audio Dialogues */}
+      <div className="inline-flex rounded-full border border-[#E2E8F0] bg-white p-1 shadow-xs">
+        <button
+          type="button"
+          onClick={() => {
+            stopPlayAll();
+            setShadowSource('youtube');
+          }}
+          className={`rounded-full px-4 py-1.5 text-xs font-bold transition ${
+            shadowSource === 'youtube'
+              ? 'bg-[#10B981] text-white shadow-sm'
+              : 'text-[#475569] hover:text-[#1E293B]'
+          }`}
+        >
+          🎬 {tr(lang, 'YouTube Shadowing (Đồng bộ câu)', 'YouTube Shadowing (Synced)')}
+        </button>
+        <button
+          type="button"
+          onClick={() => setShadowSource('audio')}
+          className={`rounded-full px-4 py-1.5 text-xs font-bold transition ${
+            shadowSource === 'audio'
+              ? 'bg-[#10B981] text-white shadow-sm'
+              : 'text-[#475569] hover:text-[#1E293B]'
+          }`}
+        >
+          🎧 {tr(lang, 'Hội thoại giọng chuẩn (6 bài)', 'Studio Audio Dialogues (6)')}
+        </button>
+      </div>
+
+      {shadowSource === 'youtube' ? (
+        <YouTubeShadowingPlayer
+          lang={lang}
+          bookmarks={bookmarks}
+          onToggleSentenceBookmark={onToggleSentenceBookmark}
+        />
+      ) : (
+      <>
       {/* Lesson Picker Strip */}
       <div className="rounded-[12px] border border-[#E2E8F0] bg-white p-5 shadow-sm">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -393,6 +432,8 @@ export default function ShadowingMode({
           })}
         </div>
       </div>
+      </>
+      )}
     </div>
   );
 }
