@@ -22,10 +22,10 @@ export default function Topbar({
 }) {
   const tabTitles = {
     home: tr(lang, 'Trang chủ', 'Dashboard'),
-    study: tr(lang, 'Học & Ôn HSK 1', 'Learn & Review'),
-    pinyin: tr(lang, 'Bảng Pinyin tương tác', 'Interactive Pinyin'),
-    shadowing: tr(lang, 'Luyện Shadowing', 'YouTube Shadowing'),
-    battle: tr(lang, 'Đấu trí 3D', '3D Battle Arena'),
+    study: tr(lang, 'Học & Ôn', 'Study Hub'),
+    pinyin: tr(lang, 'Bảng Pinyin', 'Pinyin Chart'),
+    shadowing: 'Shadowing',
+    battle: tr(lang, 'Đấu trí 3D', '3D Arena'),
   };
 
   return (

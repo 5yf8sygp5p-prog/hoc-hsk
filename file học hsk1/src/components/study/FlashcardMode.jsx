@@ -11,7 +11,7 @@ import {
   Star,
   Volume2,
 } from 'lucide-react';
-import { speakChinese } from '../../utils/speech';
+import { preloadChineseAudio, speakChinese } from '../../utils/speech';
 import { tr } from '../../data/i18n';
 import { getDueWords } from '../../data/srsStore';
 import TonePinyin from '../TonePinyin';
@@ -65,6 +65,19 @@ export default function FlashcardMode({
   const currentWord = deck[safeIndex] || null;
   const isCurrentStarred = currentWord ? savedSet.has(currentWord.id) : false;
   const currentSrs = currentWord ? srsMap[currentWord.id] : null;
+
+  // Preload current + next flashcard MP3s for instant playback
+  useEffect(() => {
+    const toPreload = [];
+    if (currentWord) {
+      toPreload.push(currentWord.hanzi, currentWord.example_hanzi);
+    }
+    const nextWord = deck.length > 1 ? deck[(safeIndex + 1) % deck.length] : null;
+    if (nextWord) {
+      toPreload.push(nextWord.hanzi);
+    }
+    if (toPreload.length > 0) preloadChineseAudio(toPreload);
+  }, [currentWord, deck, safeIndex]);
 
   const masteredInScope = useMemo(() => {
     let count = 0;
