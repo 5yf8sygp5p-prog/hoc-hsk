@@ -119,7 +119,7 @@ export class BattleArena {
     this.scene = new THREE.Scene();
 
     this.camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 120);
-    this._updateCameraForAspect(width / height);
+    this._updateCameraForAspect(width / height, height);
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -142,11 +142,15 @@ export class BattleArena {
     this.container.appendChild(canvas);
   }
 
-  _updateCameraForAspect(aspect) {
-    // Pull camera back gently on narrow portrait screens so both fighters stay framed
-    const zoomAdjust = aspect < 1.15 ? (1.15 - aspect) * 4.2 : 0;
-    this._baseCameraPos.set(0, 3.45 + zoomAdjust * 0.25, 8.75 + zoomAdjust);
-    this._baseCameraLookAt.set(0, 1.38, -0.45);
+  _updateCameraForAspect(aspect, height = 800) {
+    // Pull the camera back on narrow screens so both fighters stay inside the frame, and aim
+    // lower so the fighters sit in the upper part of the screen (above the question panel).
+    const dist = aspect < 1.13 ? Math.max(8.75, 9.9 / aspect) : 8.75;
+    let shift = aspect < 1.15 ? Math.min(3.6, (1.15 - aspect) * 5) : 0;
+    if (height < 520) shift = Math.max(shift, 1.15);
+    else if (height < 700 && aspect > 1.15) shift = Math.max(shift, 0.45);
+    this._baseCameraPos.set(0, 3.45 + shift * 0.15, dist);
+    this._baseCameraLookAt.set(0, 1.38 - shift, -0.45);
     this.camera.position.copy(this._baseCameraPos);
     this.camera.lookAt(this._baseCameraLookAt);
   }
@@ -529,7 +533,7 @@ export class BattleArena {
       const w = this.container.clientWidth || 800;
       const h = this.container.clientHeight || 500;
       this.camera.aspect = w / h;
-      this._updateCameraForAspect(w / h);
+      this._updateCameraForAspect(w / h, h);
       this.camera.updateProjectionMatrix();
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       this.renderer.setSize(w, h, false);

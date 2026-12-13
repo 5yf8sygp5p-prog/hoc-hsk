@@ -18,6 +18,7 @@ import soundEngine from '../audio/soundEngine';
 import rawHsk1Words from '../data/hsk1.json';
 import { speakChinese } from '../utils/speech';
 import { tr } from '../data/i18n';
+import { submitCorrectAnswer, submitDone, subscribeRoom } from '../utils/firestoreService';
 
 const MAX_HP = 100;
 const QUESTION_DURATION_MS = 10000;
@@ -83,7 +84,7 @@ function shuffleArray(items) {
   return arr;
 }
 
-function buildQuestion(primaryPool, fallbackPool, questionIndex, lastWordId) {
+function buildQuestion(primaryPool, fallbackPool, questionIndex, lastWordId, forcedTarget = null) {
   const source = primaryPool.length > 0 ? primaryPool : fallbackPool;
   let candidates = source;
   if (source.length > 1 && lastWordId != null) {
@@ -91,7 +92,7 @@ function buildQuestion(primaryPool, fallbackPool, questionIndex, lastWordId) {
     if (filtered.length > 0) candidates = filtered;
   }
 
-  const target = candidates[Math.floor(Math.random() * candidates.length)];
+  const target = forcedTarget || candidates[Math.floor(Math.random() * candidates.length)];
   const mode = questionIndex % 2 === 0 ? 'hanzi-to-meaning' : 'meaning-to-hanzi';
 
   const distractors = [];
@@ -146,6 +147,8 @@ export default function BattleScreen({
   savedWordIds = [],
   onToggleWordBookmark,
   onExitToLobby,
+  pvp = null,
+  onMatchEnd,
 }) {
   const playerHero = playerHeroProp || DEFAULT_PLAYER_HERO;
   const botHero = botHeroProp || DEFAULT_BOT_HERO;
@@ -170,6 +173,16 @@ export default function BattleScreen({
 
   const savedSet = useMemo(() => new Set(savedWordIds), [savedWordIds]);
 
+  // 1v1 online mode (null for Bot battles)
+  const pvpRole = pvp?.role || null;
+  const pvpOppRole = pvpRole === 'host' ? 'guest' : 'host';
+  const pvpWords = useMemo(() => {
+    if (!pvp?.room?.questionIds) return [];
+    const byId = new Map(localizedAllWords.map((w) => [w.id, w]));
+    return pvp.room.questionIds.map((id) => byId.get(id)).filter(Boolean);
+  }, [pvp, localizedAllWords]);
+  const botLabel = pvp ? `${pvp.oppName || 'Player'} · ${botHero.name}` : `${botHero.name} (Bot)`;
+
   // Core battle state
   const [phase, setPhase] = useState('matching'); // 'matching' | 'countdown' | 'playing' | 'ko' | 'result'
   const [countdownText, setCountdownText] = useState('3');
@@ -190,6 +203,10 @@ export default function BattleScreen({
   const [isVictory, setIsVictory] = useState(false);
   const [damagePopups, setDamagePopups] = useState([]);
   const [skillCallout, setSkillCallout] = useState(null);
+  const [pvpWaiting, setPvpWaiting] = useState(false);
+  const matchEndSentRef = useRef(false);
+  const lastOppAttacksRef = useRef(pvp?.room?.attacks?.[pvpOppRole] ?? 0);
+  const onMatchEndRef = useRef(onMatchEnd);
 
   // Refs for synchronous access inside timers/callbacks
   const containerRef = useRef(null);
@@ -361,6 +378,20 @@ export default function BattleScreen({
     [botHero, scheduleTimeout, spawnDamagePopup, triggerKO, triggerSkillCallout]
   );
 
+  // Wrong answer / timeout: Bot mode → bot counter-attacks; PvP → just move on
+  const handleMiss = useCallback(
+    (reason) => {
+      if (!pvp) {
+        applyBotAttack(reason);
+        return;
+      }
+      scheduleTimeout(() => {
+        if (phaseRef.current === 'playing') loadNextQuestionRef.current?.();
+      }, 900);
+    },
+    [pvp, applyBotAttack, scheduleTimeout]
+  );
+
   const loadNextQuestion = useCallback(() => {
     if (phaseRef.current !== 'playing') return;
 
@@ -368,8 +399,21 @@ export default function BattleScreen({
     questionResolvedRef.current = false;
     remainingMsRef.current = QUESTION_DURATION_MS;
 
+    if (pvp && questionIndexRef.current >= pvpWords.length) {
+      setPvpWaiting(true);
+      setQuestion(null);
+      submitDone(pvp.code, pvpRole).catch(() => {});
+      return;
+    }
+
     const idx = questionIndexRef.current++;
-    const nextQ = buildQuestion(wordPool, localizedAllWords, idx, lastWordIdRef.current);
+    const nextQ = buildQuestion(
+      pvp ? localizedAllWords : wordPool,
+      localizedAllWords,
+      idx,
+      lastWordIdRef.current,
+      pvp ? pvpWords[idx] : null
+    );
     lastWordIdRef.current = nextQ.target.id;
     questionRef.current = nextQ;
 
@@ -393,7 +437,7 @@ export default function BattleScreen({
         clearQuestionTimers();
         setAnswerFeedback('timeout');
         soundEngine.playWrong();
-        applyBotAttack('timeout');
+        handleMiss('timeout');
         return;
       }
       rafRef.current = window.requestAnimationFrame(tick);
@@ -401,6 +445,7 @@ export default function BattleScreen({
     rafRef.current = window.requestAnimationFrame(tick);
 
     // Schedule Bot AI response (3500-6000ms, ~70% accuracy)
+    if (pvp) return;
     const botDelay = 3500 + Math.random() * 2500;
     botTimeoutRef.current = window.setTimeout(() => {
       botTimeoutRef.current = null;
@@ -414,7 +459,16 @@ export default function BattleScreen({
       setAnswerFeedback('bot-stole');
       applyBotAttack('bot-stole');
     }, botDelay);
-  }, [applyBotAttack, clearQuestionTimers, wordPool, localizedAllWords]);
+  }, [
+    applyBotAttack,
+    handleMiss,
+    clearQuestionTimers,
+    wordPool,
+    localizedAllWords,
+    pvp,
+    pvpWords,
+    pvpRole,
+  ]);
 
   useEffect(() => {
     loadNextQuestionRef.current = loadNextQuestion;
@@ -534,6 +588,24 @@ export default function BattleScreen({
           // Ignore arena error
         }
 
+        if (pvp) {
+          // Online: the server-side counters drive HP; we only animate locally
+          submitCorrectAnswer(pvp.code, pvpRole, dmg).catch(() => {});
+          scheduleTimeout(() => {
+            try {
+              arenaRef.current?.playHit?.('bot');
+            } catch {
+              // Ignore arena error
+            }
+            soundEngine.playHit();
+            spawnDamagePopup('bot', dmg);
+          }, 140);
+          scheduleTimeout(() => {
+            if (phaseRef.current === 'playing') loadNextQuestionRef.current?.();
+          }, 800);
+          return;
+        }
+
         scheduleTimeout(() => {
           try {
             arenaRef.current?.playHit?.('bot');
@@ -560,11 +632,13 @@ export default function BattleScreen({
       } else {
         setAnswerFeedback('wrong');
         soundEngine.playWrong();
-        applyBotAttack('wrong');
+        handleMiss('wrong');
       }
     },
     [
-      applyBotAttack,
+      handleMiss,
+      pvp,
+      pvpRole,
       clearQuestionTimers,
       playerHero,
       scheduleTimeout,
@@ -574,6 +648,66 @@ export default function BattleScreen({
     ]
   );
 
+  useEffect(() => {
+    onMatchEndRef.current = onMatchEnd;
+  }, [onMatchEnd]);
+
+  // Report the result once per match (Elo / leaderboard)
+  useEffect(() => {
+    if (phase === 'ko' && !matchEndSentRef.current) {
+      matchEndSentRef.current = true;
+      onMatchEndRef.current?.({ won: isVictory, correctCount, isPvp: Boolean(pvp) });
+    }
+  }, [phase, isVictory, correctCount, pvp]);
+
+  // PvP: keep HP / attacks / result in sync with the Firestore room
+  useEffect(() => {
+    if (!pvp) return undefined;
+    return subscribeRoom(pvp.code, (room) => {
+      if (!room) return;
+      const myHp = room.hp[pvpRole];
+      const oppHp = room.hp[pvpOppRole];
+      const oppAttacks = room.attacks[pvpOppRole];
+      const dmgTaken = Math.max(0, playerHpRef.current - myHp);
+
+      if (oppAttacks > lastOppAttacksRef.current) {
+        lastOppAttacksRef.current = oppAttacks;
+        if (phaseRef.current === 'playing' || phaseRef.current === 'ko') {
+          triggerSkillCallout('bot', botHero);
+          try {
+            arenaRef.current?.playAttack?.('bot', botHero.id);
+          } catch {
+            // Ignore arena error
+          }
+          soundEngine.playAttack(botHero.id);
+          window.setTimeout(() => {
+            try {
+              arenaRef.current?.playHit?.('player');
+            } catch {
+              // Ignore arena error
+            }
+            soundEngine.playHit();
+            if (dmgTaken > 0) spawnDamagePopup('player', dmgTaken);
+          }, 150);
+        }
+      }
+
+      playerHpRef.current = myHp;
+      botHpRef.current = oppHp;
+      setPlayerHp(myHp);
+      setBotHp(oppHp);
+
+      if (
+        room.status === 'finished' &&
+        phaseRef.current !== 'ko' &&
+        phaseRef.current !== 'result'
+      ) {
+        setPvpWaiting(false);
+        triggerKO(room.winner === pvpRole);
+      }
+    });
+  }, [pvp, pvpRole, pvpOppRole, botHero, triggerKO, triggerSkillCallout, spawnDamagePopup]);
+
   // Rematch handler
   const handleRematch = useCallback(() => {
     clearAllTimers();
@@ -582,6 +716,8 @@ export default function BattleScreen({
     questionIndexRef.current = 0;
     lastWordIdRef.current = null;
     questionResolvedRef.current = false;
+    matchEndSentRef.current = false;
+    setPvpWaiting(false);
 
     setPlayerHp(MAX_HP);
     setBotHp(MAX_HP);
@@ -683,9 +819,9 @@ export default function BattleScreen({
 
       {/* ==================== TOP HUD ==================== */}
       <header className="pointer-events-none absolute inset-x-0 top-0 z-20 px-4 pt-3 sm:px-6 sm:pt-4">
-        <div className="mx-auto flex max-w-6xl items-start justify-between gap-3 sm:gap-5">
+        <div className="mx-auto grid max-w-6xl grid-cols-2 items-start gap-2 sm:flex sm:justify-between sm:gap-5">
           {/* Left: Player HP Panel */}
-          <div className="pointer-events-auto max-w-[340px] flex-1">
+          <div className="pointer-events-auto min-w-0 max-w-[340px] flex-1">
             <div className="mb-1.5 flex items-center justify-between">
               <div className="flex min-w-0 items-center gap-2">
                 <span className="inline-flex items-center justify-center rounded-md border border-emerald-400/30 bg-emerald-500/20 px-2 py-0.5 font-hanzi text-xs font-semibold text-emerald-300">
@@ -714,7 +850,7 @@ export default function BattleScreen({
           </div>
 
           {/* Center: Match Elapsed Timer Pill */}
-          <div className="pointer-events-auto flex shrink-0 flex-col items-center">
+          <div className="pointer-events-auto order-last col-span-2 flex shrink-0 flex-col items-center sm:order-none sm:col-span-1">
             <div
               className="flex items-center gap-2 rounded-full border border-cyan-300/25 px-4 py-1.5 shadow-lg backdrop-blur-md"
               style={{ background: 'rgba(15, 42, 54, 0.85)' }}
@@ -732,15 +868,15 @@ export default function BattleScreen({
           </div>
 
           {/* Right: Bot HP Panel + Utility Buttons */}
-          <div className="pointer-events-auto flex max-w-[380px] flex-1 items-start justify-end gap-2.5 sm:gap-3">
-            <div className="min-w-0 flex-1">
+          <div className="pointer-events-auto flex min-w-0 max-w-[380px] flex-1 flex-col-reverse items-end justify-end gap-1.5 sm:flex-row sm:items-start sm:gap-3">
+            <div className="w-full min-w-0 flex-1">
               <div className="mb-1.5 flex items-center justify-between">
                 <span className="mr-2 shrink-0 text-xs font-bold tabular-nums text-rose-300 drop-shadow sm:text-sm">
                   {botHp}/{MAX_HP}
                 </span>
                 <div className="flex min-w-0 items-center gap-2">
                   <span className="truncate text-sm font-bold text-white drop-shadow sm:text-base">
-                    {botHero.name} (Bot)
+                    {botLabel}
                   </span>
                   <span className="inline-flex items-center justify-center rounded-md border border-rose-400/30 bg-rose-500/20 px-2 py-0.5 font-hanzi text-xs font-semibold text-rose-300">
                     {botHero.hanziTitle}
@@ -868,7 +1004,7 @@ export default function BattleScreen({
             </h2>
             <p className="mt-2 text-sm text-cyan-200/80">
               {playerHero.name} <span className="mx-1.5 font-bold text-amber-300">VS</span>{' '}
-              {botHero.name} (Bot)
+              {botLabel}
             </p>
           </div>
         </div>
@@ -913,9 +1049,9 @@ export default function BattleScreen({
               />
             </div>
 
-            <div className="p-4 sm:p-5">
+            <div className="p-3 sm:p-5 [@media(max-height:520px)]:p-2">
               {/* Question prompt */}
-              <div className="mb-4 text-center">
+              <div className="mb-2 text-center sm:mb-4 [@media(max-height:520px)]:mb-1">
                 <span className="mb-1 inline-block text-[11px] font-semibold uppercase tracking-wider text-cyan-300/85 sm:text-xs">
                   {question.mode === 'hanzi-to-meaning'
                     ? tr(
@@ -1042,7 +1178,7 @@ export default function BattleScreen({
                       type="button"
                       disabled={locked}
                       onClick={() => handleSelectOption(option)}
-                      className={`group relative flex items-center gap-2.5 rounded-xl border px-3.5 py-3 text-left transition-all duration-150 sm:gap-3 sm:px-4 sm:py-3.5 ${btnStyle} ${
+                      className={`group relative flex items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-all duration-150 sm:gap-3 sm:px-4 sm:py-3.5 [@media(max-height:520px)]:py-1.5 ${btnStyle} ${
                         !locked ? 'cursor-pointer active:scale-[0.98]' : 'cursor-default'
                       }`}
                     >
@@ -1069,6 +1205,22 @@ export default function BattleScreen({
                 })}
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {phase === 'playing' && pvpWaiting && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-6 z-20 flex justify-center px-4">
+          <div
+            className="flex items-center gap-2.5 rounded-2xl border border-cyan-300/25 px-5 py-3 text-sm font-semibold text-white shadow-xl backdrop-blur-md"
+            style={{ background: 'rgba(15, 42, 54, 0.92)' }}
+          >
+            <div className="h-4 w-4 animate-spin rounded-full border-2 border-cyan-300/30 border-t-cyan-300" />
+            {tr(
+              lang,
+              'Đã xong hết câu hỏi! Đang chờ đối thủ...',
+              'All questions done! Waiting for your opponent...'
+            )}
           </div>
         </div>
       )}
@@ -1122,13 +1274,13 @@ export default function BattleScreen({
               {isVictory
                 ? tr(
                     lang,
-                    `${playerHero.name} đã đánh bại ${botHero.name} (Bot)`,
-                    `${playerHero.name} defeated ${botHero.name} (Bot)`
+                    `${playerHero.name} đã đánh bại ${botLabel}`,
+                    `${playerHero.name} defeated ${botLabel}`
                   )
                 : tr(
                     lang,
-                    `${botHero.name} (Bot) đã giành ưu thế trận này`,
-                    `${botHero.name} (Bot) won this match`
+                    `${botLabel} đã giành ưu thế trận này`,
+                    `${botLabel} won this match`
                   )}
             </p>
 
@@ -1168,7 +1320,11 @@ export default function BattleScreen({
               <button
                 type="button"
                 onClick={handleRematch}
-                className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-slate-950 shadow-lg transition-colors hover:bg-emerald-400"
+                className={
+                  pvp
+                    ? 'hidden'
+                    : 'inline-flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-slate-950 shadow-lg transition-colors hover:bg-emerald-400'
+                }
               >
                 <RotateCcw className="h-4 w-4" />
                 <span>{tr(lang, 'Chơi lại', 'Play Again')}</span>

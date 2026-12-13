@@ -15,6 +15,19 @@ Web app học trọn bộ **150 từ vựng chuẩn HSK 1 (15 bài)** kết hợ
   - Nhân vật chuyển động mượt, có hiệu ứng **nháy mắt tự nhiên**, **nháy mắt ra chiêu đặc trưng** của từng nhân vật và hiệu ứng hạ gục **"chết sao sao" (K.O. ★)** nổ tung mưa sao 3D kèm vòng sao choáng quanh đầu.
 - **Đăng nhập & Đồng bộ tài khoản thật**: Hỗ trợ đăng ký / đăng nhập tài khoản có mật khẩu lưu riêng tiến độ & danh sách `★`, kết hợp đăng nhập OAuth Google / Facebook (Firebase Auth) và xuất/nhập file sao lưu `.json`.
 
+- **Cài như app (PWA)**: Bấm “Thêm vào màn hình chính” trên điện thoại (hoặc “Cài đặt ứng dụng” trên Chrome/Edge). Link gửi qua Zalo/Messenger có ảnh xem trước đẹp.
+- **Bảng Pinyin tương tác**: 21 thanh mẫu, 36 vận mẫu, 4 thanh điệu — bấm để nghe, kèm ví dụ & giải thích khẩu hình (Việt/Anh).
+- **Bảng xếp hạng thật & Đấu với bạn 1–1 (Firestore)**: ELO/số trận thắng cập nhật theo thời gian thực; tạo phòng bằng mã 6 ký tự rồi đấu cùng bộ 15 câu hỏi, đồng bộ HP và đòn đánh 3D.
+- **Giao diện điện thoại**: thanh điều hướng dưới đáy, khung câu hỏi không che nhân vật.
+
+## Bật tính năng online (Firebase)
+1. Tạo project tại <https://console.firebase.google.com> → thêm **Web app** → copy `apiKey`, `authDomain`, `projectId`, `appId`.
+2. Bật **Authentication → Sign-in method → Anonymous** (và Google/Facebook nếu muốn).
+3. Tạo **Firestore Database**, rồi dán nội dung [`firestore.rules`](firestore.rules) vào tab **Rules** → Publish.
+4. Cấu hình một trong hai cách:
+   - Tạo file `.env` với `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` (khi deploy, thêm các biến này vào Cloudflare → Settings → Variables); hoặc
+   - Mở “Đấu với bạn” trong app và dán cấu hình Firebase (lưu trên trình duyệt).
+
 ## Chạy dự án trên máy
 ```bash
 npm install

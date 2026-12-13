@@ -1,0 +1,157 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+// leaderboards/{monthKey}/players/{uid}   monthKey like "2026-12"
+//   uid:string (== doc id == auth.uid, immutable), nickname:string 1..24,
+//   heroId:'swordsman'|'archer'|'mage'|'monk', elo:int 0..5000,
+//   wins:int>=0, matches:int>=wins, updatedAt:timestamp
+//
+// rooms/{code}   code = 6 chars, A-Z / 2-9
+//   hostId:string(uid, immutable), hostName:string 1..24, hostHero:hero,
+//   guestId:string|null, guestName:string(0..24)|null, guestHero:hero|''|null,
+//   status:'waiting'|'playing'|'finished', questionIds:list<int> 15..20 (immutable),
+//   hp/attacks/correct:map{host:int, guest:int}, done:map{host:bool, guest:bool},
+//   winner:'host'|'guest'|'draw'|null, createdAt:timestamp (immutable)
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Helpers ----------
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+    function validStr(v, minLen, maxLen) {
+      return v is string && v.size() >= minLen && v.size() <= maxLen;
+    }
+    function validInt(v, lo, hi) {
+      return v is int && v >= lo && v <= hi;
+    }
+    function validHero(h) {
+      return h in ['swordsman', 'archer', 'mage', 'monk'];
+    }
+    function changedKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    // ---------- Leaderboard ----------
+    function isValidPlayer(d, uid) {
+      return d.keys().hasOnly(['uid', 'nickname', 'heroId', 'elo', 'wins', 'matches', 'updatedAt']) &&
+             d.keys().hasAll(['uid', 'nickname', 'heroId', 'elo', 'wins', 'matches', 'updatedAt']) &&
+             d.uid == uid &&
+             validStr(d.nickname, 1, 24) &&
+             d.heroId is string && validHero(d.heroId) &&
+             validInt(d.elo, 0, 5000) &&
+             validInt(d.wins, 0, 1000000) &&
+             validInt(d.matches, 0, 1000000) &&
+             d.matches >= d.wins &&
+             d.updatedAt is timestamp;
+    }
+    function validPlayerUpdate() {
+      let o = resource.data;
+      let n = request.resource.data;
+      return n.elo - o.elo <= 50 && o.elo - n.elo <= 50 &&
+             (n.matches - o.matches) in [0, 1] &&
+             (n.wins - o.wins) in [0, 1] &&
+             (n.wins - o.wins) <= (n.matches - o.matches);
+    }
+
+    match /leaderboards/{monthKey}/players/{uid} {
+      allow read: if true;
+      // New entries must start fresh (at most one recorded match).
+      allow create: if isOwner(uid) &&
+                       monthKey.matches('^[0-9]{4}-(0[1-9]|1[0-2])$') &&
+                       isValidPlayer(request.resource.data, uid) &&
+                       request.resource.data.matches <= 1;
+      allow update: if isOwner(uid) &&
+                       isValidPlayer(request.resource.data, uid) &&
+                       validPlayerUpdate();
+      allow delete: if false;
+    }
+
+    // ---------- Rooms ----------
+    function isValidRoom(d) {
+      return d.keys().hasOnly(['hostId', 'hostName', 'hostHero', 'guestId', 'guestName', 'guestHero',
+                               'status', 'questionIds', 'hp', 'attacks', 'correct', 'done',
+                               'winner', 'createdAt']) &&
+             d.keys().hasAll(['hostId', 'hostName', 'hostHero', 'guestId', 'guestName', 'guestHero',
+                              'status', 'questionIds', 'hp', 'attacks', 'correct', 'done',
+                              'winner', 'createdAt']) &&
+             d.hostId is string && d.hostId.size() <= 128 &&
+             validStr(d.hostName, 1, 24) &&
+             d.hostHero is string && validHero(d.hostHero) &&
+             (d.guestId == null || (d.guestId is string && d.guestId.size() <= 128)) &&
+             (d.guestName == null || validStr(d.guestName, 0, 24)) &&
+             (d.guestHero == null || d.guestHero == '' || (d.guestHero is string && validHero(d.guestHero))) &&
+             d.status in ['waiting', 'playing', 'finished'] &&
+             d.questionIds is list && d.questionIds.size() >= 15 && d.questionIds.size() <= 20 &&
+             d.questionIds[0] is int && d.questionIds[d.questionIds.size() - 1] is int &&
+             d.hp is map && d.hp.keys().hasOnly(['host', 'guest']) && d.hp.keys().hasAll(['host', 'guest']) &&
+             validInt(d.hp.host, 0, 100) && validInt(d.hp.guest, 0, 100) &&
+             d.attacks is map && d.attacks.keys().hasOnly(['host', 'guest']) && d.attacks.keys().hasAll(['host', 'guest']) &&
+             validInt(d.attacks.host, 0, 1000) && validInt(d.attacks.guest, 0, 1000) &&
+             d.correct is map && d.correct.keys().hasOnly(['host', 'guest']) && d.correct.keys().hasAll(['host', 'guest']) &&
+             validInt(d.correct.host, 0, 20) && validInt(d.correct.guest, 0, 20) &&
+             d.done is map && d.done.keys().hasOnly(['host', 'guest']) && d.done.keys().hasAll(['host', 'guest']) &&
+             d.done.host is bool && d.done.guest is bool &&
+             (d.winner == null || d.winner in ['host', 'guest', 'draw']) &&
+             d.createdAt is timestamp;
+    }
+    function isParticipant() {
+      return isAuthenticated() &&
+             (request.auth.uid == resource.data.hostId ||
+              (resource.data.guestId != null && request.auth.uid == resource.data.guestId));
+    }
+    // Status may stay the same or go playing -> finished (waiting -> playing only via join).
+    function validStatusStep() {
+      let o = resource.data.status;
+      let n = request.resource.data.status;
+      return n == o || (o == 'playing' && n == 'finished');
+    }
+    function isPlayUpdate() {
+      return isParticipant() &&
+             changedKeys().hasOnly(['hp', 'attacks', 'correct', 'done', 'status', 'winner']) &&
+             validStatusStep();
+    }
+    function isJoin() {
+      let n = request.resource.data;
+      return isAuthenticated() &&
+             resource.data.guestId == null &&
+             resource.data.status == 'waiting' &&
+             request.auth.uid != resource.data.hostId &&
+             changedKeys().hasOnly(['guestId', 'guestName', 'guestHero', 'status']) &&
+             n.guestId == request.auth.uid &&
+             n.status == 'playing' &&
+             n.guestName is string && n.guestHero is string;
+    }
+
+    match /rooms/{code} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() &&
+                       code.matches('^[A-Z2-9]{6}$') &&
+                       isValidRoom(request.resource.data) &&
+                       request.resource.data.hostId == request.auth.uid &&
+                       request.resource.data.status == 'waiting' &&
+                       request.resource.data.guestId == null &&
+                       request.resource.data.hp.host == 100 &&
+                       request.resource.data.hp.guest == 100 &&
+                       request.resource.data.winner == null;
+      allow update: if isValidRoom(request.resource.data) &&
+                       request.resource.data.hostId == resource.data.hostId &&
+                       request.resource.data.questionIds == resource.data.questionIds &&
+                       request.resource.data.createdAt == resource.data.createdAt &&
+                       (isPlayUpdate() || isJoin());
+      allow delete: if isOwner(resource.data.hostId);
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -16,6 +16,8 @@ import {
   tr,
 } from '../data/i18n';
 import { ChibiAvatar } from './ChibiAvatars';
+import FriendBattleModal from './FriendBattleModal';
+import useLeaderboard from '../utils/useLeaderboard';
 
 const CLASS_NAME_TO_ID = {
   Blossom: 'swordsman',
@@ -48,13 +50,21 @@ export default function Lobby({
   onSelectHero,
   user = null,
   onStartBattle,
+  onStartPvp,
 }) {
   const [isFriendModalOpen, setIsFriendModalOpen] = useState(false);
 
   const scopes = useMemo(() => getBattleScopes(lang), [lang]);
   const heroes = useMemo(() => getHeroClasses(lang), [lang]);
   const rules = useMemo(() => getGameRules(lang), [lang]);
-  const leaderboard = useMemo(() => getLeaderboard(lang), [lang]);
+  const sampleLeaderboard = useMemo(() => getLeaderboard(lang), [lang]);
+  const {
+    players: leaderboard,
+    isLive,
+    isEmptyLive,
+    monthKey,
+  } = useLeaderboard(sampleLeaderboard);
+  const [boardYear, boardMonth] = isLive ? monthKey.split('-') : ['2026', '12'];
 
   const scopeWordCounts = useMemo(() => {
     const counts = {};
@@ -271,23 +281,46 @@ export default function Lobby({
           </div>
           <div>
             <h2 className="text-base font-extrabold text-[#1E293B]">
-              {tr(lang, 'Bảng xếp hạng tháng 12/2026', 'Leaderboard · Dec 2026')}
+              {tr(
+                lang,
+                `Bảng xếp hạng tháng ${Number(boardMonth)}/${boardYear}`,
+                `Leaderboard · ${boardMonth}/${boardYear}`
+              )}
             </h2>
-            <p className="text-xs text-[#64748B]">
-              {tr(lang, 'Top 5 cao thủ HSK 1', 'Top 5 HSK 1 Champions')}
+            <p className="flex items-center gap-1.5 text-xs text-[#64748B]">
+              {isLive ? (
+                <>
+                  <span className="relative flex h-2 w-2">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                  </span>
+                  {tr(lang, 'Trực tiếp · Top 5 cao thủ', 'Live · Top 5 champions')}
+                </>
+              ) : (
+                tr(lang, 'Dữ liệu mẫu · Top 5', 'Sample data · Top 5')
+              )}
             </p>
           </div>
         </div>
 
+        {isEmptyLive && (
+          <p className="mt-4 rounded-[10px] bg-[#F8FAFC] p-3 text-center text-sm text-[#64748B]">
+            {tr(
+              lang,
+              'Chưa có ai trên bảng tháng này. Đăng nhập và thắng một trận để lên top!',
+              'Nobody is on the board yet. Sign in and win a match to take the top spot!'
+            )}
+          </p>
+        )}
         <ol className="mt-4 space-y-3">
           {leaderboard.map((player) => {
-            const classId = CLASS_NAME_TO_ID[player.className] || 'swordsman';
+            const classId = player.classId || CLASS_NAME_TO_ID[player.className] || 'swordsman';
             const rankStyle = RANK_BADGE_STYLES[player.rank] || RANK_BADGE_STYLES[5];
             const ringStyle = AVATAR_RING_STYLES[classId] || AVATAR_RING_STYLES.swordsman;
 
             return (
               <li
-                key={player.rank}
+                key={`${player.rank}-${player.name}`}
                 className="flex items-center gap-3 rounded-[10px] border border-[#F1F5F9] bg-[#F8FAFC]/70 p-2.5 transition hover:border-[#E2E8F0] hover:bg-[#F8FAFC]"
               >
                 <span
@@ -305,7 +338,13 @@ export default function Lobby({
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold text-[#1E293B]">{player.name}</p>
                   <p className="truncate text-xs text-[#64748B]">
-                    {player.className} · {player.title}
+                    {player.className} ·{' '}
+                    {player.title ||
+                      tr(
+                        lang,
+                        `${player.wins} thắng / ${player.matches} trận`,
+                        `${player.wins} wins / ${player.matches} matches`
+                      )}
                   </p>
                 </div>
 
@@ -323,54 +362,19 @@ export default function Lobby({
         </ol>
       </aside>
 
-      {/* Play with Friends Modal */}
-      {isFriendModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[2px]"
-          onClick={() => setIsFriendModalOpen(false)}
-          role="dialog"
-          aria-modal="true"
-        >
-          <div
-            className="w-full max-w-sm rounded-[16px] border border-[#E2E8F0] bg-[#FFFFFF] p-6 text-center shadow-xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={() => setIsFriendModalOpen(false)}
-                aria-label={tr(lang, 'Đóng', 'Close')}
-                className="rounded-lg p-1 text-[#94A3B8] transition hover:bg-[#F1F5F9] hover:text-[#1E293B]"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+      <FriendBattleModal
+        isOpen={isFriendModalOpen}
+        onClose={() => setIsFriendModalOpen(false)}
+        lang={lang}
+        user={user}
+        heroId={selectedHeroId}
+        words={words}
+        onStartPvp={(info) => {
+          setIsFriendModalOpen(false);
+          onStartPvp?.(info);
+        }}
+      />
 
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#ECFDF5] text-[#10B981]">
-              <Users className="h-6 w-6" />
-            </div>
-
-            <h3 className="mt-3 text-lg font-extrabold text-[#1E293B]">
-              {tr(lang, 'Tính năng đang phát triển', 'Coming Soon')}
-            </h3>
-            <p className="mt-1.5 text-sm leading-relaxed text-[#64748B]">
-              {tr(
-                lang,
-                'Chế độ tạo phòng và thi đấu trực tiếp cùng bạn bè sẽ sớm ra mắt trong bản cập nhật tiếp theo.',
-                'Private rooms and live PvP battles with friends will arrive in the next update!'
-              )}
-            </p>
-
-            <button
-              type="button"
-              onClick={() => setIsFriendModalOpen(false)}
-              className="mt-5 w-full rounded-[10px] bg-[#10B981] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#059669]"
-            >
-              {tr(lang, 'Đã hiểu', 'Got It')}
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

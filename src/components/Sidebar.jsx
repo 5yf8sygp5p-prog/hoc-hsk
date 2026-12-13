@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   BookOpen,
+  Languages,
   CalendarCheck,
   Swords,
   LogIn,
@@ -28,18 +29,28 @@ export default function Sidebar({
     {
       id: 'roadmap',
       label: tr(lang, 'Lộ trình học', 'Daily Roadmap'),
+      short: tr(lang, 'Lộ trình', 'Roadmap'),
       icon: CalendarCheck,
       badge: `${completedDaysCount}/15`,
     },
     {
       id: 'explore',
       label: tr(lang, 'Khám phá HSK 1', 'Explore HSK 1'),
+      short: tr(lang, 'Khám phá', 'Explore'),
       icon: BookOpen,
       badge: totalWords,
     },
     {
+      id: 'pinyin',
+      label: tr(lang, 'Bảng Pinyin', 'Pinyin Chart'),
+      short: 'Pinyin',
+      icon: Languages,
+      badge: '57',
+    },
+    {
       id: 'my-list',
       label: tr(lang, '★ Mục của tôi', '★ My Stars'),
+      short: tr(lang, '★ Của tôi', '★ Stars'),
       icon: Star,
       badge: savedCount,
       isStar: true,
@@ -47,13 +58,15 @@ export default function Sidebar({
     {
       id: 'battle',
       label: tr(lang, 'Thi đấu', '3D Arena'),
+      short: tr(lang, 'Thi đấu', 'Arena'),
       icon: Swords,
       badge: '3D',
     },
   ];
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 flex w-[220px] flex-col border-r border-[#E2E8F0] bg-[#FFFFFF]">
+    <>
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-[220px] flex-col border-r border-[#E2E8F0] bg-[#FFFFFF] md:flex">
       {/* Brand / Logo */}
       <div className="flex items-center gap-3 border-b border-[#E2E8F0] px-4 py-5">
         <div
@@ -200,5 +213,80 @@ export default function Sidebar({
         )}
       </div>
     </aside>
+
+    {/* ===== Mobile: top bar ===== */}
+    <header className="fixed inset-x-0 top-0 z-30 flex h-14 items-center justify-between border-b border-[#E2E8F0] bg-white/95 px-3 backdrop-blur md:hidden">
+      <div className="flex items-center gap-2.5">
+        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#10B981] to-[#0D9488] text-white shadow-sm">
+          <span className="font-hanzi text-lg font-bold leading-none">汉</span>
+        </div>
+        <span className="text-[15px] font-extrabold tracking-tight text-[#1E293B]">HSK Arena</span>
+      </div>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => onOpenSettings?.()}
+          aria-label={tr(lang, 'Cài đặt', 'Settings')}
+          className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E2E8F0] bg-[#F8FAFC] text-[#10B981]"
+        >
+          <Settings className="h-4 w-4" />
+        </button>
+        {user ? (
+          <button
+            type="button"
+            onClick={() => onOpenAuth?.()}
+            aria-label={user.nickname}
+            className="flex h-9 w-9 items-center justify-center rounded-full text-xs font-extrabold text-white"
+            style={{ backgroundColor: user.avatarColor || getAvatarColor(user.id || user.nickname) }}
+          >
+            {getAvatarInitial(user.nickname)}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onOpenAuth?.()}
+            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#10B981] px-3.5 text-xs font-bold text-white"
+          >
+            <LogIn className="h-3.5 w-3.5" />
+            {tr(lang, 'Đăng nhập', 'Sign In')}
+          </button>
+        )}
+      </div>
+    </header>
+
+    {/* ===== Mobile: bottom navigation ===== */}
+    <nav
+      className="fixed inset-x-0 bottom-0 z-30 flex border-t border-[#E2E8F0] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      aria-label={tr(lang, 'Điều hướng dưới', 'Bottom navigation')}
+    >
+      {navItems.map((item) => {
+        const Icon = item.icon;
+        const isActive = activeTab === item.id;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => onTabChange?.(item.id)}
+            className={`flex min-w-0 flex-1 flex-col items-center gap-0.5 px-1 py-2 text-[10px] font-bold transition ${
+              isActive ? 'text-[#059669]' : 'text-[#64748B]'
+            }`}
+          >
+            <span
+              className={`flex h-7 w-11 items-center justify-center rounded-full transition ${
+                isActive ? 'bg-[#ECFDF5]' : ''
+              }`}
+            >
+              <Icon
+                className={`h-[19px] w-[19px] ${
+                  item.isStar ? 'fill-amber-400 text-amber-500' : isActive ? 'text-[#10B981]' : ''
+                }`}
+              />
+            </span>
+            <span className="w-full truncate text-center">{item.short || item.label}</span>
+          </button>
+        );
+      })}
+    </nav>
+    </>
   );
 }

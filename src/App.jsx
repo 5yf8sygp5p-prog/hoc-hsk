@@ -28,6 +28,9 @@ import BattleScreen from './components/BattleScreen';
 import AuthModal from './components/AuthModal';
 import SettingsModal from './components/SettingsModal';
 import MusicPlayer from './components/MusicPlayer';
+import PinyinChartTab from './components/PinyinChartTab';
+import Footer from './components/Footer';
+import { isFirestoreConfigured, recordMatchResult } from './utils/firestoreService';
 
 const HERO_IDS = ['swordsman', 'archer', 'mage', 'monk'];
 
@@ -62,6 +65,7 @@ export default function App() {
   const [progress, setProgress] = useState(() => loadProgress(getProgressStorageKey(loadUser())));
   const [bookmarks, setBookmarks] = useState(() => loadBookmarks(loadUser()));
   const [toastMessage, setToastMessage] = useState(null);
+  const [pvp, setPvp] = useState(null); // { code, role, room, oppName, oppHeroId } | null
 
   const musicRef = useRef(null);
 
@@ -194,6 +198,15 @@ export default function App() {
   };
 
   const selectedScope = useMemo(() => {
+    if (pvp) {
+      return {
+        id: 'pvp',
+        label: `PvP · ${pvp.code}`,
+        subtitle: '1v1',
+        minLesson: 1,
+        maxLesson: 15,
+      };
+    }
     if (customBattleWords) {
       return {
         id: 'saved-words',
@@ -225,7 +238,7 @@ export default function App() {
       };
     }
     return localizedScopes.find((s) => s.id === selectedScopeId) || localizedScopes[0];
-  }, [selectedScopeId, customBattleDay, customBattleWords, localizedScopes, lang]);
+  }, [selectedScopeId, customBattleDay, customBattleWords, localizedScopes, lang, pvp]);
 
   const selectedHero = useMemo(
     () => localizedHeroes.find((h) => h.id === selectedHeroId) || localizedHeroes[0],
@@ -249,6 +262,7 @@ export default function App() {
   }, [localizedWords, selectedScope, customBattleWords]);
 
   const handleStartBattle = () => {
+    setPvp(null);
     setCustomBattleDay(null);
     setCustomBattleWords(null);
     setBotHeroId(pickBotHeroId(selectedHero.id));
@@ -257,6 +271,7 @@ export default function App() {
   };
 
   const handlePracticeDayInBattle = (dayNum) => {
+    setPvp(null);
     setCustomBattleWords(null);
     setCustomBattleDay(dayNum);
     setBotHeroId(pickBotHeroId(selectedHero.id));
@@ -266,6 +281,7 @@ export default function App() {
 
   const handleBattleSavedWords = (savedList) => {
     if (!savedList || savedList.length < 4) return;
+    setPvp(null);
     setCustomBattleDay(null);
     setCustomBattleWords(savedList);
     setBotHeroId(pickBotHeroId(selectedHero.id));
@@ -273,10 +289,45 @@ export default function App() {
     setScreen('battle');
   };
 
+  const handleStartPvp = ({ code, role, room }) => {
+    const oppRole = role === 'host' ? 'guest' : 'host';
+    const oppHeroId = role === 'host' ? room.guestHero : room.hostHero;
+    const oppName = role === 'host' ? room.guestName : room.hostName;
+    setCustomBattleDay(null);
+    setCustomBattleWords(null);
+    setBotHeroId(HERO_IDS.includes(oppHeroId) ? oppHeroId : pickBotHeroId(selectedHeroId));
+    setPvp({ code, role, room, oppRole, oppName: oppName || 'Player' });
+    musicRef.current?.startBattleMusic?.();
+    setScreen('battle');
+  };
+
+  const handleMatchEnd = ({ won, isPvp }) => {
+    if (!user || !isFirestoreConfigured()) return;
+    recordMatchResult({
+      nickname: user.nickname,
+      heroId: selectedHeroId,
+      won,
+      isPvp,
+    })
+      .then((res) => {
+        if (res?.delta != null) {
+          showToast(
+            tr(
+              lang,
+              `🏆 ELO ${res.delta >= 0 ? '+' : ''}${res.delta} → ${res.elo}`,
+              `🏆 ELO ${res.delta >= 0 ? '+' : ''}${res.delta} → ${res.elo}`
+            )
+          );
+        }
+      })
+      .catch(() => {});
+  };
+
   const handleExitBattle = () => {
     musicRef.current?.stopBattleMusic?.();
     setCustomBattleDay(null);
     setCustomBattleWords(null);
+    setPvp(null);
     setScreen('lobby');
   };
 
@@ -287,6 +338,9 @@ export default function App() {
     <>
       {screen === 'battle' ? (
         <BattleScreen
+          key={pvp ? `pvp-${pvp.code}` : 'bot'}
+          pvp={pvp}
+          onMatchEnd={handleMatchEnd}
           playerHero={selectedHero}
           botHero={botHero}
           playerSkin="classic"
@@ -316,13 +370,13 @@ export default function App() {
           />
 
           {toastMessage && (
-            <div className="fixed right-6 top-5 z-50 rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm font-semibold text-[#1E293B] shadow-lg">
+            <div className="fixed right-4 top-16 z-50 rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm font-semibold text-[#1E293B] shadow-lg md:right-6 md:top-5">
               {toastMessage}
             </div>
           )}
 
-          <main className="min-h-screen pl-[220px]">
-            <div className="mx-auto max-w-[1280px] px-6 py-6 lg:px-8">
+          <main className="min-h-screen pb-20 pt-14 md:pb-0 md:pl-[220px] md:pt-0">
+            <div className="mx-auto max-w-[1280px] px-3 py-4 sm:px-6 md:py-6 lg:px-8">
               {activeTab === 'roadmap' && (
                 <RoadmapTab
                   words={localizedWords}
@@ -344,6 +398,8 @@ export default function App() {
                   onToggleSentenceBookmark={handleToggleSentenceBookmark}
                 />
               )}
+
+              {activeTab === 'pinyin' && <PinyinChartTab lang={lang} />}
 
               {activeTab === 'my-list' && (
                 <MyListTab
@@ -370,9 +426,12 @@ export default function App() {
                   onSelectHero={setSelectedHeroId}
                   user={user}
                   onStartBattle={handleStartBattle}
+                  onStartPvp={handleStartPvp}
                   onGoToRoadmap={() => setActiveTab('roadmap')}
                 />
               )}
+
+              <Footer lang={lang} />
             </div>
           </main>
 
