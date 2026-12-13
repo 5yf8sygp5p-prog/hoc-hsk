@@ -500,8 +500,54 @@ const RAW_EXTRA = [
 
 export function getExtraLessons(lang = 'vi') {
   const isEn = lang === 'en';
-  return RAW_EXTRA.map((item) => {
+  return RAW_EXTRA.map((item, idx) => {
     const meta = isEn ? item.en : item.vi;
+    const other1 = RAW_EXTRA[(idx + 3) % RAW_EXTRA.length];
+    const other2 = RAW_EXTRA[(idx + 7) % RAW_EXTRA.length];
+    const other3 = RAW_EXTRA[(idx + 11) % RAW_EXTRA.length];
+
+    const line0 = item.dialogue.lines[0];
+    const line1 = item.dialogue.lines[1] || item.dialogue.lines[0];
+    const g0 = item.grammar[0];
+    const gm0 = isEn ? g0.en : g0.vi;
+
+    const listeningItems = [
+      {
+        id: `L${item.lesson}-1`,
+        audioHanzi: g0.exHanzi,
+        audioPinyin: g0.exPinyin,
+        audioMeaning: gm0.exMeaning,
+        question: isEn
+          ? 'Listen to the sentence and choose the matching meaning:'
+          : 'Nghe câu tiếng Trung sau và chọn nghĩa tiếng Việt đúng:',
+        options: [
+          gm0.exMeaning,
+          isEn ? other1.grammar[0].en.exMeaning : other1.grammar[0].vi.exMeaning,
+          isEn ? other2.grammar[0].en.exMeaning : other2.grammar[0].vi.exMeaning,
+          isEn ? other3.grammar[0].en.exMeaning : other3.grammar[0].vi.exMeaning,
+        ],
+        correctIndex: 0,
+        explanation: `${g0.exHanzi} (${g0.exPinyin}) — ${gm0.exMeaning}`,
+      },
+      {
+        id: `L${item.lesson}-2`,
+        audioHanzi: `${line0.hanzi} ${line1.hanzi}`,
+        audioPinyin: `${line0.pinyin} ${line1.pinyin}`,
+        audioMeaning: isEn ? `${line0.en} ${line1.en}` : `${line0.vi} ${line1.vi}`,
+        question: isEn
+          ? 'Listen to the short dialogue. What is speaker B saying?'
+          : 'Nghe đoạn hội thoại ngắn. Người B đang nói nội dung gì?',
+        options: [
+          isEn ? other1.dialogue.lines[1].en : other1.dialogue.lines[1].vi,
+          isEn ? line1.en : line1.vi,
+          isEn ? other2.dialogue.lines[1].en : other2.dialogue.lines[1].vi,
+          isEn ? other3.dialogue.lines[1].en : other3.dialogue.lines[1].vi,
+        ],
+        correctIndex: 1,
+        explanation: `${line1.hanzi} (${line1.pinyin}) — ${isEn ? line1.en : line1.vi}`,
+      },
+    ];
+
     return {
       lesson: item.lesson,
       title: meta.title,
@@ -531,7 +577,7 @@ export function getExtraLessons(lang = 'vi') {
           })),
         },
       ],
-      listeningItems: [],
+      listeningItems,
     };
   });
 }

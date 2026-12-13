@@ -64,7 +64,7 @@ export default function MyListTab({
   const filterPills = [
     {
       id: 'saved',
-      label: tr(lang, `★ Đã lưu (${savedWords.length})`, `★ Starred (${savedWords.length})`),
+      label: tr(lang, `Đã lưu (${savedWords.length})`, `Starred (${savedWords.length})`),
       icon: Star,
     },
     {
@@ -87,7 +87,7 @@ export default function MyListTab({
           <div>
             <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#1E293B]">
               <Star className="h-5 w-5 fill-amber-400 text-amber-500" />
-              {tr(lang, '★ Kho từ của tôi (Đã lưu · Hay sai · SRS)', '★ My Word Vault (Starred · Mistakes · SRS)')}
+              {tr(lang, 'Kho từ của tôi (Đã lưu · Hay sai · SRS)', 'My Word Vault (Starred · Mistakes · SRS)')}
             </h2>
             <p className="mt-1 text-xs text-[#64748B]">
               {tr(

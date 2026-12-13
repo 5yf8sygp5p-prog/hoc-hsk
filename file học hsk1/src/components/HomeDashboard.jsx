@@ -1,8 +1,10 @@
 import React from 'react';
 import {
   ArrowRight,
+  Award,
   BookOpen,
   CalendarCheck,
+  CheckCircle2,
   Clock,
   Flame,
   Headphones,
@@ -10,8 +12,11 @@ import {
   Sparkles,
   Star,
   Swords,
+  Target,
+  Zap,
 } from 'lucide-react';
 import { ChibiAvatar } from './ChibiAvatars';
+import { DAILY_QUEST_DEFS, getLevelInfo } from '../data/questsStore';
 import { tr } from '../data/i18n';
 
 export default function HomeDashboard({
@@ -24,6 +29,7 @@ export default function HomeDashboard({
   completedDaysCount = 0,
   streakDays = 1,
   srsStats = { dueCount: 0, masteredCount: 0 },
+  questState,
   savedCount = 0,
   mistakesCount = 0,
   onNavigate,
@@ -32,16 +38,25 @@ export default function HomeDashboard({
   const progressPct =
     totalWords > 0 ? Math.min(100, Math.round((srsStats.masteredCount / totalWords) * 100)) : 0;
 
+  const levelInfo = getLevelInfo(questState?.xp || 0);
+  const completedQuestsCount = (questState?.completedIds || []).length;
+
   return (
     <div className="space-y-6">
-      {/* Greeting & HSK Version Switcher */}
-      <section className="saas-card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-        <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
-            <Sparkles className="h-3.5 w-3.5" />
-            {tr(lang, `HSK 1 (${hskVersion}) · ${totalWords} từ vựng`, `HSK 1 (${hskVersion}) · ${totalWords} Words`)}
-          </span>
-          <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#1E293B]">
+      {/* Greeting, Level XP & Quick 5-Min Study CTA */}
+      <section className="saas-card flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between lg:p-6">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
+              <Sparkles className="h-3.5 w-3.5" />
+              {tr(lang, `HSK 1 (${hskVersion}) · ${totalWords} từ`, `HSK 1 (${hskVersion}) · ${totalWords} Words`)}
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-3 py-1 text-xs font-extrabold text-violet-700">
+              <Award className="h-3.5 w-3.5" />
+              Lv.{levelInfo.level} · {levelInfo.totalXp} XP
+            </span>
+          </div>
+          <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight text-[#1E293B]">
             {user?.nickname
               ? tr(lang, `Chào mừng trở lại, ${user.nickname}!`, `Welcome back, ${user.nickname}!`)
               : tr(lang, 'Chào mừng đến với HSK Arena!', 'Welcome to HSK Arena!')}
@@ -49,66 +64,84 @@ export default function HomeDashboard({
           <p className="mt-1 text-sm text-[#64748B]">
             {tr(
               lang,
-              'Ôn tập thông minh với SRS, luyện nghe Shadowing và thi đấu 3D mỗi ngày.',
-              'Master HSK 1 with SRS flashcards, synced YouTube Shadowing, and 3D battles.'
+              'Ôn tập thông minh với SRS, tập viết nét chữ Hán, YouTube Shadowing và Đấu trí 3D mỗi ngày.',
+              'Master HSK 1 with SRS flashcards, Hanzi stroke writing, YouTube Shadowing, and 3D battles.'
             )}
           </p>
         </div>
 
-        <div className="inline-flex shrink-0 self-start rounded-full border border-[#E2E8F0] bg-[#F8FAFC] p-1 sm:self-center">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
-            onClick={() => onChangeHskVersion?.('2.0')}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-              hskVersion === '2.0'
-                ? 'bg-[#10B981] text-white shadow-xs'
-                : 'text-[#64748B] hover:text-[#1E293B]'
-            }`}
+            onClick={() => onOpenStudyMode?.('flashcard', srsStats.dueCount > 0)}
+            className="inline-flex items-center gap-2 rounded-[12px] bg-[#10B981] px-4 py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#059669]"
           >
-            HSK 2.0 (150)
+            <Zap className="h-4 w-4 fill-amber-300 text-amber-200" />
+            <span>{tr(lang, 'Học nhanh 5 phút', '5-Min Quick Study')}</span>
           </button>
-          <button
-            type="button"
-            onClick={() => onChangeHskVersion?.('3.0')}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-              hskVersion === '3.0'
-                ? 'bg-[#10B981] text-white shadow-xs'
-                : 'text-[#64748B] hover:text-[#1E293B]'
-            }`}
-          >
-            HSK 3.0 (500)
-          </button>
+
+          <div className="inline-flex rounded-full border border-[#E2E8F0] bg-[#F8FAFC] p-1">
+            <button
+              type="button"
+              onClick={() => onChangeHskVersion?.('2.0')}
+              className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                hskVersion === '2.0'
+                  ? 'bg-[#10B981] text-white shadow-xs'
+                  : 'text-[#64748B] hover:text-[#1E293B]'
+              }`}
+            >
+              HSK 2.0 (150)
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeHskVersion?.('3.0')}
+              className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                hskVersion === '3.0'
+                  ? 'bg-[#10B981] text-white shadow-xs'
+                  : 'text-[#64748B] hover:text-[#1E293B]'
+              }`}
+            >
+              HSK 3.0 (500)
+            </button>
+          </div>
         </div>
       </section>
 
       {/* 3 Primary KPI Cards */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {/* Card 1: Streak */}
+        {/* Card 1: Streak & Level XP */}
         <div className="saas-card-interactive p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
-              {tr(lang, 'Chuỗi học tập', 'Study Streak')}
+              {tr(lang, 'Chuỗi học & Cấp độ', 'Streak & Level')}
             </span>
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-500">
               <Flame className="h-5 w-5 fill-amber-500" />
             </span>
           </div>
-          <div className="mt-3 flex items-baseline gap-1.5">
+          <div className="mt-3 flex items-baseline gap-2">
             <span className="text-3xl font-extrabold text-[#1E293B]">{streakDays}</span>
             <span className="text-sm font-semibold text-[#64748B]">
-              {tr(lang, 'ngày liên tiếp', 'days in a row')}
+              {tr(lang, 'ngày', 'days')} · Lv.{levelInfo.level}
             </span>
           </div>
-          <p className="mt-2 text-xs text-[#64748B]">
-            {tr(
-              lang,
-              `Đã hoàn thành ${completedDaysCount}/${totalLessons} bài lộ trình.`,
-              `Completed ${completedDaysCount}/${totalLessons} roadmap lessons.`
-            )}
-          </p>
+          <div className="mt-3">
+            <div className="mb-1 flex justify-between text-[11px] font-semibold text-[#64748B]">
+              <span>XP</span>
+              <span>
+                {levelInfo.currentLevelXp}/{levelInfo.nextLevelXp}
+              </span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-[#F1F5F9]">
+              <div
+                className="h-full rounded-full bg-violet-500 transition-all duration-300"
+                style={{ width: `${Math.max(levelInfo.pct, levelInfo.totalXp > 0 ? 6 : 0)}%` }}
+              />
+            </div>
+          </div>
         </div>
 
-        {/* Card 2: HSK 1 Progress */}
+        {/* Card 2: HSK 1 Mastery Progress */}
         <div className="saas-card-interactive p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
@@ -124,7 +157,14 @@ export default function HomeDashboard({
             </span>
             <span className="text-sm font-semibold text-[#64748B]">/ {totalWords}</span>
           </div>
-          <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#F1F5F9]">
+          <p className="mt-1 text-xs text-[#64748B]">
+            {tr(
+              lang,
+              `Hoàn thành ${completedDaysCount}/${totalLessons} bài lộ trình`,
+              `Completed ${completedDaysCount}/${totalLessons} lessons`
+            )}
+          </p>
+          <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[#F1F5F9]">
             <div
               className="h-full rounded-full bg-[#10B981] transition-all duration-300"
               style={{ width: `${Math.max(progressPct, srsStats.masteredCount > 0 ? 4 : 0)}%` }}
@@ -165,6 +205,108 @@ export default function HomeDashboard({
             </span>
             <ArrowRight className="h-3.5 w-3.5" />
           </button>
+        </div>
+      </section>
+
+      {/* Daily Quests Card */}
+      <section className="saas-card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <Target className="h-4 w-4" />
+            </span>
+            <div>
+              <h2 className="text-base font-extrabold text-[#1E293B]">
+                {tr(lang, 'Nhiệm vụ hôm nay', 'Daily Quests')}
+              </h2>
+              <p className="text-xs text-[#64748B]">
+                {tr(
+                  lang,
+                  `Hoàn thành ${completedQuestsCount}/${DAILY_QUEST_DEFS.length} nhiệm vụ để tích XP lên cấp!`,
+                  `Complete ${completedQuestsCount}/${DAILY_QUEST_DEFS.length} quests today to earn XP!`
+                )}
+              </p>
+            </div>
+          </div>
+
+          <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-extrabold text-emerald-700">
+            {completedQuestsCount}/{DAILY_QUEST_DEFS.length} ✓
+          </span>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
+          {DAILY_QUEST_DEFS.map((q) => {
+            const count = Math.min(q.target, questState?.counts?.[q.id] || 0);
+            const done = (questState?.completedIds || []).includes(q.id) || count >= q.target;
+            const pct = Math.round((count / q.target) * 100);
+
+            return (
+              <div
+                key={q.id}
+                className={`flex flex-col justify-between rounded-[14px] border p-4 transition ${
+                  done
+                    ? 'border-emerald-200 bg-emerald-50/50'
+                    : 'border-[#E2E8F0] bg-[#F8FAFC]/80'
+                }`}
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-sm font-bold text-[#1E293B]">
+                      {tr(lang, q.titleVi, q.titleEn)}
+                    </span>
+                    <span
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
+                        done
+                          ? 'bg-emerald-500 text-white'
+                          : 'bg-violet-100 text-violet-700'
+                      }`}
+                    >
+                      +{q.xp} XP
+                    </span>
+                  </div>
+
+                  <div className="mt-3">
+                    <div className="mb-1 flex items-center justify-between text-[11px] font-bold text-[#64748B]">
+                      <span>
+                        {count}/{q.target}
+                      </span>
+                      <span>{pct}%</span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-white">
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${
+                          done ? 'bg-emerald-500' : 'bg-[#10B981]'
+                        }`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-3">
+                  {done ? (
+                    <span className="inline-flex items-center gap-1 text-xs font-extrabold text-emerald-600">
+                      <CheckCircle2 className="h-4 w-4" />
+                      {tr(lang, 'Đã hoàn thành!', 'Completed!')}
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        q.actionSubMode
+                          ? onOpenStudyMode?.(q.actionSubMode, false)
+                          : onNavigate?.(q.actionTab)
+                      }
+                      className="inline-flex items-center gap-1 text-xs font-extrabold text-emerald-700 hover:text-emerald-800 hover:underline"
+                    >
+                      <span>{tr(lang, 'Làm ngay', 'Go now')}</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
       </section>
 
@@ -232,7 +374,7 @@ export default function HomeDashboard({
             onClick: () => onOpenStudyMode?.('dictation'),
           },
           {
-            title: tr(lang, '★ Kho từ của tôi', '★ My Word Vault'),
+            title: tr(lang, 'Kho từ của tôi', 'My Word Vault'),
             desc: tr(
               lang,
               `${savedCount} đã lưu · ${mistakesCount} hay sai`,

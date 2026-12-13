@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import confetti from 'canvas-confetti';
 import {
   Volume2,
   VolumeX,
@@ -321,10 +322,20 @@ export default function BattleScreen({
       setSkillCallout(null);
 
       const loserSide = playerWon ? 'bot' : 'player';
+      const winnerSide = playerWon ? 'player' : 'bot';
       try {
         arenaRef.current?.playKO?.(loserSide);
+        arenaRef.current?.playVictory?.(winnerSide);
+        arenaRef.current?.setComboAura?.('player', false);
       } catch {
         // Ignore arena animation error
+      }
+      if (playerWon) {
+        try {
+          confetti({ particleCount: 70, spread: 75, origin: { y: 0.55 } });
+        } catch {
+          // ignore
+        }
       }
       soundEngine.playKO(playerWon);
 
@@ -573,7 +584,11 @@ export default function BattleScreen({
       if (isCorrect) {
         setAnswerFeedback('correct');
         setCorrectCount((prev) => prev + 1);
-        setCombo((prev) => prev + 1);
+        setCombo((prev) => {
+          const next = prev + 1;
+          arenaRef.current?.setComboAura?.('player', next >= 3);
+          return next;
+        });
 
         const speedRatio = Math.max(
           0,
@@ -635,6 +650,7 @@ export default function BattleScreen({
       } else {
         setAnswerFeedback('wrong');
         setCombo(0);
+        arenaRef.current?.setComboAura?.('player', false);
         if (currentQ?.target?.id != null) onRecordMistake?.(currentQ.target.id);
         soundEngine.playWrong();
         handleMiss('wrong');

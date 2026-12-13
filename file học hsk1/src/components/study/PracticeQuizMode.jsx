@@ -370,6 +370,7 @@ export default function PracticeQuizMode({
   savedWordIds = [],
   onToggleWordBookmark,
   onRecordMistake,
+  onComplete,
 }) {
   const [quizMode, setQuizMode] = useState('mixed'); // 'mixed' | 'listening'
   const [sessionSeed, setSessionSeed] = useState(0);
@@ -423,6 +424,7 @@ export default function PracticeQuizMode({
   const handleNextQuestion = () => {
     if (currentIndex + 1 >= questions.length) {
       setIsFinished(true);
+      onComplete?.();
     } else {
       setCurrentIndex((prev) => prev + 1);
       setSelectedOption(null);

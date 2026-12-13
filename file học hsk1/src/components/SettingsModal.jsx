@@ -2,6 +2,10 @@ import React, { useEffect } from 'react';
 import { X, Settings, Globe, Volume2, Check } from 'lucide-react';
 import { speakChinese } from '../utils/speech';
 import { tr } from '../data/i18n';
+import TonePinyin, {
+  getToneColorsEnabled,
+  setToneColorsEnabled,
+} from './TonePinyin';
 
 const SPEED_OPTIONS = [
   { value: 0.78, vi: 'Chậm (0.8x)', en: 'Slow (0.8x)' },
@@ -17,6 +21,8 @@ export default function SettingsModal({
   voiceSettings = { gender: 'female', rate: 0.9 },
   onChangeVoiceSettings,
 }) {
+  const [toneColors, setToneColors] = React.useState(() => getToneColorsEnabled());
+
   useEffect(() => {
     if (!isOpen) return undefined;
     const onKey = (e) => {
@@ -221,6 +227,33 @@ export default function SettingsModal({
                   'Preview Mandarin Sample Sentence'
                 )}
               </span>
+            </button>
+          </div>
+
+          {/* Section 3: Tone-Colored Pinyin Toggle */}
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-3">
+            <div>
+              <p className="text-xs font-extrabold text-[#1E293B]">
+                {tr(lang, 'Tô màu Pinyin theo 4 thanh điệu', 'Tone-Colored Pinyin')}
+              </p>
+              <p className="mt-0.5 text-[11px] font-bold">
+                <TonePinyin text="mā · má · mǎ · mà" forceEnabled={toneColors} />
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                const next = !toneColors;
+                setToneColors(next);
+                setToneColorsEnabled(next);
+              }}
+              className={`rounded-full px-3 py-1 text-xs font-bold transition ${
+                toneColors
+                  ? 'bg-[#10B981] text-white'
+                  : 'border border-[#CBD5E1] bg-white text-[#64748B]'
+              }`}
+            >
+              {toneColors ? tr(lang, 'Đang bật', 'ON') : tr(lang, 'Đã tắt', 'OFF')}
             </button>
           </div>
         </div>

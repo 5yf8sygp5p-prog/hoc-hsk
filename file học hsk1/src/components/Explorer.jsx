@@ -8,6 +8,7 @@ import {
   Keyboard,
   Layers,
   MessageSquare,
+  PenTool,
   Puzzle,
   Search,
   Sparkles,
@@ -19,6 +20,8 @@ import { getLocalizedLessons } from '../data/hsk1Lessons';
 import { getLessonTitle, tr } from '../data/i18n';
 import { normalizeSearchText } from '../utils/textSearch';
 import { speakChinese } from '../utils/speech';
+import TonePinyin from './TonePinyin';
+import HanziWriterModal from './study/HanziWriterModal';
 import RoadmapTab from './RoadmapTab';
 import MyListTab from './MyListTab';
 import FlashcardMode from './study/FlashcardMode';
@@ -50,6 +53,7 @@ export default function Explorer({
   srsMap = {},
   onRateSrs,
   onRecordMistake,
+  onPracticeComplete,
   launchIntent = null,
 }) {
   const [activeSubMode, setActiveSubMode] = useState('vocab');
@@ -59,6 +63,7 @@ export default function Explorer({
   const [grammarBrowseLesson, setGrammarBrowseLesson] = useState(1);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeWord, setActiveWord] = useState(null);
+  const [writingWord, setWritingWord] = useState(null);
 
   const LESSONS = useMemo(
     () => Array.from({ length: hskVersion === '2.0' ? 15 : 30 }, (_, idx) => idx + 1),
@@ -117,7 +122,7 @@ export default function Explorer({
       },
       {
         id: 'vault',
-        label: tr(lang, '★ Kho từ của tôi', '★ Word Vault'),
+        label: tr(lang, 'Kho từ của tôi', 'Word Vault'),
         icon: Star,
       },
     ],
@@ -649,8 +654,8 @@ export default function Explorer({
                           <div className="font-hanzi text-3xl font-bold tracking-wide text-[#1E293B] transition-colors group-hover:text-[#059669]">
                             {word.hanzi}
                           </div>
-                          <div className="mt-1 text-sm font-semibold text-[#10B981]">
-                            {word.pinyin}
+                          <div className="mt-1 text-sm font-bold">
+                            <TonePinyin text={word.pinyin} />
                           </div>
                           <p className="mt-1.5 line-clamp-2 text-sm font-semibold text-[#334155]">
                             {word.meaning}
@@ -699,6 +704,7 @@ export default function Explorer({
           srsMap={srsMap}
           onRateSrs={onRateSrs}
           initialDueOnly={dueOnlyFlag}
+          onOpenWriter={setWritingWord}
         />
       )}
 
@@ -710,6 +716,7 @@ export default function Explorer({
           savedWordIds={bookmarks.wordIds}
           onToggleWordBookmark={onToggleWordBookmark}
           onRecordMistake={onRecordMistake}
+          onComplete={onPracticeComplete}
         />
       )}
 
@@ -723,6 +730,7 @@ export default function Explorer({
           savedWordIds={bookmarks.wordIds}
           onToggleWordBookmark={onToggleWordBookmark}
           onRecordMistake={onRecordMistake}
+          onComplete={onPracticeComplete}
         />
       )}
 
@@ -805,17 +813,33 @@ export default function Explorer({
 
             <div className="mt-4 flex flex-col items-center rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-5 text-center">
               <h3 className="font-hanzi text-5xl font-bold text-[#1E293B]">{activeWord.hanzi}</h3>
-              <p className="mt-2 text-lg font-semibold text-[#10B981]">{activeWord.pinyin}</p>
+              <p className="mt-2 text-lg font-bold">
+                <TonePinyin text={activeWord.pinyin} />
+              </p>
               <p className="mt-1 text-base font-medium text-[#334155]">{activeWord.meaning}</p>
 
-              <button
-                type="button"
-                onClick={() => handleSpeak(activeWord.hanzi)}
-                className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#10B981] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#059669]"
-              >
-                <Volume2 className="h-3.5 w-3.5" />
-                <span>{tr(lang, 'Nghe phát âm', 'Pronounce')}</span>
-              </button>
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleSpeak(activeWord.hanzi)}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#10B981] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#059669]"
+                >
+                  <Volume2 className="h-3.5 w-3.5" />
+                  <span>{tr(lang, 'Nghe phát âm', 'Pronounce')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = activeWord;
+                    setActiveWord(null);
+                    setWritingWord(target);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#10B981] bg-white px-4 py-1.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-50"
+                >
+                  <PenTool className="h-3.5 w-3.5" />
+                  <span>{tr(lang, 'Tập viết nét', 'Practice Writing')}</span>
+                </button>
+              </div>
             </div>
 
             <div className="mt-4 rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] p-4">
@@ -845,6 +869,14 @@ export default function Explorer({
             </div>
           </div>
         </div>
+      )}
+      {/* Hanzi Stroke Writer Modal */}
+      {writingWord && (
+        <HanziWriterModal
+          word={writingWord}
+          lang={lang}
+          onClose={() => setWritingWord(null)}
+        />
       )}
     </div>
   );
