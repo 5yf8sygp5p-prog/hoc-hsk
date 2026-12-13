@@ -2,12 +2,12 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
+  CalendarCheck,
   GraduationCap,
   Headphones,
   Keyboard,
   Layers,
   MessageSquare,
-  Mic,
   Puzzle,
   Search,
   Sparkles,
@@ -19,11 +19,12 @@ import { getLocalizedLessons } from '../data/hsk1Lessons';
 import { getLessonTitle, tr } from '../data/i18n';
 import { normalizeSearchText } from '../utils/textSearch';
 import { speakChinese } from '../utils/speech';
+import RoadmapTab from './RoadmapTab';
+import MyListTab from './MyListTab';
 import FlashcardMode from './study/FlashcardMode';
 import PracticeQuizMode from './study/PracticeQuizMode';
 import MatchingGameMode from './study/MatchingGameMode';
 import DictationMode from './study/DictationMode';
-import ShadowingMode from './study/ShadowingMode';
 
 const WORD_ORDER_BLOCK_STYLES = [
   'border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]',
@@ -39,11 +40,16 @@ export default function Explorer({
   lang = 'vi',
   hskVersion = '3.0',
   onChangeHskVersion,
+  progress,
+  onToggleDayComplete,
+  onPracticeDayInBattle,
   bookmarks = { wordIds: [], sentences: [] },
   onToggleWordBookmark,
   onToggleSentenceBookmark,
+  onBattleSavedWords,
   srsMap = {},
   onRateSrs,
+  onRecordMistake,
   launchIntent = null,
 }) {
   const [activeSubMode, setActiveSubMode] = useState('vocab');
@@ -85,29 +91,34 @@ export default function Explorer({
         icon: BookOpen,
       },
       {
+        id: 'roadmap',
+        label: tr(lang, 'Lộ trình bài', 'Roadmap'),
+        icon: CalendarCheck,
+      },
+      {
         id: 'flashcard',
         label: tr(lang, 'Flashcard SRS', 'SRS Flashcards'),
         icon: Layers,
       },
       {
         id: 'dictation',
-        label: tr(lang, 'Nghe chép (Dictation)', 'Dictation'),
+        label: tr(lang, 'Dictation', 'Dictation'),
         icon: Keyboard,
       },
       {
         id: 'practice',
-        label: tr(lang, 'Luyện tập & Nghe', 'Practice & Listening'),
+        label: tr(lang, 'Trắc nghiệm & Nghe', 'Practice Quiz'),
         icon: Headphones,
       },
       {
         id: 'matching',
-        label: tr(lang, 'Mini-game Nối từ', 'Word Match'),
+        label: tr(lang, 'Nối từ', 'Word Match'),
         icon: Puzzle,
       },
       {
-        id: 'shadowing',
-        label: 'Shadowing',
-        icon: Mic,
+        id: 'vault',
+        label: tr(lang, '★ Kho từ của tôi', '★ Word Vault'),
+        icon: Star,
       },
     ],
     [lang]
@@ -293,7 +304,7 @@ export default function Explorer({
       {activeSubMode === 'vocab' && (
         <div className="space-y-5">
           <div className="flex flex-col gap-3 rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] p-4 shadow-sm md:flex-row md:items-center md:justify-between">
-            <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] p-1">
+            <div className="inline-flex flex-wrap items-center gap-1.5 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-1">
               {[
                 { id: 'both', label: tr(lang, 'Từ vựng & Ngữ pháp', 'Vocab & Grammar') },
                 {
@@ -594,14 +605,22 @@ export default function Explorer({
                             setActiveWord(word);
                           }
                         }}
-                        className="group flex cursor-pointer flex-col justify-between rounded-[12px] border border-[#E2E8F0] bg-[#FFFFFF] p-4 transition-all hover:-translate-y-0.5 hover:border-[#10B981] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[#10B981]/30"
+                        className="saas-card-interactive group flex cursor-pointer flex-col justify-between p-4 focus:outline-none focus:ring-2 focus:ring-[#10B981]/30"
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <span className="inline-flex items-center rounded-md bg-[#F1F5F9] px-2 py-0.5 text-[11px] font-semibold text-[#475569]">
-                            {tr(lang, `Bài ${word.lesson}`, `Lesson ${word.lesson}`)}
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                            {tr(lang, `Bài ${word.lesson}`, `L${word.lesson}`)}
                           </span>
 
-                          <div className="flex items-center gap-1">
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={(e) => handleSpeak(word.hanzi, e)}
+                              title={tr(lang, 'Nghe phát âm', 'Listen')}
+                              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B] transition hover:border-[#10B981] hover:bg-emerald-50 hover:text-emerald-700"
+                            >
+                              <Volume2 className="h-4 w-4" />
+                            </button>
                             <button
                               type="button"
                               onClick={(e) => {
@@ -611,7 +630,7 @@ export default function Explorer({
                               title={
                                 isStarred
                                   ? tr(lang, 'Bỏ dấu ★', 'Remove ★')
-                                  : tr(lang, 'Đánh dấu ★ vào Mục của tôi', 'Star ★ to My Stars')
+                                  : tr(lang, 'Đánh dấu ★ vào Kho từ', 'Star ★ to Word Vault')
                               }
                               className={`flex h-8 w-8 items-center justify-center rounded-full border transition ${
                                 isStarred
@@ -622,14 +641,6 @@ export default function Explorer({
                               <Star
                                 className={`h-4 w-4 ${isStarred ? 'fill-amber-400' : ''}`}
                               />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={(e) => handleSpeak(word.hanzi, e)}
-                              title={tr(lang, 'Nghe phát âm', 'Listen')}
-                              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#059669]"
-                            >
-                              <Volume2 className="h-4 w-4" />
                             </button>
                           </div>
                         </div>
@@ -663,6 +674,20 @@ export default function Explorer({
         </div>
       )}
 
+      {/* SUB-MODE: ROADMAP */}
+      {activeSubMode === 'roadmap' && (
+        <RoadmapTab
+          words={words}
+          lang={lang}
+          hskVersion={hskVersion}
+          progress={progress}
+          bookmarks={bookmarks}
+          onToggleWordBookmark={onToggleWordBookmark}
+          onToggleDayComplete={onToggleDayComplete}
+          onPracticeDayInBattle={onPracticeDayInBattle}
+        />
+      )}
+
       {/* SUB-MODE 2: FLASHCARDS (SRS) */}
       {activeSubMode === 'flashcard' && (
         <FlashcardMode
@@ -684,6 +709,7 @@ export default function Explorer({
           lang={lang}
           savedWordIds={bookmarks.wordIds}
           onToggleWordBookmark={onToggleWordBookmark}
+          onRecordMistake={onRecordMistake}
         />
       )}
 
@@ -696,6 +722,7 @@ export default function Explorer({
           lang={lang}
           savedWordIds={bookmarks.wordIds}
           onToggleWordBookmark={onToggleWordBookmark}
+          onRecordMistake={onRecordMistake}
         />
       )}
 
@@ -709,12 +736,21 @@ export default function Explorer({
         />
       )}
 
-      {/* SUB-MODE 5: SHADOWING */}
-      {activeSubMode === 'shadowing' && (
-        <ShadowingMode
-          lang={lang}
+      {/* SUB-MODE 5: UNIFIED WORD VAULT (STARRED / MISTAKES / SRS) */}
+      {activeSubMode === 'vault' && (
+        <MyListTab
+          words={words}
           bookmarks={bookmarks}
+          srsMap={srsMap}
+          lang={lang}
+          onToggleWordBookmark={onToggleWordBookmark}
           onToggleSentenceBookmark={onToggleSentenceBookmark}
+          onBattleSavedWords={onBattleSavedWords}
+          onOpenSrsFlashcards={(dueOnly) => {
+            setDueOnlyFlag(Boolean(dueOnly));
+            setSelectedLesson('all');
+            setActiveSubMode('flashcard');
+          }}
         />
       )}
 

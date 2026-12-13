@@ -146,6 +146,7 @@ export default function BattleScreen({
   scopeWords,
   savedWordIds = [],
   onToggleWordBookmark,
+  onRecordMistake,
   onExitToLobby,
   pvp = null,
   onMatchEnd,
@@ -200,6 +201,7 @@ export default function BattleScreen({
 
   // Stats & visuals
   const [correctCount, setCorrectCount] = useState(0);
+  const [combo, setCombo] = useState(0);
   const [isVictory, setIsVictory] = useState(false);
   const [damagePopups, setDamagePopups] = useState([]);
   const [skillCallout, setSkillCallout] = useState(null);
@@ -571,6 +573,7 @@ export default function BattleScreen({
       if (isCorrect) {
         setAnswerFeedback('correct');
         setCorrectCount((prev) => prev + 1);
+        setCombo((prev) => prev + 1);
 
         const speedRatio = Math.max(
           0,
@@ -631,6 +634,8 @@ export default function BattleScreen({
         }, 140);
       } else {
         setAnswerFeedback('wrong');
+        setCombo(0);
+        if (currentQ?.target?.id != null) onRecordMistake?.(currentQ.target.id);
         soundEngine.playWrong();
         handleMiss('wrong');
       }
@@ -723,6 +728,7 @@ export default function BattleScreen({
     setBotHp(MAX_HP);
     setElapsedSec(0);
     setCorrectCount(0);
+    setCombo(0);
     setQuestion(null);
     setSelectedOptionId(null);
     setAnswerFeedback(null);
@@ -835,9 +841,9 @@ export default function BattleScreen({
                 {playerHp}/{MAX_HP}
               </span>
             </div>
-            <div className="h-3.5 w-full overflow-hidden rounded-full border border-white/15 bg-slate-900/80 p-0.5 shadow-lg sm:h-4">
+            <div className="relative h-3.5 w-full overflow-hidden rounded-full border border-white/20 bg-slate-900/80 p-0.5 shadow-lg sm:h-4">
               <div
-                className={`h-full rounded-full transition-all duration-300 ease-out ${
+                className={`relative h-full overflow-hidden rounded-full transition-all duration-300 ease-out ${
                   playerHpPct > 50
                     ? 'bg-gradient-to-r from-emerald-500 to-teal-300'
                     : playerHpPct > 25
@@ -845,8 +851,15 @@ export default function BattleScreen({
                       : 'bg-gradient-to-r from-rose-600 to-red-400'
                 }`}
                 style={{ width: `${playerHpPct}%` }}
-              />
+              >
+                <div className="absolute inset-x-0 top-0 h-1/2 rounded-full bg-white/30" />
+              </div>
             </div>
+            {combo >= 2 && phase === 'playing' && (
+              <div className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-amber-300/60 bg-gradient-to-r from-amber-500 to-orange-500 px-2.5 py-0.5 text-[11px] font-black tracking-wide text-white shadow-md">
+                <span>🔥 {combo}x COMBO!</span>
+              </div>
+            )}
           </div>
 
           {/* Center: Match Elapsed Timer Pill */}
@@ -883,11 +896,13 @@ export default function BattleScreen({
                   </span>
                 </div>
               </div>
-              <div className="h-3.5 w-full overflow-hidden rounded-full border border-white/15 bg-slate-900/80 p-0.5 shadow-lg sm:h-4">
+              <div className="relative h-3.5 w-full overflow-hidden rounded-full border border-white/20 bg-slate-900/80 p-0.5 shadow-lg sm:h-4">
                 <div
-                  className="ml-auto h-full rounded-full bg-gradient-to-l from-rose-500 to-orange-400 transition-all duration-300 ease-out"
+                  className="relative ml-auto h-full overflow-hidden rounded-full bg-gradient-to-l from-rose-500 to-orange-400 transition-all duration-300 ease-out"
                   style={{ width: `${botHpPct}%` }}
-                />
+                >
+                  <div className="absolute inset-x-0 top-0 h-1/2 rounded-full bg-white/30" />
+                </div>
               </div>
             </div>
 

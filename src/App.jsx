@@ -22,19 +22,22 @@ import {
   loadSrsMap,
   saveSrsMap,
   rateWordSrs,
+  recordWordMistake,
   getSrsStats,
+  getMistakeWords,
 } from './data/srsStore';
 import { getVoiceSettings, saveVoiceSettings } from './utils/speech';
 import Sidebar from './components/Sidebar';
-import RoadmapTab from './components/RoadmapTab';
+import Topbar from './components/Topbar';
+import HomeDashboard from './components/HomeDashboard';
 import Explorer from './components/Explorer';
-import MyListTab from './components/MyListTab';
+import PinyinChartTab from './components/PinyinChartTab';
+import YouTubeShadowingPlayer from './components/study/YouTubeShadowingPlayer';
 import Lobby from './components/Lobby';
 import BattleScreen from './components/BattleScreen';
 import AuthModal from './components/AuthModal';
 import SettingsModal from './components/SettingsModal';
 import MusicPlayer from './components/MusicPlayer';
-import PinyinChartTab from './components/PinyinChartTab';
 import Footer from './components/Footer';
 import { isFirestoreConfigured, recordMatchResult } from './utils/firestoreService';
 
@@ -69,10 +72,10 @@ export default function App() {
   const [voiceSettings, setVoiceSettings] = useState(() => getVoiceSettings());
 
   const [screen, setScreen] = useState('lobby'); // 'lobby' | 'battle'
-  const [activeTab, setActiveTab] = useState('battle'); // 'roadmap' | 'explore' | 'my-list' | 'battle'
+  const [activeTab, setActiveTab] = useState('home'); // 'home' | 'study' | 'pinyin' | 'shadowing' | 'battle'
   const [selectedScopeId, setSelectedScopeId] = useState('all');
-  const [customBattleDay, setCustomBattleDay] = useState(null); // number | null
-  const [customBattleWords, setCustomBattleWords] = useState(null); // array | null
+  const [customBattleDay, setCustomBattleDay] = useState(null);
+  const [customBattleWords, setCustomBattleWords] = useState(null);
   const [selectedHeroId, setSelectedHeroId] = useState('swordsman');
   const [botHeroId, setBotHeroId] = useState(() => pickBotHeroId('swordsman'));
 
@@ -81,7 +84,7 @@ export default function App() {
   const [srsMap, setSrsMap] = useState(() => loadSrsMap(loadUser()));
   const [explorerIntent, setExplorerIntent] = useState(null);
   const [toastMessage, setToastMessage] = useState(null);
-  const [pvp, setPvp] = useState(null); // { code, role, room, oppName, oppHeroId } | null
+  const [pvp, setPvp] = useState(null);
 
   const musicRef = useRef(null);
 
@@ -93,8 +96,14 @@ export default function App() {
   );
 
   useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [activeTab]);
+
+  useEffect(() => {
     document.title =
-      lang === 'en' ? 'Learn HSK 1 — Power of Four' : 'Học HSK 1 — Power of Four';
+      lang === 'en'
+        ? 'HSK Arena — Learn HSK 1 & 3D Quiz Battle'
+        : 'HSK Arena — Học HSK 1 & Đấu Trí 3D';
     document.documentElement.lang = lang === 'en' ? 'en' : 'vi';
   }, [lang]);
 
@@ -122,28 +131,12 @@ export default function App() {
     [localizedWords, srsMap]
   );
 
-  const handleChangeHskVersion = (nextVer) => {
-    setHskVersion(nextVer);
-    setSelectedScopeId('all');
-    try {
-      window.localStorage.setItem('hsk1_version_v1', nextVer);
-    } catch {
-      // ignore
-    }
-  };
+  const mistakesCount = useMemo(
+    () => getMistakeWords(localizedWords, srsMap).length,
+    [localizedWords, srsMap]
+  );
 
-  const handleRateSrs = (wordId, rating) => {
-    setSrsMap((prev) => {
-      const next = rateWordSrs(prev, wordId, rating);
-      saveSrsMap(next, user);
-      return next;
-    });
-  };
-
-  const handleStartSrsReview = (dueOnly = true) => {
-    setActiveTab('explore');
-    setExplorerIntent({ subMode: 'flashcard', dueOnly, nonce: Date.now() });
-  };
+  const streakDays = Math.max(1, progress.checkInDays || progress.completedDays?.length || 1);
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -165,6 +158,16 @@ export default function App() {
     );
   };
 
+  const handleChangeHskVersion = (nextVer) => {
+    setHskVersion(nextVer);
+    setSelectedScopeId('all');
+    try {
+      window.localStorage.setItem('hsk1_version_v1', nextVer);
+    } catch {
+      // ignore
+    }
+  };
+
   const handleChangeVoiceSettings = (partial) => {
     const saved = saveVoiceSettings({ ...voiceSettings, ...partial });
     setVoiceSettings(saved);
@@ -174,6 +177,27 @@ export default function App() {
     const saved = saveProgress(nextState, keyOverride);
     setProgress(saved);
     return saved;
+  };
+
+  const handleRateSrs = (wordId, rating) => {
+    setSrsMap((prev) => {
+      const next = rateWordSrs(prev, wordId, rating);
+      saveSrsMap(next, user);
+      return next;
+    });
+  };
+
+  const handleRecordMistake = (wordId) => {
+    setSrsMap((prev) => {
+      const next = recordWordMistake(prev, wordId);
+      saveSrsMap(next, user);
+      return next;
+    });
+  };
+
+  const handleOpenStudyMode = (subMode, dueOnly = false) => {
+    setActiveTab('study');
+    setExplorerIntent({ subMode, dueOnly, nonce: Date.now() });
   };
 
   const handleLoginSuccess = (loggedInUser) => {
@@ -260,7 +284,7 @@ export default function App() {
         label: `PvP · ${pvp.code}`,
         subtitle: '1v1',
         minLesson: 1,
-        maxLesson: 15,
+        maxLesson: 30,
       };
     }
     if (customBattleWords) {
@@ -268,12 +292,12 @@ export default function App() {
         id: 'saved-words',
         label: tr(
           lang,
-          `★ Mục của tôi (${customBattleWords.length} từ)`,
-          `★ My Stars (${customBattleWords.length} words)`
+          `★ Kho từ của tôi (${customBattleWords.length} từ)`,
+          `★ My Word Vault (${customBattleWords.length} words)`
         ),
-        subtitle: tr(lang, 'Ôn tập từ vựng đã đánh dấu ★', 'Review your starred ★ words'),
+        subtitle: tr(lang, 'Ôn tập từ vựng đã chọn', 'Review your selected words'),
         minLesson: 1,
-        maxLesson: 15,
+        maxLesson: 30,
       };
     }
     if (customBattleDay != null) {
@@ -286,8 +310,8 @@ export default function App() {
         ),
         subtitle: tr(
           lang,
-          `Ôn tập 10 từ Bài ${customBattleDay}`,
-          `Review 10 words from Lesson ${customBattleDay}`
+          `Ôn tập từ vựng Bài ${customBattleDay}`,
+          `Review vocabulary from Lesson ${customBattleDay}`
         ),
         minLesson: customBattleDay,
         maxLesson: customBattleDay,
@@ -309,13 +333,13 @@ export default function App() {
   const scopeWords = useMemo(() => {
     if (customBattleWords && customBattleWords.length > 0) {
       const idSet = new Set(customBattleWords.map((w) => w.id));
-      const matched = localizedWords.filter((w) => idSet.has(w.id));
+      const matched = localizedAllWords.filter((w) => idSet.has(w.id));
       return matched.length > 0 ? matched : customBattleWords;
     }
     return localizedWords.filter(
       (w) => w.lesson >= selectedScope.minLesson && w.lesson <= selectedScope.maxLesson
     );
-  }, [localizedWords, selectedScope, customBattleWords]);
+  }, [localizedWords, localizedAllWords, selectedScope, customBattleWords]);
 
   const handleStartBattle = () => {
     setPvp(null);
@@ -367,13 +391,7 @@ export default function App() {
     })
       .then((res) => {
         if (res?.delta != null) {
-          showToast(
-            tr(
-              lang,
-              `🏆 ELO ${res.delta >= 0 ? '+' : ''}${res.delta} → ${res.elo}`,
-              `🏆 ELO ${res.delta >= 0 ? '+' : ''}${res.delta} → ${res.elo}`
-            )
-          );
+          showToast(`🏆 ELO ${res.delta >= 0 ? '+' : ''}${res.delta} → ${res.elo}`);
         }
       })
       .catch(() => {});
@@ -408,70 +426,87 @@ export default function App() {
           scopeWords={scopeWords}
           savedWordIds={bookmarks.wordIds}
           onToggleWordBookmark={handleToggleWordBookmark}
+          onRecordMistake={handleRecordMistake}
           onExitToLobby={handleExitBattle}
         />
       ) : (
-        <div className="min-h-screen bg-[#F5F7FA] text-[#1E293B]">
+        <div className="min-h-screen bg-[#F8FAFC] text-[#1E293B]">
           <Sidebar
             activeTab={activeTab}
             onTabChange={setActiveTab}
             totalWords={localizedWords.length}
-            totalDays={hskVersion === '2.0' ? 15 : 30}
-            completedDaysCount={progress.completedDays.length}
-            savedCount={savedTotalCount}
+            dueCount={srsStats.dueCount}
             lang={lang}
             user={user}
-            onOpenSettings={() => setIsSettingsOpen(true)}
             onOpenAuth={() => setIsAuthModalOpen(true)}
             onLogout={handleLogout}
           />
 
           {toastMessage && (
-            <div className="fixed right-4 top-16 z-50 rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm font-semibold text-[#1E293B] shadow-lg md:right-6 md:top-5">
+            <div className="fixed right-4 top-20 z-50 rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm font-semibold text-[#1E293B] shadow-lg md:right-6">
               {toastMessage}
             </div>
           )}
 
-          <main className="min-h-screen pb-20 pt-14 md:pb-0 md:pl-[220px] md:pt-0">
-            <div className="mx-auto max-w-[1280px] px-3 py-4 sm:px-6 md:py-6 lg:px-8">
-              {activeTab === 'roadmap' && (
-                <RoadmapTab
-                  words={localizedWords}
+          <div className="flex min-h-screen flex-col pb-20 md:pb-0 md:pl-[224px]">
+            <Topbar
+              activeTab={activeTab}
+              lang={lang}
+              onChangeLang={handleChangeLang}
+              streakDays={streakDays}
+              masteredCount={srsStats.masteredCount}
+              totalWords={localizedWords.length}
+              user={user}
+              onOpenSettings={() => setIsSettingsOpen(true)}
+              onOpenAuth={() => setIsAuthModalOpen(true)}
+            />
+
+            <main className="mx-auto w-full max-w-[1240px] flex-1 px-4 py-5 sm:px-6 lg:px-8">
+              {activeTab === 'home' && (
+                <HomeDashboard
                   lang={lang}
+                  user={user}
                   hskVersion={hskVersion}
-                  progress={progress}
-                  bookmarks={bookmarks}
-                  onToggleWordBookmark={handleToggleWordBookmark}
-                  onToggleDayComplete={handleToggleDayComplete}
-                  onPracticeDayInBattle={handlePracticeDayInBattle}
+                  onChangeHskVersion={handleChangeHskVersion}
+                  totalWords={localizedWords.length}
+                  totalLessons={hskVersion === '2.0' ? 15 : 30}
+                  completedDaysCount={progress.completedDays.length}
+                  streakDays={streakDays}
+                  srsStats={srsStats}
+                  savedCount={savedTotalCount}
+                  mistakesCount={mistakesCount}
+                  onNavigate={setActiveTab}
+                  onOpenStudyMode={handleOpenStudyMode}
                 />
               )}
 
-              {activeTab === 'explore' && (
+              {activeTab === 'study' && (
                 <Explorer
                   words={localizedWords}
                   lang={lang}
                   hskVersion={hskVersion}
                   onChangeHskVersion={handleChangeHskVersion}
+                  progress={progress}
+                  onToggleDayComplete={handleToggleDayComplete}
+                  onPracticeDayInBattle={handlePracticeDayInBattle}
                   bookmarks={bookmarks}
                   onToggleWordBookmark={handleToggleWordBookmark}
                   onToggleSentenceBookmark={handleToggleSentenceBookmark}
+                  onBattleSavedWords={handleBattleSavedWords}
                   srsMap={srsMap}
                   onRateSrs={handleRateSrs}
+                  onRecordMistake={handleRecordMistake}
                   launchIntent={explorerIntent}
                 />
               )}
 
               {activeTab === 'pinyin' && <PinyinChartTab lang={lang} />}
 
-              {activeTab === 'my-list' && (
-                <MyListTab
-                  words={localizedWords}
-                  bookmarks={bookmarks}
+              {activeTab === 'shadowing' && (
+                <YouTubeShadowingPlayer
                   lang={lang}
-                  onToggleWordBookmark={handleToggleWordBookmark}
+                  bookmarks={bookmarks}
                   onToggleSentenceBookmark={handleToggleSentenceBookmark}
-                  onBattleSavedWords={handleBattleSavedWords}
                 />
               )}
 
@@ -482,7 +517,7 @@ export default function App() {
                   hskVersion={hskVersion}
                   onChangeHskVersion={handleChangeHskVersion}
                   dueCount={srsStats.dueCount}
-                  onStartSrsReview={handleStartSrsReview}
+                  onStartSrsReview={(dueOnly) => handleOpenStudyMode('flashcard', dueOnly)}
                   selectedScopeId={selectedScopeId}
                   onSelectScope={(id) => {
                     setCustomBattleDay(null);
@@ -494,13 +529,12 @@ export default function App() {
                   user={user}
                   onStartBattle={handleStartBattle}
                   onStartPvp={handleStartPvp}
-                  onGoToRoadmap={() => setActiveTab('roadmap')}
                 />
               )}
 
               <Footer lang={lang} />
-            </div>
-          </main>
+            </main>
+          </div>
 
           <AuthModal
             isOpen={isAuthModalOpen}

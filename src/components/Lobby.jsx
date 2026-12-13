@@ -207,7 +207,7 @@ export default function Lobby({
                         {scope.label}
                       </span>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                        className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold ${
                           isSelected
                             ? 'bg-[#10B981] text-white'
                             : 'bg-[#F1F5F9] text-[#475569]'

@@ -57,6 +57,28 @@ export function rateWordSrs(prevMap, wordId, rating) {
   };
 }
 
+export function recordWordMistake(prevMap, wordId) {
+  const now = Date.now();
+  const prev = prevMap[wordId] || { reps: 0, lapses: 0, intervalDays: 0 };
+  return {
+    ...prevMap,
+    [wordId]: {
+      ...prev,
+      rating: 'again',
+      intervalDays: 0,
+      dueAt: now,
+      lapses: (prev.lapses || 0) + 1,
+      updatedAt: now,
+    },
+  };
+}
+
+export function getMistakeWords(words = [], srsMap = {}) {
+  return words
+    .filter((w) => (srsMap[w.id]?.lapses || 0) > 0)
+    .sort((a, b) => (srsMap[b.id]?.lapses || 0) - (srsMap[a.id]?.lapses || 0));
+}
+
 export function getDueWords(words = [], srsMap = {}, now = Date.now()) {
   const due = [];
   for (const w of words) {

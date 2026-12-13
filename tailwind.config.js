@@ -7,32 +7,9 @@ export default {
         sans: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
         hanzi: ['"Noto Serif SC"', '"Noto Sans SC"', 'serif'],
       },
-      colors: {
-        ink: {
-          950: '#090b10',
-          900: '#10141f',
-          850: '#161b2a',
-          800: '#1d2436',
-        },
-        gold: {
-          300: '#fde68a',
-          400: '#f5c451',
-          500: '#d99b26',
-          600: '#b47814',
-        },
-        crimson: {
-          500: '#dc2626',
-          600: '#b91c1c',
-          700: '#991b1b',
-        },
-        jade: {
-          400: '#34d399',
-          500: '#10b981',
-        },
-      },
       boxShadow: {
-        gold: '0 0 24px -4px rgba(245, 196, 81, 0.35)',
-        crimson: '0 0 28px -4px rgba(220, 38, 38, 0.45)',
+        card: '0 2px 10px rgba(15, 23, 42, 0.04)',
+        'card-hover': '0 10px 24px -6px rgba(15, 23, 42, 0.08)',
       },
       keyframes: {
         float: {

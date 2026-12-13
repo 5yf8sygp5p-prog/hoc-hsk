@@ -369,6 +369,7 @@ export default function PracticeQuizMode({
   lang = 'vi',
   savedWordIds = [],
   onToggleWordBookmark,
+  onRecordMistake,
 }) {
   const [quizMode, setQuizMode] = useState('mixed'); // 'mixed' | 'listening'
   const [sessionSeed, setSessionSeed] = useState(0);
@@ -415,6 +416,7 @@ export default function PracticeQuizMode({
       });
     } else {
       setStreak(0);
+      if (currentQ.wordId != null) onRecordMistake?.(currentQ.wordId);
     }
   };
 

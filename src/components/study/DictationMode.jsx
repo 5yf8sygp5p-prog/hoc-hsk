@@ -70,6 +70,7 @@ export default function DictationMode({
   lang = 'vi',
   savedWordIds = [],
   onToggleWordBookmark,
+  onRecordMistake,
 }) {
   const [subMode, setSubMode] = useState('pinyin'); // 'pinyin' | 'tiles'
   const [seed, setSeed] = useState(0);
@@ -134,6 +135,7 @@ export default function DictationMode({
       pinyinInput.trim() === current.hanzi;
     setResult(ok ? 'correct' : 'wrong');
     if (ok) setScore((s) => s + 1);
+    else onRecordMistake?.(current.id);
   };
 
   const handleToggleTile = (tileId) => {
@@ -152,6 +154,7 @@ export default function DictationMode({
     const ok = assembled === expected;
     setResult(ok ? 'correct' : 'wrong');
     if (ok) setScore((s) => s + 1);
+    else onRecordMistake?.(current.id);
   };
 
   const handleNext = () => {
