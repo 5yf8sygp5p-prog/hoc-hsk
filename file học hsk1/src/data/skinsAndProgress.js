@@ -128,7 +128,7 @@ export const PINYIN_BASICS = {
     {
       title: '4. Học 10 từ mỗi ngày, đừng cố học thuộc lòng mặt chữ ngay',
       detail:
-        'Trong 15 ngày đầu, hãy ưu tiên Nghe → Nhắc lại → Nhớ mặt chữ quen mắt qua Flashcard và Đấu trí 3D. Não sẽ tự ghi nhớ cực nhanh!',
+        'Trong 15 ngày đầu, hãy ưu tiên Nghe → Nhắc lại → Nhớ mặt chữ quen mắt qua Flashcard và các bài ôn tập. Não sẽ tự ghi nhớ cực nhanh!',
     },
   ],
 };

@@ -1,16 +1,17 @@
 import { STORAGE_KEY, getUnlockedSkinIds } from './skinsAndProgress.js';
 
 export const AUTH_STORAGE_KEY = 'hsk1_ppg_auth_v1';
+export const ACCOUNTS_REGISTRY_KEY = 'hsk1_ppg_accounts_registry_v1';
 
 const AVATAR_PALETTE = [
-  '#10B981', // Emerald
-  '#0D9488', // Teal
-  '#3B82F6', // Blue
-  '#6366F1', // Indigo
-  '#8B5CF6', // Violet
-  '#EC4899', // Pink
-  '#F59E0B', // Amber
-  '#EF4444', // Red
+  '#10B981',
+  '#0D9488',
+  '#3B82F6',
+  '#6366F1',
+  '#8B5CF6',
+  '#EC4899',
+  '#F59E0B',
+  '#EF4444',
 ];
 
 function hashString(str) {
@@ -55,7 +56,9 @@ export function getAvatarInitial(nickname = '') {
 }
 
 function normalizeProvider(provider) {
-  return provider === 'facebook' ? 'facebook' : 'google';
+  if (provider === 'facebook') return 'facebook';
+  if (provider === 'account') return 'account';
+  return 'google';
 }
 
 function buildAccountId(provider, nickname, email) {
@@ -94,9 +97,100 @@ function normalizeUser(raw) {
     provider,
     nickname,
     email,
+    photoURL: typeof raw.photoURL === 'string' ? raw.photoURL : '',
     avatarColor,
     createdAt,
   };
+}
+
+export function loadSavedAccounts() {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return [];
+    const raw = window.localStorage.getItem(ACCOUNTS_REGISTRY_KEY);
+    if (!raw) return [];
+    const list = JSON.parse(raw);
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+function upsertAccountRegistry(userRecord, passwordHash = null) {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    const list = loadSavedAccounts();
+    const idx = list.findIndex((a) => a.id === userRecord.id);
+    const entry = {
+      ...userRecord,
+      passwordHash: passwordHash ?? (idx >= 0 ? list[idx].passwordHash || null : null),
+      lastLoginAt: new Date().toISOString(),
+    };
+    if (idx >= 0) {
+      list[idx] = entry;
+    } else {
+      list.unshift(entry);
+    }
+    window.localStorage.setItem(ACCOUNTS_REGISTRY_KEY, JSON.stringify(list.slice(0, 12)));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function registerAccountWithPassword({ usernameOrEmail, password, nickname, provider = 'account' }) {
+  const cleanLogin = String(usernameOrEmail || '').trim().toLowerCase();
+  const cleanNick = String(nickname || '').trim() || cleanLogin.split('@')[0];
+  const cleanPass = String(password || '');
+
+  if (!cleanLogin || cleanPass.length < 4) {
+    throw new Error('INVALID_CREDENTIALS');
+  }
+
+  const list = loadSavedAccounts();
+  const existing = list.find(
+    (a) => (a.email || '').toLowerCase() === cleanLogin || a.nickname.toLowerCase() === cleanLogin
+  );
+  if (existing && existing.passwordHash) {
+    throw new Error('ACCOUNT_EXISTS');
+  }
+
+  const passHash = hashString(`pw:${cleanLogin}:${cleanPass}`);
+  const user = normalizeUser({
+    provider,
+    nickname: cleanNick,
+    email: cleanLogin,
+  });
+
+  upsertAccountRegistry(user, passHash);
+  saveUser(user);
+  return user;
+}
+
+export function signInWithPassword({ usernameOrEmail, password }) {
+  const cleanLogin = String(usernameOrEmail || '').trim().toLowerCase();
+  const cleanPass = String(password || '');
+  const list = loadSavedAccounts();
+
+  const match = list.find(
+    (a) =>
+      (a.email || '').toLowerCase() === cleanLogin ||
+      a.nickname.toLowerCase() === cleanLogin
+  );
+
+  if (!match) {
+    throw new Error('ACCOUNT_NOT_FOUND');
+  }
+
+  if (match.passwordHash) {
+    const expected = hashString(`pw:${(match.email || cleanLogin).toLowerCase()}:${cleanPass}`);
+    if (expected !== match.passwordHash) {
+      throw new Error('WRONG_PASSWORD');
+    }
+  }
+
+  const user = normalizeUser(match);
+  upsertAccountRegistry(user, match.passwordHash);
+  saveUser(user);
+  return user;
 }
 
 export function loadUser() {
@@ -119,11 +213,11 @@ export function saveUser(user) {
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
       window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(normalized));
+      upsertAccountRegistry(normalized);
     }
   } catch {
-    // Ignore storage quota or private browsing errors
+    // Ignore storage errors
   }
-
   return normalized;
 }
 
@@ -138,16 +232,19 @@ export function logoutUser() {
 }
 
 export function updateNickname(user, newNickname) {
-  const current = normalizeUser(user);
-  if (!current) return null;
-
   const trimmed = typeof newNickname === 'string' ? newNickname.trim() : '';
-  if (!trimmed) return current;
+  if (!trimmed) return normalizeUser(user);
 
-  return saveUser({
-    ...current,
-    nickname: trimmed.slice(0, 32),
+  const base = user && typeof user === 'object' ? user : {};
+  const updated = normalizeUser({
+    ...base,
+    nickname: trimmed,
   });
+
+  if (updated) {
+    saveUser(updated);
+  }
+  return updated;
 }
 
 export function getProgressStorageKey(user) {
@@ -158,14 +255,17 @@ export function getProgressStorageKey(user) {
 }
 
 export function exportProgressJson(user, progress) {
-  const safeNickname = slugifyText(user?.nickname || '') || 'khach';
-  const filename = `hsk1-tien-do-${safeNickname}.json`;
+  if (typeof window === 'undefined' || typeof document === 'undefined') return null;
+
+  const safeProgress = progress && typeof progress === 'object' ? progress : {};
+  const nicknameSlug = slugifyText(user?.nickname || 'khach') || 'khach';
+  const filename = `hsk1-tien-do-${nicknameSlug}.json`;
 
   const payload = {
-    version: 1,
     app: 'hsk1-3d-battle',
+    version: 1,
     exportedAt: new Date().toISOString(),
-    account: user
+    user: user
       ? {
           id: user.id,
           provider: user.provider,
@@ -173,72 +273,61 @@ export function exportProgressJson(user, progress) {
           email: user.email || '',
         }
       : null,
-    progress: progress && typeof progress === 'object' ? progress : {},
+    progress: {
+      checkInDays: Number.isInteger(safeProgress.checkInDays) ? safeProgress.checkInDays : 0,
+      lastCheckInDate: safeProgress.lastCheckInDate || null,
+      stars: Number.isFinite(safeProgress.stars) ? safeProgress.stars : 0,
+      completedDays: Array.isArray(safeProgress.completedDays) ? safeProgress.completedDays : [],
+      rewardedDays: Array.isArray(safeProgress.rewardedDays) ? safeProgress.rewardedDays : [],
+      selectedSkinId: safeProgress.selectedSkinId || 'classic',
+    },
   };
 
   const jsonString = JSON.stringify(payload, null, 2);
-
-  if (typeof window === 'undefined' || typeof document === 'undefined') {
-    return jsonString;
-  }
-
   const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8' });
-  const url = window.URL.createObjectURL(blob);
+  const url = URL.createObjectURL(blob);
+
   const link = document.createElement('a');
   link.href = url;
   link.download = filename;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  window.URL.revokeObjectURL(url);
+
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 1000);
 
   return filename;
 }
 
 export function parseImportedProgress(jsonText) {
   if (typeof jsonText !== 'string' || !jsonText.trim()) {
-    throw new Error('File sao lưu trống. Vui lòng chọn file .json hợp lệ.');
+    throw new Error('Empty backup file.');
   }
 
   let parsed;
   try {
     parsed = JSON.parse(jsonText);
   } catch {
-    throw new Error('File không đúng định dạng JSON. Vui lòng kiểm tra lại file sao lưu.');
-  }
-
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw new Error('Nội dung file sao lưu không hợp lệ.');
+    throw new Error('Invalid JSON backup file.');
   }
 
   const candidate =
-    parsed.progress && typeof parsed.progress === 'object' && !Array.isArray(parsed.progress)
-      ? parsed.progress
-      : parsed;
+    parsed.progress && typeof parsed.progress === 'object' ? parsed.progress : parsed;
 
-  const knownKeys = [
-    'checkInDays',
-    'lastCheckInDate',
-    'stars',
-    'completedDays',
-    'rewardedDays',
-    'selectedSkinId',
-  ];
-  const hasKnownKey = knownKeys.some((key) => Object.prototype.hasOwnProperty.call(candidate, key));
+  const hasKnownFields =
+    'checkInDays' in candidate ||
+    'completedDays' in candidate ||
+    'stars' in candidate ||
+    'selectedSkinId' in candidate;
 
-  if (!hasKnownKey) {
-    throw new Error(
-      'File JSON này không chứa dữ liệu tiến độ HSK 1. Hãy chọn đúng file sao lưu đã tải từ ứng dụng.'
-    );
+  if (!hasKnownFields) {
+    throw new Error('Unrecognized HSK 1 progress file.');
   }
 
-  const rawCheckInDays = Number(candidate.checkInDays);
-  const checkInDays =
-    Number.isInteger(rawCheckInDays) && rawCheckInDays >= 0 ? rawCheckInDays : 0;
-
-  const rawStars = Number(candidate.stars);
-  const stars = Number.isFinite(rawStars) && rawStars >= 0 ? Math.floor(rawStars) : 0;
-
+  const checkInDays = Math.max(0, Math.floor(Number(candidate.checkInDays ?? 0)));
+  const stars = Math.max(0, Math.floor(Number(candidate.stars ?? 0)));
   const completedDays = Array.isArray(candidate.completedDays)
     ? Array.from(
         new Set(
@@ -249,33 +338,19 @@ export function parseImportedProgress(jsonText) {
       ).sort((a, b) => a - b)
     : [];
 
-  const rewardedDays = Array.isArray(candidate.rewardedDays)
-    ? Array.from(
-        new Set(
-          candidate.rewardedDays
-            .map((d) => Number(d))
-            .filter((d) => Number.isInteger(d) && d >= 1 && d <= 15)
-        )
-      ).sort((a, b) => a - b)
-    : [...completedDays];
-
-  const unlockedSkins = getUnlockedSkinIds(checkInDays);
+  const unlocked = getUnlockedSkinIds(checkInDays);
   const selectedSkinId =
-    typeof candidate.selectedSkinId === 'string' && unlockedSkins.includes(candidate.selectedSkinId)
+    typeof candidate.selectedSkinId === 'string' && unlocked.includes(candidate.selectedSkinId)
       ? candidate.selectedSkinId
       : 'classic';
 
-  const lastCheckInDate =
-    typeof candidate.lastCheckInDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(candidate.lastCheckInDate)
-      ? candidate.lastCheckInDate
-      : null;
-
   return {
     checkInDays,
-    lastCheckInDate,
+    lastCheckInDate:
+      typeof candidate.lastCheckInDate === 'string' ? candidate.lastCheckInDate : null,
     stars,
     completedDays,
-    rewardedDays,
+    rewardedDays: [...completedDays],
     selectedSkinId,
   };
 }

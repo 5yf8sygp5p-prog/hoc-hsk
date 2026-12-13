@@ -6,19 +6,28 @@
   html,
   body {
     font-family: 'Be Vietnam Pro', system-ui, sans-serif;
-    background-color: #f5f7fa;
+    background-color: #f8fafc;
     color: #1e293b;
     min-height: 100vh;
   }
 }
 
+@layer components {
+  .saas-card {
+    @apply rounded-[16px] border border-[#E2E8F0] bg-[#FFFFFF] shadow-[0_2px_10px_rgba(15,23,42,0.04)];
+  }
+  .saas-card-interactive {
+    @apply rounded-[16px] border border-[#E2E8F0] bg-[#FFFFFF] shadow-[0_2px_10px_rgba(15,23,42,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#10B981]/50 hover:shadow-[0_10px_24px_-6px_rgba(15,23,42,0.08)];
+  }
+}
+
 /* Clean Light Mode scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: #f5f7fa;
+  background: #f8fafc;
 }
 ::-webkit-scrollbar-thumb {
   background: #cbd5e1;

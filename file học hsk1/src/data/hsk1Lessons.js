@@ -1,3 +1,6 @@
+import { HSK1_LESSONS_EN } from './hsk1LessonsEn';
+import { getExtraLessons } from './hsk30LessonsExtra';
+
 export const HSK1_LESSONS = [
   {
     lesson: 1,
@@ -1089,7 +1092,13 @@ export const HSK1_LESSONS = [
   },
 ];
 
-export function getLessonGuide(lessonNumber) {
+export function getLocalizedLessons(lang = 'vi') {
+  const base = lang === 'en' ? HSK1_LESSONS_EN : HSK1_LESSONS;
+  return [...base, ...getExtraLessons(lang)];
+}
+
+export function getLessonGuide(lessonNumber, lang = 'vi') {
   const num = Number(lessonNumber);
-  return HSK1_LESSONS.find((item) => item.lesson === num) || null;
+  const list = getLocalizedLessons(lang);
+  return list.find((item) => item.lesson === num) || null;
 }
