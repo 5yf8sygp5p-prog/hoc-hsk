@@ -1,6 +1,23 @@
-import React, { useEffect } from 'react';
-import { X, Settings, Globe, Volume2, Check } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import {
+  X,
+  Palette,
+  Globe,
+  Volume2,
+  Check,
+  Sun,
+  Moon,
+  Sparkles,
+  Pencil,
+  LayoutGrid,
+  Type,
+  ALargeSmall,
+} from 'lucide-react';
 import { speakChinese } from '../utils/speech';
+import {
+  getAppearanceSettings,
+  saveAppearanceSettings,
+} from '../utils/appearance';
 import { tr } from '../data/i18n';
 import TonePinyin, {
   getToneColorsEnabled,
@@ -13,6 +30,74 @@ const SPEED_OPTIONS = [
   { value: 1.04, vi: 'Trôi chảy (1.05x)', en: 'Fluent (1.05x)' },
 ];
 
+const UI_STYLES = [
+  {
+    id: 'modern',
+    icon: Sparkles,
+    vi: 'Hiện đại',
+    en: 'Modern',
+    descVi: 'Bo góc mềm, đổ bóng nhẹ tinh gọn',
+    descEn: 'Soft corners & clean SaaS elevation',
+  },
+  {
+    id: 'sketch',
+    icon: Pencil,
+    vi: 'Vẽ tay',
+    en: 'Sketch',
+    descVi: 'Nền giấy kem kẻ ô, khung nét mực ấm áp',
+    descEn: 'Warm paper grid with ink borders',
+  },
+  {
+    id: 'neo',
+    icon: LayoutGrid,
+    vi: 'Neo',
+    en: 'Neo',
+    descVi: 'Viền đậm sắc nét, bóng đổ khối cá tính',
+    descEn: 'Bold outlines & crisp block shadows',
+  },
+];
+
+const FONT_OPTIONS = [
+  {
+    id: 'be-vietnam',
+    label: 'Be Vietnam Pro',
+    sample: 'Tiếng Việt Aa 123',
+    family: "'Be Vietnam Pro', system-ui, sans-serif",
+  },
+  {
+    id: 'itim',
+    label: 'Itim',
+    sample: 'Tiếng Việt Aa 123',
+    family: "'Itim', cursive, sans-serif",
+  },
+  {
+    id: 'nunito',
+    label: 'Nunito',
+    sample: 'Tiếng Việt Aa 123',
+    family: "'Nunito', system-ui, sans-serif",
+  },
+  {
+    id: 'merriweather',
+    label: 'Merriweather',
+    sample: 'Tiếng Việt Aa 123',
+    family: "'Merriweather', Georgia, serif",
+  },
+  {
+    id: 'system',
+    labelVi: 'Mặc định hệ thống',
+    labelEn: 'System Default',
+    sample: 'Tiếng Việt Aa 123',
+    family: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+  },
+];
+
+const SIZE_OPTIONS = [
+  { id: 'sm', vi: 'Nhỏ', en: 'Small', scale: '90%', sampleClass: 'text-xs' },
+  { id: 'md', vi: 'Vừa', en: 'Medium', scale: '100%', sampleClass: 'text-sm' },
+  { id: 'lg', vi: 'Lớn', en: 'Large', scale: '110%', sampleClass: 'text-base' },
+  { id: 'xl', vi: 'Rất lớn', en: 'XL', scale: '122%', sampleClass: 'text-lg' },
+];
+
 export default function SettingsModal({
   isOpen,
   onClose,
@@ -21,10 +106,12 @@ export default function SettingsModal({
   voiceSettings = { gender: 'female', rate: 0.9 },
   onChangeVoiceSettings,
 }) {
-  const [toneColors, setToneColors] = React.useState(() => getToneColorsEnabled());
+  const [toneColors, setToneColors] = useState(() => getToneColorsEnabled());
+  const [appearance, setAppearance] = useState(() => getAppearanceSettings());
 
   useEffect(() => {
     if (!isOpen) return undefined;
+    setAppearance(getAppearanceSettings());
     const onKey = (e) => {
       if (e.key === 'Escape') onClose?.();
     };
@@ -34,6 +121,11 @@ export default function SettingsModal({
 
   if (!isOpen) return null;
 
+  const updateAppearance = (partial) => {
+    const saved = saveAppearanceSettings(partial);
+    setAppearance(saved);
+  };
+
   const handleTestVoice = (genderOverride) => {
     const g = genderOverride || voiceSettings.gender || 'female';
     speakChinese('你好！很高兴认识你，我们一起学习汉语吧！', {
@@ -42,33 +134,35 @@ export default function SettingsModal({
     });
   };
 
+  const activeStyleInfo = UI_STYLES.find((s) => s.id === appearance.uiStyle) || UI_STYLES[0];
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose?.();
       }}
     >
-      <div className="w-full max-w-md overflow-hidden rounded-[20px] border border-[#E2E8F0] bg-white shadow-2xl">
-        <div className="h-1.5 w-full bg-gradient-to-r from-[#10B981] via-[#14B8A6] to-[#3B82F6]" />
+      <div className="saas-card flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden bg-white shadow-2xl">
+        <div className="h-1.5 w-full shrink-0 bg-gradient-to-r from-[#10B981] via-[#14B8A6] to-[#3B82F6]" />
 
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#E2E8F0] px-6 py-4">
+        <div className="flex shrink-0 items-center justify-between border-b border-[#E2E8F0] px-6 py-4">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#ECFDF5] text-[#10B981]">
-              <Settings className="h-4 w-4" />
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#ECFDF5] text-[#10B981]">
+              <Palette className="h-4.5 w-4.5" />
             </span>
             <div>
               <h2 className="text-lg font-extrabold text-[#1E293B]">
-                {tr(lang, 'Cài đặt học tập', 'Learning Settings')}
+                {tr(lang, 'Cài đặt', 'Settings')}
               </h2>
               <p className="text-xs text-[#64748B]">
                 {tr(
                   lang,
-                  'Tùy chỉnh ngôn ngữ hiển thị & giọng đọc tiếng Trung',
-                  'Customize interface language & Mandarin pronunciation voice'
+                  'Chế độ hiển thị, giao diện, font chữ, cỡ chữ và giọng đọc.',
+                  'Display mode, visual theme, typography, font size & unified voice.'
                 )}
               </p>
             </div>
@@ -84,20 +178,153 @@ export default function SettingsModal({
           </button>
         </div>
 
-        {/* Body */}
-        <div className="space-y-5 px-6 py-5">
-          {/* 1. Language Pair Option */}
+        {/* Scrollable Body */}
+        <div className="space-y-6 overflow-y-auto px-6 py-5">
+          {/* 1. Display Mode (Light / Dark) */}
+          <div>
+            <label className="mb-2 flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#475569]">
+              <Sun className="h-3.5 w-3.5 text-[#10B981]" />
+              <span>{tr(lang, 'Chế độ hiển thị', 'Display Mode')}</span>
+            </label>
+            <div className="grid grid-cols-2 gap-2.5">
+              {[
+                { id: 'light', icon: Sun, vi: 'Sáng', en: 'Light' },
+                { id: 'dark', icon: Moon, vi: 'Tối', en: 'Dark' },
+              ].map((m) => {
+                const Icon = m.icon;
+                const active = appearance.themeMode === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => updateAppearance({ themeMode: m.id })}
+                    className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border px-4 py-3 text-center transition ${
+                      active
+                        ? 'border-[#10B981] bg-[#ECFDF5] text-[#047857] ring-1 ring-[#10B981]/30'
+                        : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#334155] hover:border-[#CBD5E1] hover:bg-white'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                    <span className="flex items-center gap-1 text-sm font-extrabold">
+                      {lang === 'en' ? m.en : m.vi}
+                      {active && <Check className="h-3.5 w-3.5 text-[#10B981]" />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 2. UI Style (Modern / Sketch / Neo) */}
+          <div>
+            <label className="mb-2 flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#475569]">
+              <Pencil className="h-3.5 w-3.5 text-[#10B981]" />
+              <span>{tr(lang, 'Giao diện', 'Interface Style')}</span>
+            </label>
+            <div className="grid grid-cols-3 gap-2.5">
+              {UI_STYLES.map((st) => {
+                const Icon = st.icon;
+                const active = appearance.uiStyle === st.id;
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => updateAppearance({ uiStyle: st.id })}
+                    className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border px-3 py-3 text-center transition ${
+                      active
+                        ? 'border-[#10B981] bg-[#ECFDF5] text-[#047857] ring-1 ring-[#10B981]/30'
+                        : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#334155] hover:border-[#CBD5E1] hover:bg-white'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                    <span className="flex items-center gap-1 text-xs font-extrabold">
+                      {lang === 'en' ? st.en : st.vi}
+                      {active && <Check className="h-3.5 w-3.5 text-[#10B981]" />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-1.5 text-[11px] italic text-[#64748B]">
+              {lang === 'en' ? activeStyleInfo.descEn : activeStyleInfo.descVi}
+            </p>
+          </div>
+
+          {/* 3. Font Family */}
+          <div>
+            <label className="mb-2 flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#475569]">
+              <Type className="h-3.5 w-3.5 text-[#10B981]" />
+              <span>{tr(lang, 'Font chữ giao diện', 'Interface Font')}</span>
+            </label>
+            <div className="grid grid-cols-2 gap-2.5">
+              {FONT_OPTIONS.map((f) => {
+                const active = appearance.fontFamily === f.id;
+                const name = f.label || (lang === 'en' ? f.labelEn : f.labelVi);
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => updateAppearance({ fontFamily: f.id })}
+                    style={{ fontFamily: f.family }}
+                    className={`flex flex-col items-center justify-center rounded-xl border px-3 py-2.5 text-center transition ${
+                      active
+                        ? 'border-[#10B981] bg-[#ECFDF5] text-[#047857] ring-1 ring-[#10B981]/30'
+                        : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#334155] hover:border-[#CBD5E1] hover:bg-white'
+                    }`}
+                  >
+                    <span className="text-sm font-bold">{f.sample}</span>
+                    <span className="mt-0.5 flex items-center gap-1 text-[11px] opacity-80">
+                      {name}
+                      {active && <Check className="h-3 w-3 text-[#10B981]" />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 4. Font Size */}
+          <div>
+            <label className="mb-2 flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#475569]">
+              <ALargeSmall className="h-3.5 w-3.5 text-[#10B981]" />
+              <span>{tr(lang, 'Cỡ chữ hiển thị', 'Font Size')}</span>
+            </label>
+            <div className="grid grid-cols-4 gap-2">
+              {SIZE_OPTIONS.map((sz) => {
+                const active = appearance.fontSize === sz.id;
+                return (
+                  <button
+                    key={sz.id}
+                    type="button"
+                    onClick={() => updateAppearance({ fontSize: sz.id })}
+                    className={`flex flex-col items-center justify-center rounded-xl border px-2 py-2.5 text-center transition ${
+                      active
+                        ? 'border-[#10B981] bg-[#ECFDF5] text-[#047857] ring-1 ring-[#10B981]/30'
+                        : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#334155] hover:border-[#CBD5E1] hover:bg-white'
+                    }`}
+                  >
+                    <span className={`font-extrabold leading-tight ${sz.sampleClass}`}>Aa</span>
+                    <span className="mt-1 text-[11px] font-bold">
+                      {lang === 'en' ? sz.en : sz.vi}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 5. Study & Interface Language */}
           <div>
             <label className="mb-2 flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#475569]">
               <Globe className="h-3.5 w-3.5 text-[#10B981]" />
-              <span>{tr(lang, '1. Ngôn ngữ học & giao diện', '1. Study & Interface Language')}</span>
+              <span>{tr(lang, 'Ngôn ngữ học & giao diện', 'Study & Interface Language')}</span>
             </label>
 
             <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => onChangeLang?.('vi')}
-                className={`flex items-center justify-between rounded-xl border px-3.5 py-3 text-left transition ${
+                className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition ${
                   lang === 'vi'
                     ? 'border-[#10B981] bg-[#ECFDF5] text-[#047857] ring-1 ring-[#10B981]/30'
                     : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#334155] hover:border-[#CBD5E1] hover:bg-white'
@@ -113,7 +340,7 @@ export default function SettingsModal({
               <button
                 type="button"
                 onClick={() => onChangeLang?.('en')}
-                className={`flex items-center justify-between rounded-xl border px-3.5 py-3 text-left transition ${
+                className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition ${
                   lang === 'en'
                     ? 'border-[#10B981] bg-[#ECFDF5] text-[#047857] ring-1 ring-[#10B981]/30'
                     : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#334155] hover:border-[#CBD5E1] hover:bg-white'
@@ -128,12 +355,19 @@ export default function SettingsModal({
             </div>
           </div>
 
-          {/* 2. Voice Gender Option (Male / Female) */}
+          {/* 6. Unified Mandarin AI Voice */}
           <div>
-            <label className="mb-2 flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#475569]">
+            <label className="mb-1.5 flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#475569]">
               <Volume2 className="h-3.5 w-3.5 text-[#10B981]" />
-              <span>{tr(lang, '2. Giọng đọc tiếng Trung (Truyền cảm)', '2. Expressive Mandarin Voice')}</span>
+              <span>{tr(lang, 'Giọng đọc tiếng Trung (Đồng nhất toàn app)', 'Unified Mandarin AI Voice')}</span>
             </label>
+            <p className="mb-2.5 text-[11px] text-[#64748B]">
+              {tr(
+                lang,
+                'Mọi từ vựng, ví dụ, hội thoại mẫu và bảng Pinyin đều dùng chung đúng 1 giọng AI chuẩn.',
+                'All vocabulary, examples, dialogues, and Pinyin use one consistent Neural AI voice.'
+              )}
+            </p>
 
             <div className="grid grid-cols-2 gap-2.5">
               <button
@@ -142,7 +376,7 @@ export default function SettingsModal({
                   onChangeVoiceSettings?.({ gender: 'female' });
                   handleTestVoice('female');
                 }}
-                className={`flex items-center justify-between rounded-xl border px-3.5 py-3 text-left transition ${
+                className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition ${
                   voiceSettings.gender !== 'male'
                     ? 'border-[#10B981] bg-[#ECFDF5] text-[#047857] ring-1 ring-[#10B981]/30'
                     : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#334155] hover:border-[#CBD5E1] hover:bg-white'
@@ -150,10 +384,10 @@ export default function SettingsModal({
               >
                 <div>
                   <div className="text-sm font-extrabold">
-                    {tr(lang, 'Giọng Nữ', 'Female Voice')}
+                    {tr(lang, 'Giọng Nữ (Xiaoxiao)', 'Female (Xiaoxiao)')}
                   </div>
                   <div className="mt-0.5 text-[11px] opacity-80">
-                    {tr(lang, 'Dịu dàng, nhấn nhá chuẩn', 'Warm & expressive Beijing')}
+                    {tr(lang, 'Chuẩn Bắc Kinh · Khuyên dùng', 'Standard Beijing · Default')}
                   </div>
                 </div>
                 {voiceSettings.gender !== 'male' && (
@@ -167,7 +401,7 @@ export default function SettingsModal({
                   onChangeVoiceSettings?.({ gender: 'male' });
                   handleTestVoice('male');
                 }}
-                className={`flex items-center justify-between rounded-xl border px-3.5 py-3 text-left transition ${
+                className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition ${
                   voiceSettings.gender === 'male'
                     ? 'border-[#10B981] bg-[#ECFDF5] text-[#047857] ring-1 ring-[#10B981]/30'
                     : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#334155] hover:border-[#CBD5E1] hover:bg-white'
@@ -175,7 +409,7 @@ export default function SettingsModal({
               >
                 <div>
                   <div className="text-sm font-extrabold">
-                    {tr(lang, 'Giọng Nam', 'Male Voice')}
+                    {tr(lang, 'Giọng Nam (Yunxi)', 'Male (Yunxi)')}
                   </div>
                   <div className="mt-0.5 text-[11px] opacity-80">
                     {tr(lang, 'Trầm ấm, rõ thanh điệu', 'Deep, clear & natural')}
@@ -223,14 +457,14 @@ export default function SettingsModal({
               <span>
                 {tr(
                   lang,
-                  'Nghe thử câu mẫu tiếng Trung',
-                  'Preview Mandarin Sample Sentence'
+                  'Nghe thử giọng chuẩn tiếng Trung',
+                  'Preview Unified Mandarin Voice'
                 )}
               </span>
             </button>
           </div>
 
-          {/* Section 3: Tone-Colored Pinyin Toggle */}
+          {/* 7. Tone-Colored Pinyin Toggle */}
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-3">
             <div>
               <p className="text-xs font-extrabold text-[#1E293B]">
@@ -259,7 +493,7 @@ export default function SettingsModal({
         </div>
 
         {/* Footer */}
-        <div className="flex justify-end border-t border-[#E2E8F0] bg-[#F8FAFC] px-6 py-3.5">
+        <div className="flex shrink-0 justify-end border-t border-[#E2E8F0] bg-[#F8FAFC] px-6 py-3.5">
           <button
             type="button"
             onClick={onClose}

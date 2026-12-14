@@ -140,20 +140,34 @@ function loadPackBuffer(url) {
   return promise;
 }
 
+// Build normalized lookup index once per gender so minor punctuation differences still match the exact same Edge TTS voice
+const NORMALIZED_INDEX = { female: {}, male: {} };
+for (const g of ['female', 'male']) {
+  const map = audioSprites?.[g] || {};
+  for (const [k, v] of Object.entries(map)) {
+    const stripped = k.replace(/[。！？，、.,!?\s—\-]/g, '');
+    if (stripped && !NORMALIZED_INDEX[g][stripped]) {
+      NORMALIZED_INDEX[g][stripped] = v;
+    }
+  }
+}
+
 function resolveSpriteEntry(text, voiceGender) {
   const clean = String(text || '').trim();
-  const genderMap = audioSprites?.[voiceGender] || audioSprites?.female;
+  const g = voiceGender === 'male' ? 'male' : 'female';
+  const genderMap = audioSprites?.[g] || audioSprites?.female;
   if (!clean || !genderMap) return null;
 
+  const stripped = clean.replace(/[。！？，、.,!?\s—\-]/g, '');
   const hit =
     genderMap[clean] ||
-    genderMap[clean.replace(/[。！？，、\s]/g, '')] ||
-    genderMap[clean.replace(/\.$/, '')];
+    genderMap[stripped] ||
+    NORMALIZED_INDEX[g]?.[stripped];
 
   if (!hit) return null;
   const [pack, start, duration] = hit;
   return {
-    url: `/audio/${voiceGender}_${pack}.mp3`,
+    url: `/audio/${g}_${pack}.mp3`,
     start,
     duration,
   };
