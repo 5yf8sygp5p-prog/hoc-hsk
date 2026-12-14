@@ -71,6 +71,7 @@ export default function DictationMode({
   savedWordIds = [],
   onToggleWordBookmark,
   onRecordMistake,
+  onComplete,
 }) {
   const [subMode, setSubMode] = useState('pinyin'); // 'pinyin' | 'tiles'
   const [seed, setSeed] = useState(0);
@@ -160,6 +161,7 @@ export default function DictationMode({
   const handleNext = () => {
     if (index + 1 >= items.length) {
       setFinished(true);
+      onComplete?.();
     } else {
       setIndex((i) => i + 1);
       setPinyinInput('');

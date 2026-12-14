@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import confetti from 'canvas-confetti';
 import hsk1Words from './data/hsk1.json';
 import { getBattleScopes, getHeroClasses, tr } from './data/i18n';
 import {
@@ -26,6 +27,11 @@ import {
   getSrsStats,
   getMistakeWords,
 } from './data/srsStore';
+import {
+  loadQuestState,
+  saveQuestState,
+  recordQuestEvent,
+} from './data/questsStore';
 import { getVoiceSettings, saveVoiceSettings } from './utils/speech';
 import Sidebar from './components/Sidebar';
 import Topbar from './components/Topbar';
@@ -82,6 +88,7 @@ export default function App() {
   const [progress, setProgress] = useState(() => loadProgress(getProgressStorageKey(loadUser())));
   const [bookmarks, setBookmarks] = useState(() => loadBookmarks(loadUser()));
   const [srsMap, setSrsMap] = useState(() => loadSrsMap(loadUser()));
+  const [questState, setQuestState] = useState(() => loadQuestState(loadUser()));
   const [explorerIntent, setExplorerIntent] = useState(null);
   const [toastMessage, setToastMessage] = useState(null);
   const [pvp, setPvp] = useState(null);
@@ -179,12 +186,39 @@ export default function App() {
     return saved;
   };
 
+  const triggerQuest = (questId, amount = 1, bonusXp = 0) => {
+    setQuestState((prev) => {
+      const { nextState, completedQuest } = recordQuestEvent(prev, questId, amount, bonusXp);
+      saveQuestState(nextState, user);
+      if (completedQuest) {
+        try {
+          confetti({ particleCount: 55, spread: 65, origin: { y: 0.65 } });
+        } catch {
+          // ignore
+        }
+        showToast(
+          tr(
+            lang,
+            `🎉 Hoàn thành nhiệm vụ: ${completedQuest.titleVi} (+${completedQuest.xp} XP)!`,
+            `🎉 Quest complete: ${completedQuest.titleEn} (+${completedQuest.xp} XP)!`
+          )
+        );
+      }
+      return nextState;
+    });
+  };
+
   const handleRateSrs = (wordId, rating) => {
     setSrsMap((prev) => {
       const next = rateWordSrs(prev, wordId, rating);
       saveSrsMap(next, user);
       return next;
     });
+    triggerQuest('srs', 1, 2);
+  };
+
+  const handlePracticeComplete = () => {
+    triggerQuest('practice', 1, 10);
   };
 
   const handleRecordMistake = (wordId) => {
@@ -213,6 +247,7 @@ export default function App() {
     setProgress(merged);
     setBookmarks(loadBookmarks(loggedInUser));
     setSrsMap(loadSrsMap(loggedInUser));
+    setQuestState(loadQuestState(loggedInUser));
     setIsAuthModalOpen(false);
     showToast(
       tr(
@@ -242,6 +277,7 @@ export default function App() {
     setProgress(loadProgress(getProgressStorageKey(null)));
     setBookmarks(loadBookmarks(null));
     setSrsMap(loadSrsMap(null));
+    setQuestState(loadQuestState(null));
     showToast(
       tr(
         lang,
@@ -382,6 +418,9 @@ export default function App() {
   };
 
   const handleMatchEnd = ({ won, isPvp }) => {
+    if (won) {
+      triggerQuest('battleWin', 1, 20);
+    }
     if (!user || !isFirestoreConfigured()) return;
     recordMatchResult({
       nickname: user.nickname,
@@ -473,6 +512,7 @@ export default function App() {
                   completedDaysCount={progress.completedDays.length}
                   streakDays={streakDays}
                   srsStats={srsStats}
+                  questState={questState}
                   savedCount={savedTotalCount}
                   mistakesCount={mistakesCount}
                   onNavigate={setActiveTab}
@@ -496,6 +536,7 @@ export default function App() {
                   srsMap={srsMap}
                   onRateSrs={handleRateSrs}
                   onRecordMistake={handleRecordMistake}
+                  onPracticeComplete={handlePracticeComplete}
                   launchIntent={explorerIntent}
                 />
               )}

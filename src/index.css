@@ -2,36 +2,286 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --app-font: 'Be Vietnam Pro', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --app-bg: #f8fafc;
+  --app-surface: #ffffff;
+  --app-surface-muted: #f8fafc;
+  --app-border: #e2e8f0;
+  --app-text: #1e293b;
+  --app-text-muted: #64748b;
+  --card-radius: 16px;
+  --card-border-width: 1px;
+  --card-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  --card-shadow-hover: 0 10px 24px -6px rgba(15, 23, 42, 0.08);
+}
+
+/* ===== FONT FAMILIES ===== */
+html[data-font='be-vietnam'] {
+  --app-font: 'Be Vietnam Pro', system-ui, sans-serif;
+}
+html[data-font='itim'] {
+  --app-font: 'Itim', 'Be Vietnam Pro', cursive, sans-serif;
+}
+html[data-font='nunito'] {
+  --app-font: 'Nunito', 'Be Vietnam Pro', system-ui, sans-serif;
+}
+html[data-font='merriweather'] {
+  --app-font: 'Merriweather', Georgia, serif;
+}
+html[data-font='system'] {
+  --app-font: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* ===== FONT SIZES (scales all rem units harmoniously) ===== */
+html[data-font-size='sm'] {
+  font-size: 14.5px;
+}
+html[data-font-size='md'] {
+  font-size: 16px;
+}
+html[data-font-size='lg'] {
+  font-size: 17.5px;
+}
+html[data-font-size='xl'] {
+  font-size: 19.5px;
+}
+
 @layer base {
   html,
   body {
-    font-family: 'Be Vietnam Pro', system-ui, sans-serif;
-    background-color: #f8fafc;
-    color: #1e293b;
+    font-family: var(--app-font);
+    background-color: var(--app-bg);
+    color: var(--app-text);
     min-height: 100vh;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
 }
 
 @layer components {
   .saas-card {
-    @apply rounded-[16px] border border-[#E2E8F0] bg-[#FFFFFF] shadow-[0_2px_10px_rgba(15,23,42,0.04)];
+    border-radius: var(--card-radius);
+    border: var(--card-border-width) solid var(--app-border);
+    background-color: var(--app-surface);
+    box-shadow: var(--card-shadow);
   }
   .saas-card-interactive {
-    @apply rounded-[16px] border border-[#E2E8F0] bg-[#FFFFFF] shadow-[0_2px_10px_rgba(15,23,42,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#10B981]/50 hover:shadow-[0_10px_24px_-6px_rgba(15,23,42,0.08)];
+    border-radius: var(--card-radius);
+    border: var(--card-border-width) solid var(--app-border);
+    background-color: var(--app-surface);
+    box-shadow: var(--card-shadow);
+    transition: all 0.2s ease;
+  }
+  .saas-card-interactive:hover {
+    transform: translateY(-2px);
+    border-color: rgba(16, 185, 129, 0.6);
+    box-shadow: var(--card-shadow-hover);
   }
 }
 
-/* Clean Light Mode scrollbar */
+/* ===== UI STYLE: SKETCH (Vẽ tay trên giấy kem có lưới ô vuông tinh tế) ===== */
+html[data-style='sketch'] {
+  --app-bg: #faf5ec;
+  --app-surface: #fffdf8;
+  --app-surface-muted: #f4ece0;
+  --app-border: #2c2623;
+  --app-text: #1f1b18;
+  --app-text-muted: #665c54;
+  --card-radius: 18px 14px 19px 15px / 15px 19px 14px 18px;
+  --card-border-width: 1.5px;
+  --card-shadow: 2px 3px 0 rgba(44, 38, 35, 0.16);
+  --card-shadow-hover: 4px 5px 0 rgba(44, 38, 35, 0.24);
+}
+
+html[data-style='sketch'] body,
+html[data-style='sketch'] main,
+html[data-style='sketch'] .bg-\[\#F8FAFC\],
+html[data-style='sketch'] .bg-\[\#F5F7FA\] {
+  background-color: var(--app-bg) !important;
+  background-image:
+    linear-gradient(to right, rgba(120, 102, 82, 0.065) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(120, 102, 82, 0.065) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+html[data-style='sketch'] aside,
+html[data-style='sketch'] header,
+html[data-style='sketch'] .bg-white,
+html[data-style='sketch'] .bg-\[\#FFFFFF\] {
+  background-color: var(--app-surface) !important;
+}
+
+html[data-style='sketch'] .border-\[\#E2E8F0\],
+html[data-style='sketch'] .border-slate-200 {
+  border-color: rgba(44, 38, 35, 0.35) !important;
+}
+
+/* ===== UI STYLE: NEO (Viền thẳng sắc nét, bóng đổ khối cứng) ===== */
+html[data-style='neo'] {
+  --app-bg: #f4f1ea;
+  --app-surface: #ffffff;
+  --app-surface-muted: #ece7dc;
+  --app-border: #0f172a;
+  --app-text: #0f172a;
+  --app-text-muted: #475569;
+  --card-radius: 12px;
+  --card-border-width: 2px;
+  --card-shadow: 4px 4px 0 #0f172a;
+  --card-shadow-hover: 6px 6px 0 #0f172a;
+}
+
+html[data-style='neo'] body,
+html[data-style='neo'] main,
+html[data-style='neo'] .bg-\[\#F8FAFC\],
+html[data-style='neo'] .bg-\[\#F5F7FA\] {
+  background-color: var(--app-bg) !important;
+}
+
+html[data-style='neo'] .saas-card,
+html[data-style='neo'] .saas-card-interactive {
+  border: 2px solid var(--app-border) !important;
+  box-shadow: var(--card-shadow) !important;
+}
+
+html[data-style='neo'] .saas-card-interactive:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: var(--card-shadow-hover) !important;
+}
+
+html[data-style='neo'] aside,
+html[data-style='neo'] header {
+  border-color: var(--app-border) !important;
+}
+
+/* ===== DARK MODE (Tối — tương thích cả 3 phong cách Hiện đại / Vẽ tay / Neo) ===== */
+html[data-theme='dark'] {
+  --app-bg: #0f172a;
+  --app-surface: #1e293b;
+  --app-surface-muted: #162033;
+  --app-border: #334155;
+  --app-text: #f1f5f9;
+  --app-text-muted: #94a3b8;
+  --card-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+  --card-shadow-hover: 0 12px 28px -6px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme='dark'][data-style='sketch'] {
+  --app-bg: #1c1917;
+  --app-surface: #26221f;
+  --app-surface-muted: #211d1a;
+  --app-border: #57534e;
+  --app-text: #f5f5f4;
+  --app-text-muted: #a8a29e;
+  --card-shadow: 2px 3px 0 rgba(0, 0, 0, 0.45);
+  --card-shadow-hover: 4px 5px 0 rgba(0, 0, 0, 0.6);
+}
+
+html[data-theme='dark'][data-style='sketch'] body,
+html[data-theme='dark'][data-style='sketch'] main,
+html[data-theme='dark'][data-style='sketch'] .bg-\[\#F8FAFC\],
+html[data-theme='dark'][data-style='sketch'] .bg-\[\#F5F7FA\] {
+  background-image:
+    linear-gradient(to right, rgba(255, 245, 230, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 245, 230, 0.045) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+html[data-theme='dark'][data-style='neo'] {
+  --app-bg: #0b1120;
+  --app-surface: #151f32;
+  --app-surface-muted: #1e293b;
+  --app-border: #94a3b8;
+  --app-text: #f8fafc;
+  --app-text-muted: #cbd5e1;
+  --card-shadow: 4px 4px 0 #020617;
+  --card-shadow-hover: 6px 6px 0 #10b981;
+}
+
+/* Harmonized Dark Mode utility overrides for existing light classes */
+html[data-theme='dark'] body,
+html[data-theme='dark'] .bg-\[\#F8FAFC\],
+html[data-theme='dark'] .bg-\[\#F5F7FA\],
+html[data-theme='dark'] .bg-slate-50 {
+  background-color: var(--app-bg) !important;
+  color: var(--app-text);
+}
+
+html[data-theme='dark'] .bg-white,
+html[data-theme='dark'] .bg-\[\#FFFFFF\],
+html[data-theme='dark'] .bg-white\/95,
+html[data-theme='dark'] .bg-white\/90 {
+  background-color: var(--app-surface) !important;
+}
+
+html[data-theme='dark'] .bg-\[\#F1F5F9\],
+html[data-theme='dark'] .bg-slate-100 {
+  background-color: var(--app-surface-muted) !important;
+}
+
+html[data-theme='dark'] .border-\[\#E2E8F0\],
+html[data-theme='dark'] .border-\[\#CBD5E1\],
+html[data-theme='dark'] .border-slate-200,
+html[data-theme='dark'] .border-slate-100 {
+  border-color: var(--app-border) !important;
+}
+
+html[data-theme='dark'] .text-\[\#1E293B\],
+html[data-theme='dark'] .text-\[\#0F172A\],
+html[data-theme='dark'] .text-slate-900,
+html[data-theme='dark'] .text-slate-800 {
+  color: var(--app-text) !important;
+}
+
+html[data-theme='dark'] .text-\[\#334155\],
+html[data-theme='dark'] .text-\[\#475569\],
+html[data-theme='dark'] .text-slate-700,
+html[data-theme='dark'] .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+
+html[data-theme='dark'] .text-\[\#64748B\],
+html[data-theme='dark'] .text-slate-500 {
+  color: var(--app-text-muted) !important;
+}
+
+html[data-theme='dark'] .bg-\[\#ECFDF5\],
+html[data-theme='dark'] .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+}
+
+html[data-theme='dark'] .text-\[\#047857\],
+html[data-theme='dark'] .text-emerald-700,
+html[data-theme='dark'] .text-emerald-800 {
+  color: #6ee7b7 !important;
+}
+
+html[data-theme='dark'] .border-\[\#A7F3D0\],
+html[data-theme='dark'] .border-emerald-200 {
+  border-color: rgba(16, 185, 129, 0.35) !important;
+}
+
+html[data-theme='dark'] input,
+html[data-theme='dark'] textarea,
+html[data-theme='dark'] select {
+  background-color: var(--app-surface-muted);
+  color: var(--app-text);
+  border-color: var(--app-border);
+}
+
+/* Scrollbar */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: #f8fafc;
+  background: var(--app-bg);
 }
 ::-webkit-scrollbar-thumb {
   background: #cbd5e1;
   border-radius: 9999px;
+}
+html[data-theme='dark'] ::-webkit-scrollbar-thumb {
+  background: #475569;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;

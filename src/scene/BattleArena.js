@@ -90,6 +90,7 @@ export class BattleArena {
     this._clouds = [];
     this._petals = [];
     this._effects = [];
+    this._shootingStarTimer = 2.8;
 
     this._initRendererAndCamera();
     this._initLighting();
@@ -358,6 +359,9 @@ export class BattleArena {
       blinkActiveTimer: 0,
       doubleBlinkPending: false,
       winkSparkleFired: false,
+      isVictory: false,
+      victoryTimer: 0,
+      comboActive: false,
       isKO: false,
       koTimer: 0,
       koDuration: 0.62,
@@ -676,6 +680,37 @@ export class BattleArena {
   }
 
   /**
+   * Celebratory victory pose: happy rhythmic hops + golden victory star burst + joyful wink!
+   * @param {'player'|'bot'} winnerSide
+   */
+  playVictory(winnerSide = 'player') {
+    if (this.disposed) return;
+    const winner = this.fighters[winnerSide];
+    if (!winner || winner.isKO) return;
+    winner.isVictory = true;
+    winner.victoryTimer = 0;
+    winner.rig?.setExpression?.('wink');
+    this._spawnKOStarExplosion(
+      winner.group.position.x,
+      FLOOR_Y + 1.4,
+      winner.group.position.z + 0.15,
+      14
+    );
+  }
+
+  /**
+   * Toggles radiant Combo Aura when a player reaches Combo >= 3.
+   * @param {'player'|'bot'} side
+   * @param {boolean} active
+   */
+  setComboAura(side = 'player', active = false) {
+    if (this.disposed) return;
+    const f = this.fighters[side];
+    if (!f) return;
+    f.comboActive = Boolean(active);
+  }
+
+  /**
    * Smoothly restores both characters to hovering idle state for rematch.
    */
   resetCharacters() {
@@ -689,6 +724,9 @@ export class BattleArena {
       f.attackAnim = null;
       f.hitTimer = 0;
       f.isKO = false;
+      f.isVictory = false;
+      f.victoryTimer = 0;
+      f.comboActive = false;
       f.koTimer = 0;
       f.koShockwaveFired = false;
       f.koDizzyElapsed = 0;
@@ -2531,6 +2569,21 @@ export class BattleArena {
     let posZ = f.homePos.z;
     let motionBoost = 1;
 
+    // Celebratory Victory Bounce for the winning hero
+    if (f.isVictory && !f.attackAnim) {
+      f.victoryTimer += dt;
+      bobY = Math.abs(Math.sin(f.victoryTimer * 6.5)) * 0.42 + 0.08;
+      pivotTiltZ = Math.sin(f.victoryTimer * 6.5) * 0.16;
+      pivotScaleY = 1 + Math.sin(f.victoryTimer * 13) * 0.08;
+      pivotScaleX = 1 - Math.sin(f.victoryTimer * 13) * 0.06;
+      auraScale = 1.32 + Math.sin(f.victoryTimer * 8) * 0.14;
+      rig?.setExpression?.(Math.floor(f.victoryTimer * 2.2) % 2 === 0 ? 'wink' : 'open');
+    } else if (f.comboActive && !f.attackAnim) {
+      // Radiant Combo 3x+ Aura
+      auraScale = 1.28 + Math.sin(t * 7.5) * 0.14;
+      f.ambientSparkleTimer -= dt * 1.4;
+    }
+
     // Gentle ambient colored Powerpuff sparkles drifting off behind each hero
     if (!f.attackAnim && f.hitTimer <= 0) {
       f.ambientSparkleTimer -= dt;
@@ -3195,7 +3248,48 @@ export class BattleArena {
     }
   }
 
+  _spawnShootingStar() {
+    const group = new THREE.Group();
+    const startX = -7 + Math.random() * 11;
+    const startY = 4.6 + Math.random() * 1.8;
+    const startZ = -4.5 - Math.random() * 2.5;
+    group.position.set(startX, startY, startZ);
+
+    const headMat = new THREE.MeshBasicMaterial({
+      color: 0xfef9c3,
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const tailMat = new THREE.MeshBasicMaterial({
+      color: 0x7dd3fc,
+      transparent: true,
+      opacity: 0.65,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), headMat);
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.95, 6), tailMat);
+    tail.rotation.z = -Math.PI / 2 - 0.36;
+    tail.position.set(-0.44, 0.17, 0);
+    group.add(head, tail);
+
+    this._registerEffect(group, 0.95, (dt, progress) => {
+      group.position.x += 7.8 * dt;
+      group.position.y -= 2.9 * dt;
+      const fade = progress < 0.2 ? progress / 0.2 : 1 - (progress - 0.2) / 0.8;
+      headMat.opacity = 0.95 * Math.max(0, fade);
+      tailMat.opacity = 0.65 * Math.max(0, fade);
+    });
+  }
+
   _updateEnvironment(dt) {
+    this._shootingStarTimer -= dt;
+    if (this._shootingStarTimer <= 0) {
+      this._shootingStarTimer = 3.8 + Math.random() * 3.0;
+      this._spawnShootingStar();
+    }
     this._clouds.forEach((c) => {
       c.group.position.x += c.speed * dt;
       if (c.group.position.x > 22) {

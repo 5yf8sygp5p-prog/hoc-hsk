@@ -4,15 +4,17 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  PenTool,
   RotateCw,
   Shuffle,
   Sparkles,
   Star,
   Volume2,
 } from 'lucide-react';
-import { speakChinese } from '../../utils/speech';
+import { preloadChineseAudio, speakChinese } from '../../utils/speech';
 import { tr } from '../../data/i18n';
 import { getDueWords } from '../../data/srsStore';
+import TonePinyin from '../TonePinyin';
 
 function shuffleArray(list) {
   const copy = [...list];
@@ -32,6 +34,7 @@ export default function FlashcardMode({
   srsMap = {},
   onRateSrs,
   initialDueOnly = false,
+  onOpenWriter,
 }) {
   const [deck, setDeck] = useState(() => words);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -62,6 +65,19 @@ export default function FlashcardMode({
   const currentWord = deck[safeIndex] || null;
   const isCurrentStarred = currentWord ? savedSet.has(currentWord.id) : false;
   const currentSrs = currentWord ? srsMap[currentWord.id] : null;
+
+  // Preload current + next flashcard MP3s for instant playback
+  useEffect(() => {
+    const toPreload = [];
+    if (currentWord) {
+      toPreload.push(currentWord.hanzi, currentWord.example_hanzi);
+    }
+    const nextWord = deck.length > 1 ? deck[(safeIndex + 1) % deck.length] : null;
+    if (nextWord) {
+      toPreload.push(nextWord.hanzi);
+    }
+    if (toPreload.length > 0) preloadChineseAudio(toPreload);
+  }, [currentWord, deck, safeIndex]);
 
   const masteredInScope = useMemo(() => {
     let count = 0;
@@ -373,6 +389,30 @@ export default function FlashcardMode({
                   </div>
 
                   <div className="flex items-center gap-1.5">
+                    {onOpenWriter && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onOpenWriter(currentWord);
+                        }}
+                        title={tr(lang, 'Tập viết nét chữ Hán', 'Practice Stroke Order')}
+                        className="inline-flex items-center gap-1 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 text-xs font-bold text-[#334155] transition hover:border-[#10B981] hover:bg-emerald-50 hover:text-emerald-700"
+                      >
+                        <PenTool className="h-3.5 w-3.5" />
+                        <span className="hidden sm:inline">{tr(lang, 'Viết', 'Write')}</span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={(e) => handleSpeak(currentWord.hanzi, e)}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-semibold text-[#334155] transition hover:border-[#10B981] hover:bg-emerald-50 hover:text-emerald-700"
+                    >
+                      <Volume2 className="h-4 w-4" />
+                      <span>{tr(lang, 'Nghe', 'Listen')}</span>
+                    </button>
+
                     {onToggleWordBookmark && (
                       <button
                         type="button"
@@ -385,25 +425,15 @@ export default function FlashcardMode({
                             ? tr(lang, 'Bỏ dấu ★', 'Remove ★')
                             : tr(lang, 'Đánh dấu ★', 'Star ★')
                         }
-                        className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-bold transition ${
+                        className={`flex h-8 w-8 items-center justify-center rounded-full border transition ${
                           isCurrentStarred
-                            ? 'border-amber-300 bg-amber-50 text-amber-600'
-                            : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B] hover:border-amber-300 hover:text-amber-500'
+                            ? 'border-amber-300 bg-amber-50 text-amber-500'
+                            : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#94A3B8] hover:border-amber-300 hover:text-amber-500'
                         }`}
                       >
-                        <Star className={`h-3.5 w-3.5 ${isCurrentStarred ? 'fill-amber-400 text-amber-500' : ''}`} />
-                        <span>★</span>
+                        <Star className={`h-4 w-4 ${isCurrentStarred ? 'fill-amber-400' : ''}`} />
                       </button>
                     )}
-
-                    <button
-                      type="button"
-                      onClick={(e) => handleSpeak(currentWord.hanzi, e)}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-1.5 text-xs font-semibold text-[#334155] transition hover:border-[#10B981] hover:bg-[#ECFDF5] hover:text-[#059669]"
-                    >
-                      <Volume2 className="h-4 w-4" />
-                      <span>{tr(lang, 'Nghe', 'Listen')}</span>
-                    </button>
                   </div>
                 </div>
 
@@ -411,8 +441,8 @@ export default function FlashcardMode({
                   <div className="font-hanzi text-6xl font-bold tracking-wider text-[#1E293B] sm:text-7xl">
                     {currentWord.hanzi}
                   </div>
-                  <div className="mt-4 text-xl font-bold text-[#10B981] sm:text-2xl">
-                    {currentWord.pinyin}
+                  <div className="mt-4 text-xl font-bold sm:text-2xl">
+                    <TonePinyin text={currentWord.pinyin} />
                   </div>
                 </div>
 

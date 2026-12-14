@@ -274,7 +274,7 @@ export default function Lobby({
                   </span>
 
                   <span
-                    className={`mt-2 line-clamp-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                    className={`mt-2 rounded-lg px-2 py-0.5 text-[10px] font-semibold leading-tight ${
                       isSelected
                         ? 'bg-[#10B981]/15 text-[#059669]'
                         : 'bg-[#F1F5F9] text-[#475569]'
