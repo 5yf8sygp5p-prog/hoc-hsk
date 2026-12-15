@@ -80,11 +80,41 @@ export class BattleArena {
     this._gltfLoader = new GLTFLoader();
     this._textureLoader = new THREE.TextureLoader();
 
-    // Camera base framing & decaying impact shake
+    // Camera base framing, decaying impact shake & dynamic action camera offsets
     this._baseCameraPos = new THREE.Vector3(0, 3.45, 8.75);
     this._baseCameraLookAt = new THREE.Vector3(0, 1.38, -0.45);
     this._shakeIntensity = 0;
     this._shakeDecay = 5.5;
+    this._camOffsetPos = new THREE.Vector3(0, 0, 0);
+    this._camTargetOffsetPos = new THREE.Vector3(0, 0, 0);
+    this._camOffsetLookAt = new THREE.Vector3(0, 0, 0);
+    this._camTargetOffsetLookAt = new THREE.Vector3(0, 0, 0);
+    this._camRoll = 0;
+    this._camTargetRoll = 0;
+    this._camActionTimer = 0;
+
+    // Anime hit-stop freeze frames, K.O. slow-motion & impact light flash
+    this._hitStopTimer = 0;
+    this._slowMoTimer = 0;
+    this._slowMoScale = 1;
+    this._flashLight = null;
+    this._impactFlashTimer = 0;
+    this._impactFlashDuration = 0.24;
+    this._impactFlashPeak = 0;
+
+    // Active mid-battle skirmish / clash exchange loop between turns
+    this._skirmish = {
+      active: false,
+      cooldown: 1.9,
+      timer: 0,
+      duration: 0.68,
+      clashFired: false,
+      recoilDustFired: false,
+      afterimageTimer: 0,
+      initiator: 'player',
+      clashY: 0.55,
+      clashZ: 0,
+    };
 
     // Animated environment elements
     this._clouds = [];
@@ -183,6 +213,11 @@ export class BattleArena {
     const rimLight = new THREE.DirectionalLight(0xfef3c7, 0.48);
     rimLight.position.set(-7, 6.5, -8.5);
     this.scene.add(rimLight);
+
+    // Dynamic impact flash light for crits, ultimates, and K.O. bursts
+    this._flashLight = new THREE.PointLight(0xffffff, 0, 20, 1.4);
+    this._flashLight.position.set(0, 2.8, 2.4);
+    this.scene.add(this._flashLight);
   }
 
   _buildEnvironment() {
@@ -364,12 +399,14 @@ export class BattleArena {
       comboActive: false,
       isKO: false,
       koTimer: 0,
-      koDuration: 0.62,
+      koDuration: 0.78,
       koShockwaveFired: false,
       koDizzyGroup: null,
       koDizzyElapsed: 0,
       hitTimer: 0,
       hitDuration: 0.48,
+      hitIntensity: 1,
+      hitIsCrit: false,
       attackAnim: null,
       resetting: false,
       resetTimer: 0,
@@ -580,21 +617,45 @@ export class BattleArena {
    *
    * @param {'player'|'bot'} attackerSide
    * @param {'swordsman'|'archer'|'mage'|'monk'} [classType]
+   * @param {{ combo?: number, isCrit?: boolean, damage?: number }} [options]
    * @returns {Promise<void>}
    */
-  playAttack(attackerSide = 'player', classType) {
+  playAttack(attackerSide = 'player', classType, options = {}) {
     if (this.disposed) return Promise.resolve();
     const attacker = this.fighters[attackerSide];
     const defender = this.fighters[attackerSide === 'player' ? 'bot' : 'player'];
     if (!attacker || !defender || attacker.isKO) return Promise.resolve();
 
-    const activeClass = classType || attacker.classType;
+    // Backward-safe: allow options passed in 2nd arg if classType omitted
+    let resolvedClass = classType;
+    let resolvedOptions = options;
+    if (classType && typeof classType === 'object') {
+      resolvedOptions = classType;
+      resolvedClass = undefined;
+    }
+    const { combo = 0, isCrit = false, damage = 20 } = resolvedOptions || {};
+    const isUltimate = Boolean(isCrit || combo >= 3);
+    const dmgFactor = THREE.MathUtils.clamp((Number(damage) || 20) / 20, 0.8, 2.0);
+    const powerScale = isUltimate ? 1.38 : Math.min(1.22, 0.92 + dmgFactor * 0.14);
+
+    // Immediately interrupt any mid-battle skirmish clash cleanly
+    this._cancelSkirmish();
+
+    const activeClass = resolvedClass || attacker.classType;
     const variant = (attacker.attackCounter++) % 3;
     const variantDurations = {
-      0: { swordsman: 0.96, archer: 0.94, mage: 0.98, monk: 0.96 }[activeClass] || 0.96,
-      1: 1.08,
-      2: 1.12,
+      0: { swordsman: 0.98, archer: 0.96, mage: 1.0, monk: 0.98 }[activeClass] || 0.98,
+      1: isUltimate ? 1.18 : 1.08,
+      2: isUltimate ? 1.18 : 1.12,
     };
+
+    // Dynamic action camera punch toward defender (dramatic zoom & angle on Crit / Ultimate)
+    this._triggerCameraAction(defender.homePos.x, {
+      zoom: isUltimate ? 1.55 : 0.85,
+      tilt: (isUltimate ? 0.068 : 0.032) * attacker.facingDir,
+      lookY: isUltimate ? 0.16 : 0.08,
+      duration: isUltimate ? 0.82 : 0.56,
+    });
 
     this._playClip(attacker, 'attack', 0.1);
 
@@ -604,6 +665,11 @@ export class BattleArena {
         variant,
         type: variant === 0 ? 'ranged' : 'melee',
         classType: activeClass,
+        combo,
+        isCrit: Boolean(isCrit),
+        damage: Number(damage) || 20,
+        isUltimate,
+        powerScale,
         timer: 0,
         duration: variantDurations[variant] || 1.0,
         targetPos: defender.homePos.clone(),
@@ -613,9 +679,12 @@ export class BattleArena {
         impactFired: false,
         secondDashFired: false,
         secondHitFired: false,
+        thirdDashFired: false,
+        thirdHitFired: false,
         diveFired: false,
         cometTrailTimer: 0,
         flightTrailTimer: 0,
+        afterimageTimer: 0,
         takeoffDustFired: false,
         strikeFired: false,
         projectileFired: false,
@@ -626,35 +695,81 @@ export class BattleArena {
   }
 
   /**
-   * Target jolts backward with elastic squash-and-stretch wobble, knockback recoil,
-   * comic impact starburst, white/red emissive flash, and camera shake.
+   * Target jolts backward with dramatic knockback arc, impact spark shower,
+   * red/white hit flash, hit-stop, dynamic camera punch, and shake proportional to damage/crit.
    * @param {'player'|'bot'} targetSide
+   * @param {{ combo?: number, isCrit?: boolean, damage?: number }} [options]
    */
-  playHit(targetSide = 'bot') {
+  playHit(targetSide = 'bot', options = {}) {
     if (this.disposed) return;
     const target = this.fighters[targetSide];
     if (!target || target.isKO) return;
 
+    this._cancelSkirmish();
+
+    const { combo = 0, isCrit = false, damage = 20 } = options || {};
+    const dmgNum = Number(damage) || 20;
+    const dmgFactor = THREE.MathUtils.clamp(dmgNum / 20, 0.75, 2.1);
+    const heavy = Boolean(isCrit || combo >= 3 || dmgNum >= 28);
+    const hitIntensity = (isCrit ? 1.5 : 1.0) * Math.min(1.45, 0.8 + dmgFactor * 0.25);
+
     this._playClip(target, 'hit', 0.08);
+    target.hitIntensity = hitIntensity;
+    target.hitIsCrit = Boolean(isCrit);
+    target.hitDuration = heavy ? 0.56 : 0.48;
     target.hitTimer = target.hitDuration;
-    this._triggerCameraShake(0.18);
-    this._spawnComicHitStarburst(
-      target.group.position.x - target.facingDir * 0.12,
-      FLOOR_Y + 1.38,
-      target.group.position.z + 0.22
+
+    // Brief anime hit-stop freeze frame on impact
+    this._triggerHitStop(isCrit ? 0.082 : heavy ? 0.06 : 0.032);
+
+    // Proportional camera shake & action camera punch
+    this._triggerCameraShake(Math.min(0.46, 0.18 * hitIntensity));
+    this._triggerCameraAction(target.homePos.x, {
+      zoom: isCrit ? 1.65 : heavy ? 1.15 : 0.65,
+      tilt: (isCrit ? 0.072 : heavy ? 0.042 : 0.02) * -target.facingDir,
+      lookY: 0.1,
+      duration: isCrit ? 0.62 : 0.4,
+    });
+
+    // Red/gold/white impact flash light
+    this._triggerImpactFlash(isCrit ? 0xfef08a : 0xff6b6b, isCrit ? 3.8 : 2.1, isCrit ? 0.26 : 0.18);
+
+    const hitX = target.group.position.x - target.facingDir * 0.12;
+    const hitY = FLOOR_Y + 1.38;
+    const hitZ = target.group.position.z + 0.22;
+
+    this._spawnComicHitStarburst(hitX, hitY, hitZ, isCrit ? 1.45 : heavy ? 1.18 : 1.0, isCrit ? 0xff4d6d : 0xfacc15);
+    this._spawnDebrisSparks(
+      hitX,
+      hitY,
+      hitZ,
+      isCrit ? [0xfef08a, 0xff4d6d, 0xffffff, 0xf97316] : [0xfacc15, 0xff6b6b, 0xffffff],
+      isCrit ? 22 : heavy ? 16 : 11,
+      isCrit ? 1.38 : 1.05
     );
-    this._spawnDustPuff(target.group.position.x, FLOOR_Y + 0.12, target.group.position.z, 5, 0xfef3c7);
+    if (heavy) {
+      this._spawnGroundShockwave(
+        target.group.position.x,
+        target.group.position.z,
+        isCrit ? 0xfef08a : 0xff6b6b,
+        0xffffff,
+        isCrit ? 1.25 : 0.85
+      );
+    }
+    this._spawnDustPuff(target.group.position.x, FLOOR_Y + 0.12, target.group.position.z, heavy ? 8 : 5, 0xfef3c7);
   }
 
   /**
-   * Loser dramatically tumbles backward onto the arena floor with an expanding white circular
-   * shockwave ring, orbiting golden dizzy stars, and stronger camera shake.
+   * Dramatic Anime K.O.: brief hit-stop + slow-motion flash, spinning knockback tumble
+   * onto the arena floor, expanding shockwave, glowing K.O. energy pillar & orbiting dizzy stars.
    * @param {'player'|'bot'} loserSide
    */
   playKO(loserSide = 'bot') {
     if (this.disposed) return;
     const loser = this.fighters[loserSide];
     if (!loser) return;
+
+    this._cancelSkirmish();
 
     if (loser.attackAnim?.resolve) {
       loser.attackAnim.resolve();
@@ -665,18 +780,38 @@ export class BattleArena {
     loser.hitTimer = 0;
     loser.isKO = true;
     loser.koTimer = 0;
+    loser.koDuration = 0.78;
     loser.koShockwaveFired = false;
     loser.koDizzyElapsed = 0;
     loser.rig?.setExpression?.('ko');
     this._restoreFlashMaterials(loser);
     this._playClip(loser, 'ko', 0.12);
-    this._triggerCameraShake(0.28);
-    this._spawnKOStarExplosion(
-      loser.group.position.x,
+
+    // Anime K.O. hit-stop -> brief slow-motion + dramatic light flash + camera zoom
+    this._triggerHitStop(0.085);
+    this._slowMoTimer = 0.38;
+    this._slowMoScale = 0.28;
+    this._triggerImpactFlash(0xffffff, 5.2, 0.44);
+    this._triggerCameraShake(0.42);
+    this._triggerCameraAction(loser.homePos.x, {
+      zoom: 1.85,
+      tilt: loser.facingDir * 0.082,
+      lookY: 0.18,
+      duration: 1.05,
+    });
+
+    const koX = loser.group.position.x;
+    const koZ = loser.group.position.z;
+    this._spawnKOEnergyPillar(koX, koZ, loser.auraColor);
+    this._spawnDebrisSparks(
+      koX,
       FLOOR_Y + 1.25,
-      loser.group.position.z + 0.15,
-      20
+      koZ + 0.18,
+      [loser.auraColor, 0xfef08a, 0xffffff, 0xff5da2],
+      28,
+      1.45
     );
+    this._spawnKOStarExplosion(koX, FLOOR_Y + 1.25, koZ + 0.15, 24);
   }
 
   /**
@@ -685,6 +820,7 @@ export class BattleArena {
    */
   playVictory(winnerSide = 'player') {
     if (this.disposed) return;
+    this._cancelSkirmish();
     const winner = this.fighters[winnerSide];
     if (!winner || winner.isKO) return;
     winner.isVictory = true;
@@ -715,7 +851,17 @@ export class BattleArena {
    */
   resetCharacters() {
     if (this.disposed) return;
+    this._cancelSkirmish();
     this._shakeIntensity = 0;
+    this._hitStopTimer = 0;
+    this._slowMoTimer = 0;
+    this._slowMoScale = 1;
+    this._camActionTimer = 0;
+    this._camTargetOffsetPos.set(0, 0, 0);
+    this._camTargetOffsetLookAt.set(0, 0, 0);
+    this._camTargetRoll = 0;
+    this._impactFlashTimer = 0;
+    if (this._flashLight) this._flashLight.intensity = 0;
     Object.values(this.fighters).forEach((f) => {
       if (f.attackAnim?.resolve) {
         f.attackAnim.resolve();
@@ -808,34 +954,194 @@ export class BattleArena {
   }
 
   // =========================================================================
-  // CAMERA SHAKE & VFX HELPERS
+  // CAMERA ACTION, HIT-STOP, SKIRMISH & VFX HELPERS
   // =========================================================================
 
   _triggerCameraShake(amount) {
-    this._shakeIntensity = Math.min(0.42, Math.max(this._shakeIntensity, amount));
+    this._shakeIntensity = Math.min(0.52, Math.max(this._shakeIntensity, amount));
   }
 
-  _updateCameraShake(dt) {
+  _triggerCameraAction(targetX, { zoom = 1.0, tilt = 0.038, lookY = 0.1, duration = 0.52 } = {}) {
+    this._camTargetOffsetPos.set(targetX * 0.28, -0.1 * zoom, -zoom);
+    this._camTargetOffsetLookAt.set(targetX * 0.44, lookY, 0);
+    this._camTargetRoll = THREE.MathUtils.clamp(tilt, -0.1, 0.1);
+    this._camActionTimer = Math.max(this._camActionTimer, duration);
+  }
+
+  _triggerHitStop(durationSec = 0.06) {
+    this._hitStopTimer = Math.max(this._hitStopTimer, Math.min(0.095, durationSec));
+  }
+
+  _triggerImpactFlash(color = 0xffffff, intensity = 3.2, duration = 0.24) {
+    if (!this._flashLight) return;
+    this._flashLight.color.setHex(color);
+    this._flashLight.intensity = intensity;
+    this._impactFlashPeak = intensity;
+    this._impactFlashDuration = Math.max(0.08, duration);
+    this._impactFlashTimer = this._impactFlashDuration;
+  }
+
+  _cancelSkirmish() {
+    if (!this._skirmish) return;
+    this._skirmish.active = false;
+    this._skirmish.timer = 0;
+    this._skirmish.clashFired = false;
+    this._skirmish.recoilDustFired = false;
+    this._skirmish.afterimageTimer = 0;
+    this._skirmish.cooldown = 2.2 + Math.random() * 1.4;
+  }
+
+  _canRunSkirmish() {
+    if (!this._idleActive || !this.fighters) return false;
+    const p = this.fighters.player;
+    const b = this.fighters.bot;
+    if (!p || !b) return false;
+    return (
+      !p.isKO &&
+      !b.isKO &&
+      !p.isVictory &&
+      !b.isVictory &&
+      !p.attackAnim &&
+      !b.attackAnim &&
+      p.hitTimer <= 0 &&
+      b.hitTimer <= 0 &&
+      !p.resetting &&
+      !b.resetting
+    );
+  }
+
+  _updateSkirmish(dt) {
+    const sk = this._skirmish;
+    if (!sk) return;
+
+    if (!this._canRunSkirmish()) {
+      if (sk.active) this._cancelSkirmish();
+      return;
+    }
+
+    if (!sk.active) {
+      sk.cooldown -= dt;
+      if (sk.cooldown <= 0) {
+        sk.active = true;
+        sk.timer = 0;
+        sk.duration = 0.66 + Math.random() * 0.12;
+        sk.clashFired = false;
+        sk.recoilDustFired = false;
+        sk.afterimageTimer = 0;
+        sk.initiator = sk.initiator === 'player' ? 'bot' : 'player';
+        sk.clashY = 0.42 + Math.random() * 0.56;
+        sk.clashZ = (Math.random() - 0.5) * 0.34;
+      }
+      return;
+    }
+
+    sk.timer += dt;
+    const sp = Math.min(1, sk.timer / sk.duration);
+
+    // Spawn brief speed-afterimages while darting in toward center
+    if (sp < 0.34) {
+      sk.afterimageTimer -= dt;
+      if (sk.afterimageTimer <= 0) {
+        sk.afterimageTimer = 0.055;
+        const p = this.fighters.player;
+        const b = this.fighters.bot;
+        this._spawnAfterimage(
+          p.group.position.x,
+          FLOOR_Y + p.motionGroup.position.y + 0.85,
+          p.group.position.z - 0.05,
+          p.auraColor,
+          p.facingDir,
+          0.72
+        );
+        this._spawnAfterimage(
+          b.group.position.x,
+          FLOOR_Y + b.motionGroup.position.y + 0.85,
+          b.group.position.z - 0.05,
+          b.auraColor,
+          b.facingDir,
+          0.72
+        );
+      }
+    }
+
+    // Mid-air clash impact!
+    if (sp >= 0.34 && !sk.clashFired) {
+      sk.clashFired = true;
+      const p = this.fighters.player;
+      const b = this.fighters.bot;
+      const clashYWorld = FLOOR_Y + Math.max(p.baseY, b.baseY) + sk.clashY + 0.92;
+      this._spawnClashBurst(0, clashYWorld, HOME_Z + sk.clashZ, p.auraColor, b.auraColor);
+      this._triggerCameraShake(0.085);
+    }
+
+    if (sp >= 0.88 && !sk.recoilDustFired) {
+      sk.recoilDustFired = true;
+      const p = this.fighters.player;
+      const b = this.fighters.bot;
+      this._spawnDustPuff(p.homePos.x, FLOOR_Y + 0.08, p.homePos.z, 3, p.auraColor);
+      this._spawnDustPuff(b.homePos.x, FLOOR_Y + 0.08, b.homePos.z, 3, b.auraColor);
+    }
+
+    if (sp >= 1) {
+      sk.active = false;
+      sk.timer = 0;
+      sk.clashFired = false;
+      sk.recoilDustFired = false;
+      sk.cooldown = 2.1 + Math.random() * 1.5;
+    }
+  }
+
+  _updateCameraAndFlash(dt) {
+    // 1. Update impact flash light decay
+    if (this._impactFlashTimer > 0 && this._flashLight) {
+      this._impactFlashTimer = Math.max(0, this._impactFlashTimer - dt);
+      const fp = this._impactFlashTimer / this._impactFlashDuration;
+      this._flashLight.intensity = this._impactFlashPeak * fp * fp;
+    } else if (this._flashLight && this._flashLight.intensity > 0) {
+      this._flashLight.intensity = 0;
+    }
+
+    // 2. Update dynamic action camera zoom & Dutch-angle tilt
+    if (this._camActionTimer > 0) {
+      this._camActionTimer = Math.max(0, this._camActionTimer - dt);
+      if (this._camActionTimer <= 0) {
+        this._camTargetOffsetPos.set(0, 0, 0);
+        this._camTargetOffsetLookAt.set(0, 0, 0);
+        this._camTargetRoll = 0;
+      }
+    }
+
+    const camAlpha = this._camActionTimer > 0 ? 1 - Math.exp(-dt * 12) : 1 - Math.exp(-dt * 5.2);
+    this._camOffsetPos.lerp(this._camTargetOffsetPos, camAlpha);
+    this._camOffsetLookAt.lerp(this._camTargetOffsetLookAt, camAlpha);
+    this._camRoll = THREE.MathUtils.lerp(this._camRoll, this._camTargetRoll, camAlpha);
+
+    // 3. Apply camera shake + action offset
+    let ox = 0;
+    let oy = 0;
+    let oz = 0;
     if (this._shakeIntensity > 0.002) {
       const s = this._shakeIntensity;
-      const ox = (Math.random() - 0.5) * 2 * s;
-      const oy = (Math.random() - 0.5) * 1.6 * s;
-      const oz = (Math.random() - 0.5) * 0.8 * s;
-      this.camera.position.set(
-        this._baseCameraPos.x + ox,
-        this._baseCameraPos.y + oy,
-        this._baseCameraPos.z + oz
-      );
-      this.camera.lookAt(
-        this._baseCameraLookAt.x + ox * 0.35,
-        this._baseCameraLookAt.y + oy * 0.35,
-        this._baseCameraLookAt.z
-      );
+      ox = (Math.random() - 0.5) * 2 * s;
+      oy = (Math.random() - 0.5) * 1.6 * s;
+      oz = (Math.random() - 0.5) * 0.8 * s;
       this._shakeIntensity = Math.max(0, this._shakeIntensity - this._shakeDecay * s * dt - 0.12 * dt);
     } else if (this._shakeIntensity > 0) {
       this._shakeIntensity = 0;
-      this.camera.position.copy(this._baseCameraPos);
-      this.camera.lookAt(this._baseCameraLookAt);
+    }
+
+    this.camera.position.set(
+      this._baseCameraPos.x + this._camOffsetPos.x + ox,
+      this._baseCameraPos.y + this._camOffsetPos.y + oy,
+      this._baseCameraPos.z + this._camOffsetPos.z + oz
+    );
+    this.camera.lookAt(
+      this._baseCameraLookAt.x + this._camOffsetLookAt.x + ox * 0.35,
+      this._baseCameraLookAt.y + this._camOffsetLookAt.y + oy * 0.35,
+      this._baseCameraLookAt.z + this._camOffsetLookAt.z
+    );
+    if (Math.abs(this._camRoll) > 0.0002) {
+      this.camera.rotation.z += this._camRoll;
     }
   }
 
@@ -1187,6 +1493,394 @@ export class BattleArena {
     this._spawnDustPuff(x, FLOOR_Y + 0.08, z, 9, 0xffffff);
   }
 
+  /**
+   * Glowing anime afterimage / motion-ghost silhouette trailing behind high-speed dashes & clashes.
+   */
+  _spawnAfterimage(x, y, z, color, facingDir, scale = 1) {
+    const group = new THREE.Group();
+    group.position.set(x, y, z);
+
+    const ghostMat = new THREE.MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity: 0.56,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const coreMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.44,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+
+    const outer = new THREE.Mesh(new THREE.CircleGeometry(0.56 * scale, 16), ghostMat);
+    outer.scale.set(0.86, 1.32, 1);
+    const inner = new THREE.Mesh(new THREE.CircleGeometry(0.32 * scale, 14), coreMat);
+    inner.scale.set(0.8, 1.25, 1);
+    inner.position.z = 0.01;
+    group.add(outer, inner);
+    group.rotation.z = -facingDir * 0.24;
+
+    this._registerEffect(group, 0.22, (dt, progress) => {
+      group.position.x -= facingDir * dt * 1.15;
+      const sc = 1 + progress * 0.25;
+      group.scale.set(sc, sc * (1 - progress * 0.15), 1);
+      const fade = 1 - progress;
+      ghostMat.opacity = 0.56 * fade;
+      coreMat.opacity = 0.44 * fade;
+    });
+  }
+
+  /**
+   * Fierce horizontal/diagonal anime speed-lines shooting past the attacker or impact zone.
+   */
+  _spawnSpeedLines(x, y, z, facingDir, color, count = 8, isUltimate = false) {
+    const group = new THREE.Group();
+    group.position.set(x, y, z);
+
+    const lines = [];
+    for (let i = 0; i < count; i++) {
+      const len = (isUltimate ? 1.55 : 1.05) + Math.random() * 0.95;
+      const thick = (isUltimate ? 0.068 : 0.045) + Math.random() * 0.025;
+      const mat = new THREE.MeshBasicMaterial({
+        color: i % 3 === 0 ? 0xffffff : color,
+        transparent: true,
+        opacity: 0.9,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(len, thick), mat);
+      mesh.position.set(
+        (Math.random() - 0.5) * 1.2,
+        (Math.random() - 0.5) * (isUltimate ? 2.2 : 1.5),
+        (Math.random() - 0.5) * 0.5
+      );
+      mesh.rotation.z = (Math.random() - 0.5) * 0.22;
+      group.add(mesh);
+      lines.push({ mesh, mat, speed: (8.5 + Math.random() * 6.5) * facingDir });
+    }
+
+    this._registerEffect(group, isUltimate ? 0.34 : 0.24, (dt, progress) => {
+      const fade = 1 - progress;
+      lines.forEach((l) => {
+        l.mesh.position.x += l.speed * dt;
+        l.mesh.scale.x = 1 + progress * 0.5;
+        l.mat.opacity = 0.9 * fade;
+      });
+    });
+  }
+
+  /**
+   * Flying debris chunks & bright impact sparks that bounce off the arena floor.
+   */
+  _spawnDebrisSparks(x, y, z, palette = [0xfacc15, 0xffffff, 0xff5da2], count = 16, speedMult = 1) {
+    const group = new THREE.Group();
+    group.position.set(x, y, z);
+
+    const shardGeo = new THREE.OctahedronGeometry(0.085, 0);
+    const streakGeo = new THREE.PlaneGeometry(0.28, 0.045);
+    const items = [];
+    const floorLocalY = FLOOR_Y + 0.06 - y;
+
+    for (let i = 0; i < count; i++) {
+      const isStreak = i % 2 === 0;
+      const mat = new THREE.MeshBasicMaterial({
+        color: palette[i % palette.length],
+        transparent: true,
+        opacity: 1,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      const mesh = new THREE.Mesh(isStreak ? streakGeo : shardGeo, mat);
+      const ang = Math.random() * Math.PI * 2;
+      const elev = (Math.random() - 0.2) * Math.PI * 0.7;
+      const spd = (2.8 + Math.random() * 3.8) * speedMult;
+      const vx = Math.cos(ang) * Math.cos(elev) * spd;
+      const vy = Math.abs(Math.sin(elev)) * spd + 1.4 * speedMult;
+      const vz = Math.sin(ang) * Math.cos(elev) * spd * 0.7;
+      group.add(mesh);
+      items.push({ mesh, mat, vx, vy, vz, isStreak, spin: (Math.random() - 0.5) * 14 });
+    }
+
+    this._registerEffect(group, 0.56, (dt, progress) => {
+      const fade = 1 - progress;
+      items.forEach((p) => {
+        p.vy -= 9.5 * dt;
+        p.mesh.position.x += p.vx * dt;
+        p.mesh.position.y += p.vy * dt;
+        p.mesh.position.z += p.vz * dt;
+        if (p.mesh.position.y < floorLocalY) {
+          p.mesh.position.y = floorLocalY;
+          p.vy = Math.abs(p.vy) * 0.42;
+          p.vx *= 0.76;
+          p.vz *= 0.76;
+        }
+        if (p.isStreak) {
+          p.mesh.rotation.z = Math.atan2(p.vy, p.vx);
+        } else {
+          p.mesh.rotation.x += p.spin * dt;
+          p.mesh.rotation.y += p.spin * 0.8 * dt;
+        }
+        p.mesh.scale.setScalar(Math.max(0.05, fade));
+        p.mat.opacity = fade;
+      });
+    });
+  }
+
+  /**
+   * Expanding glowing ground shockwave ring for heavy impacts, beams, and ultimate attacks.
+   */
+  _spawnGroundShockwave(x, z, primaryColor, coreColor = 0xffffff, scaleMult = 1) {
+    const group = new THREE.Group();
+    group.position.set(x, FLOOR_Y + 0.035, z);
+
+    const outerMat = new THREE.MeshBasicMaterial({
+      color: primaryColor,
+      transparent: true,
+      opacity: 0.92,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const innerMat = new THREE.MeshBasicMaterial({
+      color: coreColor,
+      transparent: true,
+      opacity: 0.94,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+
+    const outerRing = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.58, 36), outerMat);
+    outerRing.rotation.x = -Math.PI / 2;
+    const innerRing = new THREE.Mesh(new THREE.RingGeometry(0.14, 0.3, 32), innerMat);
+    innerRing.rotation.x = -Math.PI / 2;
+    innerRing.position.y = 0.008;
+    group.add(outerRing, innerRing);
+
+    this._registerEffect(group, 0.48, (dt, progress) => {
+      const e = easeOutCubic(progress);
+      outerRing.scale.setScalar((0.5 + e * 3.8) * scaleMult);
+      innerRing.scale.setScalar((0.4 + e * 2.7) * scaleMult);
+      const fade = 1 - progress;
+      outerMat.opacity = 0.92 * fade;
+      innerMat.opacity = 0.94 * fade;
+    });
+  }
+
+  /**
+   * Escalated Ultimate Aura Charge Burst (isCrit || combo >= 3):
+   * Rising glowing pillar + double spinning rings + burst sparks around the attacker.
+   */
+  _spawnUltimateAuraBurst(x, y, z, primaryColor, coreColor = 0xfef08a) {
+    const group = new THREE.Group();
+    group.position.set(x, FLOOR_Y + 0.04, z);
+
+    const pillarMat = new THREE.MeshBasicMaterial({
+      color: primaryColor,
+      transparent: true,
+      opacity: 0.58,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const coreMat = new THREE.MeshBasicMaterial({
+      color: coreColor,
+      transparent: true,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0xfef08a,
+      transparent: true,
+      opacity: 0.94,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+
+    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 1.05, 4.6, 16, 1, true), pillarMat);
+    pillar.position.y = 2.3;
+    const innerPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.48, 4.4, 12, 1, true), coreMat);
+    innerPillar.position.y = 2.2;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.065, 8, 32), ringMat);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = Math.max(0.6, y - FLOOR_Y);
+
+    group.add(pillar, innerPillar, ring);
+
+    this._triggerImpactFlash(primaryColor, 3.4, 0.3);
+    this._spawnGroundShockwave(x, z, primaryColor, 0xfef08a, 1.15);
+
+    this._registerEffect(group, 0.44, (dt, progress) => {
+      const grow = Math.min(1, progress / 0.25);
+      const fade = progress > 0.55 ? Math.max(0, 1 - (progress - 0.55) / 0.45) : 1;
+      pillar.rotation.y += dt * 7;
+      pillar.scale.set(0.65 + grow * 0.55, 0.4 + grow * 0.85, 0.65 + grow * 0.55);
+      innerPillar.scale.set(0.5 + grow * 0.5, 0.4 + grow * 0.9, 0.5 + grow * 0.5);
+      ring.scale.setScalar(0.6 + easeOutCubic(progress) * 1.45);
+      ring.rotation.z += dt * 10;
+      pillarMat.opacity = 0.58 * fade;
+      coreMat.opacity = 0.85 * fade;
+      ringMat.opacity = 0.94 * fade;
+    });
+  }
+
+  /**
+   * Fast mid-air skirmish clash burst: crossing X-flare, tiny shockwave ring & sparks.
+   */
+  _spawnClashBurst(x, y, z, colorA, colorB) {
+    const group = new THREE.Group();
+    group.position.set(x, y, z + 0.16);
+
+    const flashMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.96,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0xfef08a,
+      transparent: true,
+      opacity: 0.92,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+
+    const bladeA = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.12), flashMat);
+    bladeA.rotation.z = Math.PI * 0.24;
+    const bladeB = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.12), flashMat);
+    bladeB.rotation.z = -Math.PI * 0.24;
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.28, 24), ringMat);
+    group.add(bladeA, bladeB, ring);
+
+    const sparks = [];
+    const sparkGeo = new THREE.OctahedronGeometry(0.065, 0);
+    const palette = [colorA, colorB, 0xfef08a, 0xffffff];
+    for (let i = 0; i < 10; i++) {
+      const sMat = new THREE.MeshBasicMaterial({
+        color: palette[i % palette.length],
+        transparent: true,
+        opacity: 1,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const m = new THREE.Mesh(sparkGeo, sMat);
+      const ang = (i / 10) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
+      const spd = 2.4 + Math.random() * 2.4;
+      group.add(m);
+      sparks.push({ mesh: m, mat: sMat, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd });
+    }
+
+    this._registerEffect(group, 0.3, (dt, progress) => {
+      const e = easeOutCubic(progress);
+      const fade = 1 - progress;
+      const crossScale = 0.5 + e * 1.15;
+      bladeA.scale.set(crossScale, Math.max(0.1, fade), 1);
+      bladeB.scale.set(crossScale, Math.max(0.1, fade), 1);
+      ring.scale.setScalar(0.5 + e * 2.6);
+      flashMat.opacity = 0.96 * fade;
+      ringMat.opacity = 0.92 * fade;
+      sparks.forEach((s) => {
+        s.mesh.position.x += s.vx * dt;
+        s.mesh.position.y += s.vy * dt;
+        s.mesh.rotation.z += dt * 10;
+        s.mesh.scale.setScalar(Math.max(0.05, fade));
+        s.mat.opacity = fade;
+      });
+    });
+  }
+
+  /**
+   * Dramatic glowing K.O. Energy Pillar shooting into the sky + expanding shockwave rings.
+   */
+  _spawnKOEnergyPillar(x, z, auraColor = 0xfef08a) {
+    const group = new THREE.Group();
+    group.position.set(x, FLOOR_Y + 0.04, z);
+
+    const outerMat = new THREE.MeshBasicMaterial({
+      color: auraColor,
+      transparent: true,
+      opacity: 0.72,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const coreMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0xfef08a,
+      transparent: true,
+      opacity: 0.92,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+
+    const outerPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 1.12, 8.2, 18, 1, true), outerMat);
+    outerPillar.position.y = 4.1;
+    const corePillar = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.44, 8.2, 14), coreMat);
+    corePillar.position.y = 4.1;
+    const baseRing = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.85, 40), ringMat);
+    baseRing.rotation.x = -Math.PI / 2;
+    baseRing.position.y = 0.02;
+
+    const risingRings = [];
+    for (let i = 0; i < 3; i++) {
+      const rm = new THREE.MeshBasicMaterial({
+        color: i % 2 === 0 ? 0xffffff : auraColor,
+        transparent: true,
+        opacity: 0.9,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const r = new THREE.Mesh(new THREE.TorusGeometry(0.75 + i * 0.2, 0.055, 8, 28), rm);
+      r.rotation.x = Math.PI / 2;
+      group.add(r);
+      risingRings.push({ mesh: r, mat: rm, delay: i * 0.14 });
+    }
+
+    group.add(outerPillar, corePillar, baseRing);
+
+    this._registerEffect(group, 1.05, (dt, progress) => {
+      const grow = Math.min(1, progress / 0.16);
+      const fade = progress > 0.42 ? Math.max(0, 1 - (progress - 0.42) / 0.58) : 1;
+      const w = (0.7 + grow * 0.55) * (0.4 + fade * 0.6);
+
+      outerPillar.rotation.y += dt * 6.5;
+      outerPillar.scale.set(w, 0.2 + grow * 0.9, w);
+      corePillar.scale.set(Math.max(0.05, fade), 0.2 + grow * 0.9, Math.max(0.05, fade));
+      outerMat.opacity = 0.72 * fade;
+      coreMat.opacity = 0.95 * fade;
+
+      const re = easeOutCubic(progress);
+      baseRing.scale.setScalar(0.6 + re * 5.2);
+      ringMat.opacity = 0.92 * (1 - progress);
+
+      risingRings.forEach((rr) => {
+        const rp = Math.max(0, Math.min(1, (progress - rr.delay) / 0.65));
+        rr.mesh.position.y = 0.25 + easeOutQuad(rp) * 5.2;
+        rr.mesh.scale.setScalar(0.8 + rp * 1.45);
+        rr.mat.opacity = rp > 0 ? 0.9 * (1 - rp) : 0;
+      });
+    });
+  }
+
   // =========================================================================
   // POWERPUFF SIGNATURE SKILL VFX & CARTOON FEEDBACK HELPERS
   // =========================================================================
@@ -1348,10 +2042,11 @@ export class BattleArena {
    * Thick glowing Pink + Ice-Cyan Laser/Ice Breath Beam spanning across the arena
    * + flying glowing ice crystal shards (OctahedronGeometry) + icy impact burst!
    */
-  _spawnBlossomIceBeam(startPos, endPos, facingDir) {
+  _spawnBlossomIceBeam(startPos, endPos, facingDir, isUltimate = false) {
     const dir = new THREE.Vector3().subVectors(endPos, startPos);
     const length = Math.max(1.2, dir.length());
     const mid = new THREE.Vector3().addVectors(startPos, endPos).multiplyScalar(0.5);
+    const ultScale = isUltimate ? 1.48 : 1.1;
 
     const group = new THREE.Group();
     group.position.copy(mid);
@@ -1359,30 +2054,39 @@ export class BattleArena {
     const outerPinkMat = new THREE.MeshBasicMaterial({
       color: 0xff5da2,
       transparent: true,
-      opacity: 0.78,
+      opacity: isUltimate ? 0.88 : 0.78,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
     const midIceMat = new THREE.MeshBasicMaterial({
       color: 0x38bdf8,
       transparent: true,
-      opacity: 0.88,
+      opacity: 0.92,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
     const coreWhiteMat = new THREE.MeshBasicMaterial({
       color: 0xe0f2fe,
       transparent: true,
-      opacity: 0.96,
+      opacity: 0.98,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
 
-    const outerBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.48, length, 14, 1, true), outerPinkMat);
+    const outerBeam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.36 * ultScale, 0.48 * ultScale, length, 14, 1, true),
+      outerPinkMat
+    );
     outerBeam.rotation.z = Math.PI / 2;
-    const midBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, length, 12, 1, true), midIceMat);
+    const midBeam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.22 * ultScale, 0.28 * ultScale, length, 12, 1, true),
+      midIceMat
+    );
     midBeam.rotation.z = Math.PI / 2;
-    const coreBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.13, length, 10), coreWhiteMat);
+    const coreBeam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.1 * ultScale, 0.13 * ultScale, length, 10),
+      coreWhiteMat
+    );
     coreBeam.rotation.z = Math.PI / 2;
 
     // Muzzle flare at Blossom
@@ -1477,8 +2181,22 @@ export class BattleArena {
 
       if (!impactTriggered && progress >= 0.24) {
         impactTriggered = true;
-        this._triggerCameraShake(0.2);
+        this._triggerCameraShake(isUltimate ? 0.34 : 0.22);
+        this._triggerHitStop(isUltimate ? 0.075 : 0.045);
         this._spawnImpactBurst(endPos.x, endPos.y, endPos.z, [0x38bdf8, 0xff5da2, 0xe0f2fe, 0xffffff]);
+        this._spawnGroundShockwave(endPos.x, endPos.z, 0xff5da2, 0x38bdf8, isUltimate ? 1.35 : 0.85);
+        this._spawnDebrisSparks(
+          endPos.x,
+          endPos.y,
+          endPos.z,
+          [0xff5da2, 0x38bdf8, 0xe0f2fe, 0xffffff],
+          isUltimate ? 22 : 12,
+          isUltimate ? 1.35 : 1.0
+        );
+        if (isUltimate) {
+          this._triggerImpactFlash(0xff5da2, 3.6, 0.28);
+          this._spawnSlashArc(endPos.x - facingDir * 0.22, endPos.y + 0.1, endPos.z + 0.18, facingDir, 'swordsman');
+        }
       }
     });
   }
@@ -1488,9 +2206,10 @@ export class BattleArena {
    * Expanding glowing Sky-Blue Sonic Boom Ring (TorusGeometry) flying rapidly into the opponent
    * + blue star-spark burst on hit!
    */
-  _spawnSonicBoomRing(startPos, endPos, ringIndex = 0) {
+  _spawnSonicBoomRing(startPos, endPos, ringIndex = 0, isUltimate = false) {
     const group = new THREE.Group();
     group.position.copy(startPos);
+    const ultScale = isUltimate ? 1.28 : 1.0;
 
     const outerMat = new THREE.MeshBasicMaterial({
       color: 0x38bdf8,
@@ -1532,8 +2251,8 @@ export class BattleArena {
       group.position.lerpVectors(startPos, endPos, e);
       group.position.y += Math.sin(progress * Math.PI) * (0.12 + ringIndex * 0.05);
 
-      const expand = 0.55 + e * (1.55 + ringIndex * 0.22);
-      group.scale.set(0.85, expand, expand);
+      const expand = (0.55 + e * (1.55 + ringIndex * 0.22)) * ultScale;
+      group.scale.set(0.85 * ultScale, expand, expand);
       outerTorus.rotation.x += dt * 7;
       innerTorus.rotation.x -= dt * 9;
 
@@ -1550,8 +2269,24 @@ export class BattleArena {
 
       if (!exploded && progress >= 0.9) {
         exploded = true;
-        if (ringIndex === 0 || ringIndex === 2) {
-          this._triggerCameraShake(0.14);
+        const isFinalRing = isUltimate ? ringIndex >= 4 : ringIndex === 2;
+        if (ringIndex === 0 || isFinalRing) {
+          this._triggerCameraShake(isUltimate && isFinalRing ? 0.32 : 0.16);
+        }
+        if (isFinalRing) {
+          this._triggerHitStop(isUltimate ? 0.072 : 0.042);
+          this._spawnGroundShockwave(endPos.x, endPos.z, 0x38bdf8, 0xe0f2fe, isUltimate ? 1.35 : 0.85);
+          this._spawnDebrisSparks(
+            endPos.x,
+            endPos.y,
+            endPos.z,
+            [0x38bdf8, 0x7dd3fc, 0xe0f2fe, 0xffffff],
+            isUltimate ? 20 : 10,
+            isUltimate ? 1.3 : 1.0
+          );
+          if (isUltimate) {
+            this._triggerImpactFlash(0x38bdf8, 3.4, 0.26);
+          }
         }
         this._spawnImpactBurst(endPos.x, endPos.y, endPos.z, [0x38bdf8, 0x7dd3fc, 0xe0f2fe, 0xffffff]);
       }
@@ -1679,8 +2414,9 @@ export class BattleArena {
    * Jagged multi-segment glowing Purple Lightning Bolt connecting Bliss straight to opponent
    * + dramatic vertical Purple Thunderbolt Pillar slamming down onto the opponent!
    */
-  _spawnPurpleLightningStrike(startPos, endPos) {
+  _spawnPurpleLightningStrike(startPos, endPos, isUltimate = false) {
     const group = new THREE.Group();
+    const ultScale = isUltimate ? 1.45 : 1.05;
 
     // 1. Horizontal jagged Purple Lightning Bolt from Bliss -> opponent
     const horiz = this._buildLightningSegments(
@@ -1688,8 +2424,8 @@ export class BattleArena {
       endPos,
       8,
       0.52,
-      0.055,
-      0.16,
+      0.055 * ultScale,
+      0.16 * ultScale,
       0xf5d0fe,
       0xa855f7
     );
@@ -1703,26 +2439,26 @@ export class BattleArena {
     const pillarOuterMat = new THREE.MeshBasicMaterial({
       color: 0xa855f7,
       transparent: true,
-      opacity: 0.72,
+      opacity: isUltimate ? 0.82 : 0.72,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
     const pillarCoreMat = new THREE.MeshBasicMaterial({
       color: 0xf3e8ff,
       transparent: true,
-      opacity: 0.96,
+      opacity: 0.98,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
 
     const pillarOuter = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.42, 0.62, pillarHeight, 14, 1, true),
+      new THREE.CylinderGeometry(0.42 * ultScale, 0.62 * ultScale, pillarHeight, 14, 1, true),
       pillarOuterMat
     );
     pillarOuter.position.set(endPos.x, groundHit.y + pillarHeight * 0.5, endPos.z);
 
     const pillarCore = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.16, 0.24, pillarHeight, 10),
+      new THREE.CylinderGeometry(0.16 * ultScale, 0.24 * ultScale, pillarHeight, 10),
       pillarCoreMat
     );
     pillarCore.position.copy(pillarOuter.position);
@@ -1733,8 +2469,8 @@ export class BattleArena {
       groundHit,
       9,
       0.58,
-      0.065,
-      0.19,
+      0.065 * ultScale,
+      0.19 * ultScale,
       0xffffff,
       0xc084fc
     );
@@ -1754,7 +2490,43 @@ export class BattleArena {
 
     group.add(pillarOuter, pillarCore, vertBolt.boltGroup, shockRing);
 
-    this._triggerCameraShake(0.26);
+    if (isUltimate) {
+      // Twin flanking lightning bolts for Ultimate Thunder Barrage
+      const leftBolt = this._buildLightningSegments(
+        new THREE.Vector3(endPos.x - 0.85, FLOOR_Y + 6.4, endPos.z + 0.25),
+        new THREE.Vector3(endPos.x - 0.52, FLOOR_Y + 0.05, endPos.z + 0.15),
+        8,
+        0.52,
+        0.055,
+        0.16,
+        0x22d3ee,
+        0xa855f7
+      );
+      const rightBolt = this._buildLightningSegments(
+        new THREE.Vector3(endPos.x + 0.85, FLOOR_Y + 6.4, endPos.z - 0.2),
+        new THREE.Vector3(endPos.x + 0.52, FLOOR_Y + 0.05, endPos.z - 0.1),
+        8,
+        0.52,
+        0.055,
+        0.16,
+        0xf0abfc,
+        0xa855f7
+      );
+      group.add(leftBolt.boltGroup, rightBolt.boltGroup);
+      this._triggerImpactFlash(0xa855f7, 4.0, 0.32);
+    }
+
+    this._triggerCameraShake(isUltimate ? 0.38 : 0.26);
+    this._triggerHitStop(isUltimate ? 0.08 : 0.05);
+    this._spawnGroundShockwave(endPos.x, endPos.z, 0xa855f7, 0x22d3ee, isUltimate ? 1.45 : 0.95);
+    this._spawnDebrisSparks(
+      endPos.x,
+      endPos.y,
+      endPos.z,
+      [0xa855f7, 0xf0abfc, 0x22d3ee, 0xffffff],
+      isUltimate ? 24 : 14,
+      isUltimate ? 1.4 : 1.05
+    );
     this._spawnImpactBurst(endPos.x, endPos.y, endPos.z, [0xa855f7, 0xf0abfc, 0x22d3ee, 0xffffff]);
 
     this._registerEffect(group, 0.46, (dt, progress) => {
@@ -1852,9 +2624,10 @@ export class BattleArena {
    * Surging Emerald Energy Wave + Twin Crescent Slash Arc flying across the arena
    * and erupting into a spinning green tornado burst on impact!
    */
-  _spawnButtercupEmeraldWave(startPos, endPos, facingDir) {
+  _spawnButtercupEmeraldWave(startPos, endPos, facingDir, isUltimate = false) {
     const group = new THREE.Group();
     group.position.copy(startPos);
+    const ultScale = isUltimate ? 1.38 : 1.05;
 
     const outerMat = new THREE.MeshBasicMaterial({
       color: 0x22c55e,
@@ -1904,7 +2677,7 @@ export class BattleArena {
     this._registerEffect(group, duration, (dt, progress) => {
       const e = easeOutQuad(progress);
       group.position.lerpVectors(startPos, endPos, e);
-      const scale = 0.72 + e * 0.72;
+      const scale = (0.72 + e * 0.72) * ultScale;
       group.scale.set(scale, scale * 1.12, scale);
       group.rotation.z = Math.sin(progress * Math.PI * 3) * 0.12;
 
@@ -1922,9 +2695,23 @@ export class BattleArena {
 
       if (!exploded && progress >= 0.88) {
         exploded = true;
-        this._triggerCameraShake(0.24);
-        this._spawnGreenTornado(endPos.x, FLOOR_Y + 0.06, endPos.z, 0.46);
+        this._triggerCameraShake(isUltimate ? 0.36 : 0.24);
+        this._triggerHitStop(isUltimate ? 0.078 : 0.048);
+        this._spawnGreenTornado(endPos.x, FLOOR_Y + 0.06, endPos.z, isUltimate ? 0.62 : 0.46);
         this._spawnSlashArc(endPos.x - facingDir * 0.25, endPos.y, endPos.z + 0.14, facingDir, 'monk');
+        this._spawnGroundShockwave(endPos.x, endPos.z, 0x22c55e, 0xdcfce7, isUltimate ? 1.4 : 0.9);
+        this._spawnDebrisSparks(
+          endPos.x,
+          endPos.y,
+          endPos.z + 0.08,
+          [0x22c55e, 0x86efac, 0xfef08a, 0xffffff],
+          isUltimate ? 22 : 12,
+          isUltimate ? 1.35 : 1.0
+        );
+        if (isUltimate) {
+          this._triggerImpactFlash(0x22c55e, 3.6, 0.28);
+          this._spawnSlashArc(endPos.x + facingDir * 0.18, endPos.y + 0.24, endPos.z + 0.2, -facingDir, 'monk');
+        }
         this._spawnImpactBurst(endPos.x, endPos.y, endPos.z + 0.06, [0x22c55e, 0x86efac, 0xfef08a, 0xffffff]);
       }
     });
@@ -1933,7 +2720,7 @@ export class BattleArena {
   /**
    * Massive colored ground shockwave ring + rising vertical energy blast for Variant 2 Aerial Meteor Dive-Slam.
    */
-  _spawnMeteorShockwave(x, z, primaryColor, coreColor = 0xffffff) {
+  _spawnMeteorShockwave(x, z, primaryColor, coreColor = 0xffffff, scaleMult = 1) {
     const group = new THREE.Group();
     group.position.set(x, FLOOR_Y + 0.04, z);
 
@@ -1975,27 +2762,31 @@ export class BattleArena {
 
     this._registerEffect(group, 0.58, (dt, progress) => {
       const e = easeOutCubic(progress);
-      outerRing.scale.setScalar(0.5 + e * 4.4);
-      innerRing.scale.setScalar(0.45 + e * 3.1);
-      blastDome.scale.set(0.6 + e * 2.4, 0.7 + e * 1.6, 0.6 + e * 2.4);
+      outerRing.scale.setScalar((0.5 + e * 4.4) * scaleMult);
+      innerRing.scale.setScalar((0.45 + e * 3.1) * scaleMult);
+      blastDome.scale.set(
+        (0.6 + e * 2.4) * scaleMult,
+        (0.7 + e * 1.6) * scaleMult,
+        (0.6 + e * 2.4) * scaleMult
+      );
       const fade = 1 - progress;
       outerMat.opacity = 0.94 * fade;
       innerMat.opacity = 0.96 * fade;
       domeMat.opacity = 0.56 * fade;
     });
 
-    this._spawnDustPuff(x, FLOOR_Y + 0.1, z, 10, coreColor);
+    this._spawnDustPuff(x, FLOOR_Y + 0.1, z, Math.round(10 * scaleMult), coreColor);
   }
 
   /**
    * Punchy comic-book starburst flash on playHit.
    */
-  _spawnComicHitStarburst(x, y, z) {
+  _spawnComicHitStarburst(x, y, z, scaleMult = 1, outerColor = 0xfacc15) {
     const group = new THREE.Group();
     group.position.set(x, y, z);
 
     const outerMat = new THREE.MeshBasicMaterial({
-      color: 0xfacc15,
+      color: outerColor,
       transparent: true,
       opacity: 0.95,
       blending: THREE.AdditiveBlending,
@@ -2019,7 +2810,7 @@ export class BattleArena {
 
     this._registerEffect(group, 0.28, (dt, progress) => {
       const pop = easeOutBack(Math.min(1, progress * 2.2));
-      group.scale.setScalar(0.35 + pop * 0.95);
+      group.scale.setScalar((0.35 + pop * 0.95) * scaleMult);
       outerStar.rotation.z += dt * 4.5;
       innerStar.rotation.z -= dt * 5.5;
       const fade = 1 - progress;
@@ -2382,17 +3173,17 @@ export class BattleArena {
         motionGroup.rotation.x = 0;
         motionGroup.rotation.z = 0;
         const tumbleEase = easeOutCubic(fallP);
-        // 450 deg backward tumble (2.5 * PI) lands hero cleanly lying flat on their back (+90 / -90 deg)
-        spritePivot.rotation.z = f.facingDir * (Math.PI * 2.5) * tumbleEase;
-        // Parabolic drop down onto floor
+        // 630 deg dramatic spinning knockback tumble (3.5 * PI) landing flat on back
+        spritePivot.rotation.z = f.facingDir * (Math.PI * 3.5) * tumbleEase;
+        // High parabolic knockback drop down onto floor
         const dropY = THREE.MathUtils.lerp(baseY, -0.32, easeOutQuad(fallP));
-        const arcLift = Math.sin(fallP * Math.PI) * 0.48;
+        const arcLift = Math.sin(fallP * Math.PI) * 0.78;
         motionGroup.position.y = dropY + arcLift;
 
         // Elastic floor-impact bounce squash right after landing
         if (p >= 0.68 && p < 0.96) {
           const bp = (p - 0.68) / 0.28;
-          const squash = Math.sin(bp * Math.PI) * 0.18;
+          const squash = Math.sin(bp * Math.PI) * 0.22;
           spritePivot.scale.set(1 - squash * 0.8, 1 + squash, 1);
         } else {
           spritePivot.scale.set(1, 1, 1);
@@ -2410,8 +3201,8 @@ export class BattleArena {
 
       f.group.position.x = THREE.MathUtils.lerp(
         f.group.position.x,
-        f.homePos.x - f.facingDir * 0.56,
-        dt * 6
+        f.homePos.x - f.facingDir * 0.96,
+        dt * 6.5
       );
 
       if (auraRing) {
@@ -2430,13 +3221,28 @@ export class BattleArena {
 
       if (p >= 0.68 && !f.koShockwaveFired) {
         f.koShockwaveFired = true;
-        this._triggerCameraShake(0.32);
+        this._triggerCameraShake(0.38);
         this._spawnKOShockwave(f.group.position.x - f.facingDir * 0.35, f.group.position.z);
+        this._spawnGroundShockwave(
+          f.group.position.x - f.facingDir * 0.35,
+          f.group.position.z,
+          f.auraColor,
+          0xffffff,
+          1.45
+        );
+        this._spawnDebrisSparks(
+          f.group.position.x - f.facingDir * 0.35,
+          FLOOR_Y + 0.3,
+          f.group.position.z + 0.12,
+          [f.auraColor, 0xfef08a, 0xffffff],
+          18,
+          1.25
+        );
         this._spawnKOStarExplosion(
           f.group.position.x - f.facingDir * 0.45,
           FLOOR_Y + 0.55,
           f.group.position.z + 0.18,
-          18
+          20
         );
         this._attachKODizzyStars(f);
       }
@@ -2515,21 +3321,28 @@ export class BattleArena {
       }
     }
 
-    // 3. Lively Cartoon Idle: figure-8 hover, elastic squash-and-stretch, shadow-boxing hands & banking tilt
-    let bobY = f.isGLB ? (Math.sin(t * 3.0) * 0.5 + 0.5) * 0.07 : Math.sin(t * 3.1) * 0.17;
-    const hoverX = f.isGLB ? 0 : Math.sin(t * 1.55) * 0.12;
-    let bodyTiltX = Math.sin(t * 1.8) * 0.04;
-    let bodyTiltZ = 0;
-    let pivotScaleY = 1 + Math.sin(t * 4.4) * 0.06;
-    let pivotScaleX = 1 - Math.sin(t * 4.4) * 0.045;
-    let pivotTiltZ = -Math.cos(t * 1.55) * 0.11;
-    let auraScale = 1 + Math.sin(t * 3.5) * 0.08;
+    // 3. Active Combat Stance Idle: energetic aerial weave, forward combat lean, shadow-boxing & mid-air skirmishes
+    let bobY = f.isGLB
+      ? (Math.sin(t * 3.8) * 0.5 + 0.5) * 0.12
+      : Math.sin(t * 4.2) * 0.22 + 0.08;
+    const hoverX = f.isGLB
+      ? Math.sin(t * 2.1) * 0.12
+      : Math.sin(t * 2.35) * 0.24 + Math.cos(t * 1.35) * 0.09;
+    const hoverZ = Math.sin(t * 1.95 + (f.side === 'player' ? 0 : Math.PI)) * 0.22;
+    let bodyTiltX = 0.14 + Math.sin(t * 2.6) * 0.06;
+    let bodyTiltZ = Math.cos(t * 2.1) * 0.05;
+    let pivotScaleY = 1 + Math.sin(t * 5.2) * 0.065;
+    let pivotScaleX = 1 - Math.sin(t * 5.2) * 0.048;
+    // Forward-leaning combat stance toward opponent + active weaving bank
+    let pivotTiltZ = -f.facingDir * (0.14 + Math.sin(t * 2.4) * 0.075);
+    let auraScale = 1.06 + Math.sin(t * 4.4) * 0.1;
 
-    // Animate lively floating power hands (shadow-boxing rhythm in idle, rapid 1-2 punch jab in attack!)
+    // Animate lively floating power hands (shadow-boxing rhythm in idle, rapid 1-2 punch jab in attack/skirmish!)
+    const skirmishEngaged = Boolean(this._skirmish?.active && !f.attackAnim && f.hitTimer <= 0 && !f.isVictory);
     if (rig?.powerHands?.userData) {
       const { leftPowerHand, rightPowerHand, desiredFacing } = rig.powerHands.userData;
-      if (f.attackAnim) {
-        const flurry = Math.sin(this._elapsed * 28);
+      if (f.attackAnim || skirmishEngaged) {
+        const flurry = Math.sin(this._elapsed * (f.attackAnim ? 30 : 24));
         leftPowerHand.position.set(
           desiredFacing * (0.45 + Math.max(0, flurry) * 0.65),
           -0.08 + Math.cos(this._elapsed * 24) * 0.18,
@@ -2545,29 +3358,75 @@ export class BattleArena {
       } else {
         // Energetic martial-arts guard bounce
         leftPowerHand.position.set(
-          -desiredFacing * 0.42 + Math.sin(t * 5.2) * 0.12,
-          -0.16 + Math.cos(t * 5.2) * 0.12,
+          -desiredFacing * 0.36 + Math.sin(t * 6.4) * 0.16,
+          -0.14 + Math.cos(t * 6.4) * 0.14,
           0.16
         );
         rightPowerHand.position.set(
-          desiredFacing * 0.56 + Math.cos(t * 5.2) * 0.15,
-          -0.04 + Math.sin(t * 5.2) * 0.14,
+          desiredFacing * 0.62 + Math.cos(t * 6.4) * 0.18,
+          -0.02 + Math.sin(t * 6.4) * 0.15,
           0.22
         );
-        leftPowerHand.scale.setScalar(0.75 + Math.sin(t * 4) * 0.12);
-        rightPowerHand.scale.setScalar(0.85 + Math.cos(t * 4) * 0.12);
+        leftPowerHand.scale.setScalar(0.82 + Math.sin(t * 5) * 0.14);
+        rightPowerHand.scale.setScalar(0.92 + Math.cos(t * 5) * 0.14);
       }
     }
 
-    let headRotY = Math.sin(t * 1.35) * 0.055;
-    let headRotX = Math.sin(t * 3.0 - 0.5) * 0.038;
-    let leftArmX = Math.sin(t * 2.5) * 0.09;
-    let rightArmX = -0.12 + Math.sin(t * 2.5 + 0.85) * 0.11;
-    let leftLegX = 0;
-    let rightLegX = 0;
+    let headRotY = Math.sin(t * 1.8) * 0.07;
+    let headRotX = Math.sin(t * 3.6 - 0.5) * 0.045;
+    let leftArmX = -0.18 + Math.sin(t * 3.8) * 0.14;
+    let rightArmX = -0.26 + Math.sin(t * 3.8 + 0.9) * 0.16;
+    let leftLegX = Math.sin(t * 3.2) * 0.08;
+    let rightLegX = -Math.sin(t * 3.2) * 0.08;
     let posX = f.homePos.x + hoverX;
-    let posZ = f.homePos.z;
-    let motionBoost = 1;
+    let posZ = f.homePos.z + hoverZ;
+    let motionBoost = 1.25;
+
+    // Active Mid-Battle Skirmish / Mid-Air Clash Exchange between turns
+    if (skirmishEngaged) {
+      const sk = this._skirmish;
+      const sp = Math.min(1, sk.timer / Math.max(0.01, sk.duration));
+      const clashX = -f.facingDir * 0.56;
+      const clashZ = f.homePos.z + sk.clashZ;
+      motionBoost = 2.0;
+
+      if (sp < 0.34) {
+        // Fast feint dash inward toward center
+        const dp = easeOutCubic(sp / 0.34);
+        posX = THREE.MathUtils.lerp(f.homePos.x, clashX, dp);
+        posZ = THREE.MathUtils.lerp(f.homePos.z, clashZ, dp);
+        bobY = THREE.MathUtils.lerp(0.12, sk.clashY, dp);
+        pivotTiltZ = -f.facingDir * (0.18 + 0.24 * dp);
+        pivotScaleX = 1 + 0.2 * dp;
+        pivotScaleY = 1 - 0.14 * dp;
+        bodyTiltX = 0.32 * dp;
+        auraScale = 1.15 + 0.25 * dp;
+      } else if (sp < 0.5) {
+        // Clash impact lock & micro-recoil jitter
+        const cp = (sp - 0.34) / 0.16;
+        const jitter = Math.sin(cp * Math.PI * 6) * 0.07;
+        posX = clashX - f.facingDir * (cp * 0.22 + jitter);
+        posZ = clashZ;
+        bobY = sk.clashY + Math.sin(cp * Math.PI) * 0.12;
+        pivotTiltZ = f.facingDir * 0.14 * cp;
+        pivotScaleX = 0.88;
+        pivotScaleY = 1.14;
+        bodyTiltX = -0.14 * cp;
+        auraScale = 1.42;
+      } else {
+        // Snappy acrobatic recoil back to combat stance
+        const rp = (sp - 0.5) / 0.5;
+        const easedRp = easeInOutCubic(rp);
+        posX = THREE.MathUtils.lerp(clashX - f.facingDir * 0.22, f.homePos.x, easedRp);
+        posZ = THREE.MathUtils.lerp(clashZ, f.homePos.z, easedRp);
+        bobY = THREE.MathUtils.lerp(sk.clashY, 0.1, easedRp) + Math.sin(rp * Math.PI) * 0.34;
+        pivotTiltZ = THREE.MathUtils.lerp(f.facingDir * 0.22, -f.facingDir * 0.14, easedRp);
+        pivotScaleX = THREE.MathUtils.lerp(0.94, 1, easedRp);
+        pivotScaleY = THREE.MathUtils.lerp(1.06, 1, easedRp);
+        bodyTiltX = THREE.MathUtils.lerp(-0.16, 0.14, easedRp);
+        auraScale = THREE.MathUtils.lerp(1.32, 1.06, easedRp);
+      }
+    }
 
     // Celebratory Victory Bounce for the winning hero
     if (f.isVictory && !f.attackAnim) {
@@ -2607,8 +3466,10 @@ export class BattleArena {
       const p = Math.min(1, anim.timer / anim.duration);
       const cls = anim.classType;
       const variant = anim.variant ?? 0;
+      const isUltimate = Boolean(anim.isUltimate);
+      const powerScale = anim.powerScale || 1;
       const vfx = CLASS_VFX_COLORS[cls] || CLASS_VFX_COLORS.swordsman;
-      motionBoost = 2.4;
+      motionBoost = isUltimate ? 3.2 : 2.5;
 
       if (variant === 0) {
         // =====================================================================
@@ -2617,16 +3478,16 @@ export class BattleArena {
         actionFXActive = p >= 0.08 && p <= 0.78;
 
         if (cls === 'swordsman') {
-          // BLOSSOM — Pink-Ice Breath Beam + Ice Crystal Shards
+          // BLOSSOM — Pink-Ice Breath Beam + Ice Crystal Shards (+ Ultimate Aura Burst)
           if (p < 0.28) {
             const wp = easeOutCubic(p / 0.28);
-            posX = f.homePos.x - f.facingDir * 0.3 * wp;
-            bobY = 0.22 * wp;
-            pivotScaleX = 1 + 0.15 * wp;
+            posX = f.homePos.x - f.facingDir * 0.34 * wp;
+            bobY = 0.24 * wp;
+            pivotScaleX = 1 + 0.16 * wp;
             pivotScaleY = 1 - 0.15 * wp;
-            pivotTiltZ = f.facingDir * 0.24 * wp;
-            auraScale = 1 + 0.34 * wp;
-            bodyTiltX = -0.18 * wp;
+            pivotTiltZ = f.facingDir * 0.26 * wp;
+            auraScale = 1 + (isUltimate ? 0.62 : 0.36) * wp;
+            bodyTiltX = -0.2 * wp;
 
             if (!anim.windupFired) {
               anim.windupFired = true;
@@ -2638,21 +3499,25 @@ export class BattleArena {
                 0x38bdf8,
                 0.28
               );
+              if (isUltimate) {
+                this._spawnUltimateAuraBurst(f.homePos.x, FLOOR_Y + baseY + 1.2, f.homePos.z, 0xff5da2, 0x38bdf8);
+                this._spawnSpeedLines(f.homePos.x, FLOOR_Y + 1.35, f.homePos.z, f.facingDir, 0xff5da2, 12, true);
+              }
             }
           } else if (p < 0.72) {
             const sp = (p - 0.28) / 0.44;
             const lunge = easeOutCubic(Math.min(1, sp * 2.4));
             posX = THREE.MathUtils.lerp(
-              f.homePos.x - f.facingDir * 0.3,
-              f.homePos.x + f.facingDir * 0.65,
+              f.homePos.x - f.facingDir * 0.34,
+              f.homePos.x + f.facingDir * 0.72,
               lunge
             );
             bobY = 0.26 + Math.sin(sp * Math.PI * 6) * 0.035;
-            pivotScaleX = 1.2 - Math.sin(sp * Math.PI * 5) * 0.04;
-            pivotScaleY = 0.88 + Math.sin(sp * Math.PI * 5) * 0.04;
-            pivotTiltZ = -f.facingDir * 0.22;
-            auraScale = 1.4;
-            bodyTiltX = 0.24;
+            pivotScaleX = 1.22 - Math.sin(sp * Math.PI * 5) * 0.04;
+            pivotScaleY = 0.86 + Math.sin(sp * Math.PI * 5) * 0.04;
+            pivotTiltZ = -f.facingDir * 0.25;
+            auraScale = isUltimate ? 1.65 : 1.42;
+            bodyTiltX = 0.26;
 
             if (!anim.skillFired) {
               anim.skillFired = true;
@@ -2662,37 +3527,38 @@ export class BattleArena {
                 f.homePos.z + 0.06
               );
               const beamEnd = new THREE.Vector3(anim.targetPos.x, FLOOR_Y + 1.32, anim.targetPos.z + 0.06);
-              this._spawnBlossomIceBeam(beamStart, beamEnd, f.facingDir);
+              this._spawnBlossomIceBeam(beamStart, beamEnd, f.facingDir, isUltimate);
+              this._spawnSpeedLines(f.homePos.x + f.facingDir * 1.1, FLOOR_Y + 1.35, f.homePos.z, f.facingDir, 0x38bdf8, isUltimate ? 14 : 7, isUltimate);
               this._spawnFlightStreak(
                 new THREE.Vector3(f.homePos.x - f.facingDir * 0.7, FLOOR_Y + 1.32, f.homePos.z - 0.08),
                 new THREE.Vector3(f.homePos.x + f.facingDir * 0.55, FLOOR_Y + 1.36, f.homePos.z - 0.08),
                 0xff5da2,
                 0.42
               );
-              this._spawnDustPuff(f.homePos.x, FLOOR_Y + 0.08, f.homePos.z, 6, 0xffe4f0);
+              this._spawnDustPuff(f.homePos.x, FLOOR_Y + 0.08, f.homePos.z, 7, 0xffe4f0);
             }
           } else {
             const rp = easeInOutCubic((p - 0.72) / 0.28);
-            posX = THREE.MathUtils.lerp(f.homePos.x + f.facingDir * 0.65, f.homePos.x, rp);
+            posX = THREE.MathUtils.lerp(f.homePos.x + f.facingDir * 0.72, f.homePos.x, rp);
             bobY = 0.26 * (1 - rp) + Math.sin(rp * Math.PI) * 0.34;
-            pivotScaleX = THREE.MathUtils.lerp(1.2, 1, rp);
-            pivotScaleY = THREE.MathUtils.lerp(0.88, 1, rp);
-            pivotTiltZ = THREE.MathUtils.lerp(-f.facingDir * 0.22, 0, rp);
-            auraScale = THREE.MathUtils.lerp(1.4, 1, rp);
-            bodyTiltX = THREE.MathUtils.lerp(0.24, 0, rp);
+            pivotScaleX = THREE.MathUtils.lerp(1.22, 1, rp);
+            pivotScaleY = THREE.MathUtils.lerp(0.86, 1, rp);
+            pivotTiltZ = THREE.MathUtils.lerp(-f.facingDir * 0.25, 0, rp);
+            auraScale = THREE.MathUtils.lerp(isUltimate ? 1.65 : 1.42, 1, rp);
+            bodyTiltX = THREE.MathUtils.lerp(0.26, 0, rp);
           }
         } else if (cls === 'archer') {
-          // BUBBLES — 3x Staggered Expanding Sky-Blue Sonic Boom Rings
+          // BUBBLES — 3x (or 5x Ultimate!) Staggered Expanding Sky-Blue Sonic Boom Rings
           if (p < 0.26) {
             const wp = easeOutBack(Math.min(1, p / 0.26));
-            posX = f.homePos.x - f.facingDir * 0.16 * Math.min(1, p / 0.26);
-            bobY = 0.4 * Math.min(1, p / 0.26);
+            posX = f.homePos.x - f.facingDir * 0.18 * Math.min(1, p / 0.26);
+            bobY = 0.42 * Math.min(1, p / 0.26);
             const puff = 1 + 0.18 * Math.min(1.15, wp);
             pivotScaleX = puff;
             pivotScaleY = puff;
-            pivotTiltZ = f.facingDir * 0.16 * Math.min(1, p / 0.26);
-            auraScale = 1 + 0.42 * Math.min(1, p / 0.26);
-            bodyTiltX = -0.16 * Math.min(1, p / 0.26);
+            pivotTiltZ = f.facingDir * 0.18 * Math.min(1, p / 0.26);
+            auraScale = 1 + (isUltimate ? 0.65 : 0.42) * Math.min(1, p / 0.26);
+            bodyTiltX = -0.18 * Math.min(1, p / 0.26);
 
             if (!anim.windupFired) {
               anim.windupFired = true;
@@ -2704,57 +3570,63 @@ export class BattleArena {
                 0xe0f2fe,
                 0.26
               );
+              if (isUltimate) {
+                this._spawnUltimateAuraBurst(f.homePos.x, FLOOR_Y + baseY + 1.3, f.homePos.z, 0x38bdf8, 0xe0f2fe);
+                this._spawnSpeedLines(f.homePos.x, FLOOR_Y + 1.4, f.homePos.z, f.facingDir, 0x38bdf8, 12, true);
+              }
             }
           } else if (p < 0.74) {
             const sp = (p - 0.26) / 0.48;
-            const pulseRecoil = Math.sin(sp * Math.PI * 3);
-            posX = f.homePos.x + f.facingDir * (0.24 - Math.max(0, pulseRecoil) * 0.14);
+            const ringTotal = isUltimate ? 5 : 3;
+            const pulseRecoil = Math.sin(sp * Math.PI * ringTotal);
+            posX = f.homePos.x + f.facingDir * (0.28 - Math.max(0, pulseRecoil) * 0.16);
             bobY = 0.36 - sp * 0.1;
-            pivotScaleX = 1.18 + Math.abs(pulseRecoil) * 0.08;
-            pivotScaleY = 0.88 - Math.abs(pulseRecoil) * 0.05;
-            pivotTiltZ = -f.facingDir * (0.28 + Math.abs(pulseRecoil) * 0.06);
-            auraScale = 1.35 + Math.abs(pulseRecoil) * 0.18;
-            bodyTiltX = 0.22;
+            pivotScaleX = 1.2 + Math.abs(pulseRecoil) * 0.08;
+            pivotScaleY = 0.86 - Math.abs(pulseRecoil) * 0.05;
+            pivotTiltZ = -f.facingDir * (0.3 + Math.abs(pulseRecoil) * 0.06);
+            auraScale = (isUltimate ? 1.58 : 1.35) + Math.abs(pulseRecoil) * 0.18;
+            bodyTiltX = 0.24;
 
-            const thresholds = [0.0, 0.28, 0.56];
-            while (anim.sonicRingCount < 3 && sp >= thresholds[anim.sonicRingCount]) {
+            const thresholds = isUltimate ? [0.0, 0.16, 0.32, 0.48, 0.64] : [0.0, 0.28, 0.56];
+            while (anim.sonicRingCount < ringTotal && sp >= thresholds[anim.sonicRingCount]) {
               const idx = anim.sonicRingCount++;
               const startPos = new THREE.Vector3(
                 f.homePos.x + f.facingDir * 0.72,
-                FLOOR_Y + 1.44 + (idx - 1) * 0.06,
+                FLOOR_Y + 1.44 + (idx % 3 - 1) * 0.07,
                 f.homePos.z + 0.06
               );
               const endPos = new THREE.Vector3(anim.targetPos.x, FLOOR_Y + 1.32, anim.targetPos.z + 0.06);
-              this._spawnSonicBoomRing(startPos, endPos, idx);
+              this._spawnSonicBoomRing(startPos, endPos, idx, isUltimate);
               if (idx === 0) {
-                this._spawnDustPuff(f.homePos.x, FLOOR_Y + 0.08, f.homePos.z, 5, 0xe0f2fe);
+                this._spawnSpeedLines(f.homePos.x + f.facingDir * 0.9, FLOOR_Y + 1.4, f.homePos.z, f.facingDir, 0x7dd3fc, isUltimate ? 12 : 6, isUltimate);
+                this._spawnDustPuff(f.homePos.x, FLOOR_Y + 0.08, f.homePos.z, 6, 0xe0f2fe);
               }
             }
           } else {
             const rp = easeOutCubic((p - 0.74) / 0.26);
-            posX = THREE.MathUtils.lerp(f.homePos.x + f.facingDir * 0.24, f.homePos.x, rp);
+            posX = THREE.MathUtils.lerp(f.homePos.x + f.facingDir * 0.28, f.homePos.x, rp);
             bobY = 0.26 * (1 - rp) + Math.sin(rp * Math.PI) * 0.16;
-            pivotScaleX = THREE.MathUtils.lerp(1.18, 1, rp);
-            pivotScaleY = THREE.MathUtils.lerp(0.88, 1, rp);
-            pivotTiltZ = THREE.MathUtils.lerp(-f.facingDir * 0.28, 0, rp);
-            auraScale = THREE.MathUtils.lerp(1.35, 1, rp);
-            bodyTiltX = THREE.MathUtils.lerp(0.22, 0, rp);
+            pivotScaleX = THREE.MathUtils.lerp(1.2, 1, rp);
+            pivotScaleY = THREE.MathUtils.lerp(0.86, 1, rp);
+            pivotTiltZ = THREE.MathUtils.lerp(-f.facingDir * 0.3, 0, rp);
+            auraScale = THREE.MathUtils.lerp(isUltimate ? 1.58 : 1.35, 1, rp);
+            bodyTiltX = THREE.MathUtils.lerp(0.24, 0, rp);
           }
         } else if (cls === 'mage') {
-          // BLISS — Spinning Purple Rune Ring + Jagged Purple Lightning + Thunderbolt Pillar
+          // BLISS — Spinning Purple Rune Ring + Jagged Purple Lightning + Thunderbolt Pillar (Triple on Ultimate!)
           if (p < 0.3) {
             const wp = easeOutCubic(p / 0.3);
-            posX = f.homePos.x - f.facingDir * 0.12 * wp;
-            bobY = 0.56 * wp;
+            posX = f.homePos.x - f.facingDir * 0.14 * wp;
+            bobY = (isUltimate ? 0.72 : 0.56) * wp;
             pivotScaleX = 1 - 0.08 * wp;
-            pivotScaleY = 1 + 0.12 * wp;
-            pivotTiltZ = f.facingDir * 0.14 * wp;
-            auraScale = 1 + 0.45 * wp;
-            bodyTiltX = -0.14 * wp;
+            pivotScaleY = 1 + 0.14 * wp;
+            pivotTiltZ = f.facingDir * 0.16 * wp;
+            auraScale = 1 + (isUltimate ? 0.72 : 0.45) * wp;
+            bodyTiltX = -0.16 * wp;
 
             if (!anim.windupFired) {
               anim.windupFired = true;
-              this._spawnBlissRuneRing(f.homePos.x, FLOOR_Y + 0.22, f.homePos.z, 0.48);
+              this._spawnBlissRuneRing(f.homePos.x, FLOOR_Y + 0.22, f.homePos.z, 0.5);
               this._spawnChargeRing(
                 f.homePos.x,
                 FLOOR_Y + baseY + 1.42,
@@ -2763,21 +3635,24 @@ export class BattleArena {
                 0x22d3ee,
                 0.3
               );
+              if (isUltimate) {
+                this._spawnUltimateAuraBurst(f.homePos.x, FLOOR_Y + baseY + 1.4, f.homePos.z, 0xa855f7, 0x22d3ee);
+              }
             }
           } else if (p < 0.74) {
             const sp = (p - 0.3) / 0.44;
             const surge = easeOutCubic(Math.min(1, sp * 2.5));
             posX = THREE.MathUtils.lerp(
-              f.homePos.x - f.facingDir * 0.12,
-              f.homePos.x + f.facingDir * 0.38,
+              f.homePos.x - f.facingDir * 0.14,
+              f.homePos.x + f.facingDir * 0.42,
               surge
             );
-            bobY = 0.56 - sp * 0.14 + Math.sin(sp * Math.PI * 10) * 0.03;
-            pivotScaleX = 1.15;
-            pivotScaleY = 0.9;
-            pivotTiltZ = -f.facingDir * 0.22;
-            auraScale = 1.48;
-            bodyTiltX = 0.2;
+            bobY = (isUltimate ? 0.72 : 0.56) - sp * 0.14 + Math.sin(sp * Math.PI * 10) * 0.03;
+            pivotScaleX = 1.18;
+            pivotScaleY = 0.88;
+            pivotTiltZ = -f.facingDir * 0.24;
+            auraScale = isUltimate ? 1.72 : 1.48;
+            bodyTiltX = 0.22;
 
             if (!anim.skillFired) {
               anim.skillFired = true;
@@ -2787,29 +3662,30 @@ export class BattleArena {
                 f.homePos.z + 0.06
               );
               const endPos = new THREE.Vector3(anim.targetPos.x, FLOOR_Y + 1.3, anim.targetPos.z + 0.06);
-              this._spawnPurpleLightningStrike(startPos, endPos);
+              this._spawnPurpleLightningStrike(startPos, endPos, isUltimate);
+              this._spawnSpeedLines(anim.targetPos.x, FLOOR_Y + 1.5, anim.targetPos.z, f.facingDir, 0xc084fc, isUltimate ? 14 : 6, isUltimate);
             }
           } else {
             const rp = easeInOutCubic((p - 0.74) / 0.26);
-            posX = THREE.MathUtils.lerp(f.homePos.x + f.facingDir * 0.38, f.homePos.x, rp);
-            bobY = 0.42 * (1 - rp);
-            pivotScaleX = THREE.MathUtils.lerp(1.15, 1, rp);
-            pivotScaleY = THREE.MathUtils.lerp(0.9, 1, rp);
-            pivotTiltZ = THREE.MathUtils.lerp(-f.facingDir * 0.22, 0, rp);
-            auraScale = THREE.MathUtils.lerp(1.48, 1, rp);
-            bodyTiltX = THREE.MathUtils.lerp(0.2, 0, rp);
+            posX = THREE.MathUtils.lerp(f.homePos.x + f.facingDir * 0.42, f.homePos.x, rp);
+            bobY = (isUltimate ? 0.58 : 0.42) * (1 - rp);
+            pivotScaleX = THREE.MathUtils.lerp(1.18, 1, rp);
+            pivotScaleY = THREE.MathUtils.lerp(0.88, 1, rp);
+            pivotTiltZ = THREE.MathUtils.lerp(-f.facingDir * 0.24, 0, rp);
+            auraScale = THREE.MathUtils.lerp(isUltimate ? 1.72 : 1.48, 1, rp);
+            bodyTiltX = THREE.MathUtils.lerp(0.22, 0, rp);
           }
         } else {
-          // BUTTERCUP (monk) — Emerald Energy Wave + Twin Crescent Slash Arc
+          // BUTTERCUP (monk) — Emerald Energy Wave + Twin Crescent Slash Arc (+ Double Ultimate Wave!)
           if (p < 0.28) {
             const wp = easeOutCubic(p / 0.28);
-            posX = f.homePos.x - f.facingDir * 0.32 * wp;
-            bobY = 0.34 * wp;
+            posX = f.homePos.x - f.facingDir * 0.34 * wp;
+            bobY = 0.36 * wp;
             pivotScaleX = THREE.MathUtils.lerp(1, 0.84, wp);
-            pivotScaleY = THREE.MathUtils.lerp(1, 1.16, wp);
-            pivotTiltZ = f.facingDir * 0.28 * wp;
-            auraScale = 1 + 0.44 * wp;
-            bodyTiltX = -0.2 * wp;
+            pivotScaleY = THREE.MathUtils.lerp(1, 1.18, wp);
+            pivotTiltZ = f.facingDir * 0.3 * wp;
+            auraScale = 1 + (isUltimate ? 0.68 : 0.44) * wp;
+            bodyTiltX = -0.22 * wp;
 
             if (!anim.windupFired) {
               anim.windupFired = true;
@@ -2821,22 +3697,26 @@ export class BattleArena {
                 0x86efac,
                 0.28
               );
-              this._spawnDustPuff(f.homePos.x, FLOOR_Y + 0.08, f.homePos.z, 6, 0xdcfce7);
+              if (isUltimate) {
+                this._spawnUltimateAuraBurst(f.homePos.x, FLOOR_Y + baseY + 1.2, f.homePos.z, 0x22c55e, 0xfef08a);
+                this._spawnSpeedLines(f.homePos.x, FLOOR_Y + 1.35, f.homePos.z, f.facingDir, 0x22c55e, 12, true);
+              }
+              this._spawnDustPuff(f.homePos.x, FLOOR_Y + 0.08, f.homePos.z, 7, 0xdcfce7);
             }
           } else if (p < 0.72) {
             const sp = (p - 0.28) / 0.44;
             const thrust = easeOutCubic(Math.min(1, sp * 2.6));
             posX = THREE.MathUtils.lerp(
-              f.homePos.x - f.facingDir * 0.32,
-              f.homePos.x + f.facingDir * 0.72,
+              f.homePos.x - f.facingDir * 0.34,
+              f.homePos.x + f.facingDir * 0.78,
               thrust
             );
-            bobY = 0.34 - sp * 0.1;
-            pivotScaleX = 1.24;
-            pivotScaleY = 0.84;
-            pivotTiltZ = -f.facingDir * 0.3;
-            auraScale = 1.46;
-            bodyTiltX = 0.28;
+            bobY = 0.36 - sp * 0.1;
+            pivotScaleX = 1.26;
+            pivotScaleY = 0.82;
+            pivotTiltZ = -f.facingDir * 0.32;
+            auraScale = isUltimate ? 1.7 : 1.46;
+            bodyTiltX = 0.3;
 
             if (!anim.skillFired) {
               anim.skillFired = true;
@@ -2853,7 +3733,8 @@ export class BattleArena {
                 f.facingDir,
                 'monk'
               );
-              this._spawnButtercupEmeraldWave(waveStart, waveEnd, f.facingDir);
+              this._spawnButtercupEmeraldWave(waveStart, waveEnd, f.facingDir, isUltimate);
+              this._spawnSpeedLines(f.homePos.x + f.facingDir * 1.0, FLOOR_Y + 1.34, f.homePos.z, f.facingDir, 0x4ade80, isUltimate ? 14 : 7, isUltimate);
               this._spawnFlightStreak(
                 new THREE.Vector3(f.homePos.x - f.facingDir * 0.6, FLOOR_Y + 1.32, f.homePos.z - 0.06),
                 new THREE.Vector3(f.homePos.x + f.facingDir * 0.65, FLOOR_Y + 1.34, f.homePos.z - 0.06),
@@ -2863,35 +3744,51 @@ export class BattleArena {
             }
           } else {
             const rp = easeInOutCubic((p - 0.72) / 0.28);
-            posX = THREE.MathUtils.lerp(f.homePos.x + f.facingDir * 0.72, f.homePos.x, rp);
-            bobY = 0.24 * (1 - rp) + Math.sin(rp * Math.PI) * 0.28;
-            pivotScaleX = THREE.MathUtils.lerp(1.24, 1, rp);
-            pivotScaleY = THREE.MathUtils.lerp(0.84, 1, rp);
-            pivotTiltZ = THREE.MathUtils.lerp(-f.facingDir * 0.3, 0, rp);
-            auraScale = THREE.MathUtils.lerp(1.46, 1, rp);
-            bodyTiltX = THREE.MathUtils.lerp(0.28, 0, rp);
+            posX = THREE.MathUtils.lerp(f.homePos.x + f.facingDir * 0.78, f.homePos.x, rp);
+            bobY = 0.26 * (1 - rp) + Math.sin(rp * Math.PI) * 0.28;
+            pivotScaleX = THREE.MathUtils.lerp(1.26, 1, rp);
+            pivotScaleY = THREE.MathUtils.lerp(0.82, 1, rp);
+            pivotTiltZ = THREE.MathUtils.lerp(-f.facingDir * 0.32, 0, rp);
+            auraScale = THREE.MathUtils.lerp(isUltimate ? 1.7 : 1.46, 1, rp);
+            bodyTiltX = THREE.MathUtils.lerp(0.3, 0, rp);
           }
         }
       } else if (variant === 1) {
         // =====================================================================
         // VARIANT 1 — High-Speed Zig-Zag Super-Punch Combo (All 4 Heroes)
-        // Diagonal zip up -> rapid double-hit dash + speed streaks + 360° backflip home!
+        // Diagonal zip up -> rapid multi-hit flurry + afterimages + speed-lines + 360° backflip home!
         // =====================================================================
         const zigX = f.homePos.x + f.facingDir * 0.95;
-        const strikeX = anim.targetPos.x - f.facingDir * 0.98;
-        const ricochetX = strikeX - f.facingDir * 0.9;
-        actionFXActive = p >= 0.06 && p <= 0.68;
+        const strikeX = anim.targetPos.x - f.facingDir * 0.96;
+        const ricochetX = strikeX - f.facingDir * 0.92;
+        actionFXActive = p >= 0.06 && p <= 0.72;
 
-        if (p < 0.18) {
+        // Spawn glowing speed-afterimages during high-speed dash frames
+        if (p >= 0.04 && p <= 0.68) {
+          anim.afterimageTimer -= dt;
+          if (anim.afterimageTimer <= 0) {
+            anim.afterimageTimer = isUltimate ? 0.045 : 0.065;
+            this._spawnAfterimage(
+              f.group.position.x,
+              FLOOR_Y + motionGroup.position.y + 0.85,
+              f.group.position.z - 0.06,
+              vfx.primary,
+              f.facingDir,
+              isUltimate ? 1.05 : 0.85
+            );
+          }
+        }
+
+        if (p < 0.17) {
           // Phase 1: Snappy diagonal ZIG up into the air
-          const zp = easeOutCubic(p / 0.18);
+          const zp = easeOutCubic(p / 0.17);
           posX = THREE.MathUtils.lerp(f.homePos.x, zigX, zp);
-          bobY = 1.18 * zp;
-          pivotScaleX = 1.16;
-          pivotScaleY = 0.86;
-          pivotTiltZ = -f.facingDir * 0.34 * zp;
-          auraScale = 1 + 0.42 * zp;
-          bodyTiltX = 0.22 * zp;
+          bobY = 1.24 * zp;
+          pivotScaleX = 1.18;
+          pivotScaleY = 0.85;
+          pivotTiltZ = -f.facingDir * 0.36 * zp;
+          auraScale = 1 + (isUltimate ? 0.68 : 0.44) * zp;
+          bodyTiltX = 0.24 * zp;
 
           if (!anim.windupFired) {
             anim.windupFired = true;
@@ -2903,38 +3800,42 @@ export class BattleArena {
               vfx.core,
               0.22
             );
+            if (isUltimate) {
+              this._spawnUltimateAuraBurst(f.homePos.x, FLOOR_Y + baseY + 1.1, f.homePos.z, vfx.primary, vfx.core);
+            }
+            this._spawnSpeedLines(f.homePos.x, FLOOR_Y + 1.4, f.homePos.z, f.facingDir, vfx.primary, isUltimate ? 12 : 6, isUltimate);
             this._spawnFlightStreak(
               new THREE.Vector3(f.homePos.x, FLOOR_Y + 1.15, f.homePos.z - 0.06),
-              new THREE.Vector3(zigX, FLOOR_Y + 2.25, f.homePos.z - 0.06),
+              new THREE.Vector3(zigX, FLOOR_Y + 2.3, f.homePos.z - 0.06),
               vfx.primary,
               0.36
             );
-            this._spawnDustPuff(f.homePos.x, FLOOR_Y + 0.08, f.homePos.z, 6, vfx.core);
+            this._spawnDustPuff(f.homePos.x, FLOOR_Y + 0.08, f.homePos.z, 7, vfx.core);
           }
-        } else if (p < 0.4) {
+        } else if (p < 0.38) {
           // Phase 2: HIT #1 — Rockets diagonally down-forward straight into opponent!
-          const dp = easeOutCubic((p - 0.18) / 0.22);
+          const dp = easeOutCubic((p - 0.17) / 0.21);
           posX = THREE.MathUtils.lerp(zigX, strikeX, dp);
-          bobY = THREE.MathUtils.lerp(1.18, 0.22, dp);
-          pivotScaleX = 1.3;
-          pivotScaleY = 0.78;
-          pivotTiltZ = -f.facingDir * 0.42;
-          auraScale = 1.52;
-          bodyTiltX = 0.34;
+          bobY = THREE.MathUtils.lerp(1.24, 0.22, dp);
+          pivotScaleX = 1.32;
+          pivotScaleY = 0.76;
+          pivotTiltZ = -f.facingDir * 0.44;
+          auraScale = isUltimate ? 1.72 : 1.52;
+          bodyTiltX = 0.36;
 
           if (!anim.skillFired) {
             anim.skillFired = true;
             this._spawnFlightStreak(
-              new THREE.Vector3(zigX, FLOOR_Y + 2.25, f.homePos.z - 0.06),
+              new THREE.Vector3(zigX, FLOOR_Y + 2.3, f.homePos.z - 0.06),
               new THREE.Vector3(strikeX, FLOOR_Y + 1.3, f.homePos.z - 0.06),
               vfx.primary,
               0.4
             );
           }
 
-          if (!anim.impactFired && dp >= 0.78) {
+          if (!anim.impactFired && dp >= 0.76) {
             anim.impactFired = true;
-            this._triggerCameraShake(0.2);
+            this._triggerCameraShake(isUltimate ? 0.26 : 0.2);
             this._spawnSlashArc(
               strikeX + f.facingDir * 0.48,
               FLOOR_Y + 1.32,
@@ -2942,43 +3843,46 @@ export class BattleArena {
               f.facingDir,
               cls
             );
-            this._spawnComicHitStarburst(anim.targetPos.x, FLOOR_Y + 1.36, anim.targetPos.z + 0.22);
+            this._spawnComicHitStarburst(anim.targetPos.x, FLOOR_Y + 1.36, anim.targetPos.z + 0.22, isUltimate ? 1.2 : 1.0);
             this._spawnImpactBurst(anim.targetPos.x, FLOOR_Y + 1.3, anim.targetPos.z + 0.08, vfx.trail);
+            this._spawnDebrisSparks(anim.targetPos.x, FLOOR_Y + 1.3, anim.targetPos.z + 0.1, vfx.trail, 10, 1.0);
           }
-        } else if (p < 0.66) {
-          // Phase 3: HIT #2 — Ricochet hop back-up then second blazing super-punch dash!
-          const cp = (p - 0.4) / 0.26;
-          if (cp < 0.44) {
-            const hp = easeOutQuad(cp / 0.44);
+        } else if (p < 0.68) {
+          // Phase 3: HIT #2 (and HIT #3 Ultimate Finisher!)
+          const cp = (p - 0.38) / 0.3;
+          if (cp < 0.4) {
+            const hp = easeOutQuad(cp / 0.4);
             posX = THREE.MathUtils.lerp(strikeX, ricochetX, hp);
-            bobY = 0.22 + Math.sin(hp * Math.PI * 0.5) * 0.72;
+            bobY = 0.22 + Math.sin(hp * Math.PI * 0.5) * 0.78;
             pivotScaleX = 0.88;
-            pivotScaleY = 1.14;
+            pivotScaleY = 1.15;
             pivotTiltZ = f.facingDir * 0.28 * hp;
-            auraScale = 1.38;
+            auraScale = 1.42;
           } else {
-            const sp2 = easeOutCubic((cp - 0.44) / 0.56);
-            posX = THREE.MathUtils.lerp(ricochetX, strikeX + f.facingDir * 0.18, sp2);
-            bobY = THREE.MathUtils.lerp(0.94, 0.26, sp2);
-            pivotScaleX = 1.34;
-            pivotScaleY = 0.76;
-            pivotTiltZ = -f.facingDir * 0.46;
-            auraScale = 1.6;
-            bodyTiltX = 0.36;
+            const sp2 = easeOutCubic((cp - 0.4) / 0.6);
+            posX = THREE.MathUtils.lerp(ricochetX, strikeX + f.facingDir * 0.22, sp2);
+            bobY = THREE.MathUtils.lerp(1.0, 0.24, sp2);
+            pivotScaleX = 1.36;
+            pivotScaleY = 0.74;
+            pivotTiltZ = -f.facingDir * 0.48;
+            auraScale = isUltimate ? 1.82 : 1.62;
+            bodyTiltX = 0.38;
 
             if (!anim.secondDashFired) {
               anim.secondDashFired = true;
+              this._spawnSpeedLines(ricochetX, FLOOR_Y + 1.5, f.homePos.z, f.facingDir, vfx.primary, isUltimate ? 14 : 7, isUltimate);
               this._spawnFlightStreak(
-                new THREE.Vector3(ricochetX, FLOOR_Y + 1.98, f.homePos.z - 0.05),
-                new THREE.Vector3(strikeX + f.facingDir * 0.22, FLOOR_Y + 1.32, f.homePos.z - 0.05),
+                new THREE.Vector3(ricochetX, FLOOR_Y + 2.02, f.homePos.z - 0.05),
+                new THREE.Vector3(strikeX + f.facingDir * 0.24, FLOOR_Y + 1.32, f.homePos.z - 0.05),
                 vfx.primary,
                 0.42
               );
             }
 
-            if (!anim.secondHitFired && sp2 >= 0.72) {
+            if (!anim.secondHitFired && sp2 >= 0.68) {
               anim.secondHitFired = true;
-              this._triggerCameraShake(0.28);
+              this._triggerCameraShake(isUltimate ? 0.38 : 0.28);
+              this._triggerHitStop(isUltimate ? 0.08 : 0.052);
               this._spawnSlashArc(
                 strikeX + f.facingDir * 0.56,
                 FLOOR_Y + 1.3,
@@ -2989,21 +3893,44 @@ export class BattleArena {
               this._spawnComicHitStarburst(
                 anim.targetPos.x + f.facingDir * 0.12,
                 FLOOR_Y + 1.42,
-                anim.targetPos.z + 0.24
+                anim.targetPos.z + 0.24,
+                isUltimate ? 1.45 : 1.15,
+                isUltimate ? 0xff4d6d : 0xfacc15
               );
               this._spawnImpactBurst(anim.targetPos.x, FLOOR_Y + 1.32, anim.targetPos.z + 0.1, [
                 ...vfx.trail,
                 0xfef08a,
               ]);
-              this._spawnDustPuff(anim.targetPos.x, FLOOR_Y + 0.1, anim.targetPos.z, 7, vfx.core);
+              this._spawnGroundShockwave(anim.targetPos.x, anim.targetPos.z, vfx.primary, vfx.core, isUltimate ? 1.35 : 0.9);
+              this._spawnDebrisSparks(
+                anim.targetPos.x,
+                FLOOR_Y + 1.35,
+                anim.targetPos.z + 0.12,
+                [...vfx.trail, 0xfef08a],
+                isUltimate ? 24 : 14,
+                isUltimate ? 1.35 : 1.05
+              );
+              this._spawnDustPuff(anim.targetPos.x, FLOOR_Y + 0.1, anim.targetPos.z, 8, vfx.core);
+
+              if (isUltimate) {
+                this._triggerImpactFlash(vfx.primary, 3.8, 0.3);
+                // Cross-slash flurry finisher
+                this._spawnSlashArc(
+                  anim.targetPos.x - f.facingDir * 0.15,
+                  FLOOR_Y + 1.48,
+                  anim.targetPos.z + 0.22,
+                  -f.facingDir,
+                  cls
+                );
+              }
             }
           }
         } else {
           // Phase 4: Snappy 360° mid-air backflip gracefully back to home!
-          const rp = (p - 0.66) / 0.34;
+          const rp = (p - 0.68) / 0.32;
           const easedRp = easeInOutCubic(rp);
-          posX = THREE.MathUtils.lerp(strikeX + f.facingDir * 0.18, f.homePos.x, easedRp);
-          bobY = Math.sin(rp * Math.PI) * 1.04;
+          posX = THREE.MathUtils.lerp(strikeX + f.facingDir * 0.22, f.homePos.x, easedRp);
+          bobY = Math.sin(rp * Math.PI) * 1.08;
           pivotTiltZ = f.facingDir * Math.PI * 2 * easedRp;
           if (rp < 0.82) {
             pivotScaleX = 0.94;
@@ -3014,7 +3941,7 @@ export class BattleArena {
             pivotScaleX = 1 + landBounce;
             pivotScaleY = 1 - landBounce;
           }
-          auraScale = THREE.MathUtils.lerp(1.45, 1, rp);
+          auraScale = THREE.MathUtils.lerp(1.48, 1, rp);
           bodyTiltX = -0.22 * Math.sin(rp * Math.PI);
 
           if (rp >= 0.9 && !anim.landingDustFired) {
@@ -3025,22 +3952,38 @@ export class BattleArena {
       } else {
         // =====================================================================
         // VARIANT 2 — Aerial Meteor Dive-Slam (All 4 Heroes)
-        // Shoots high up (+2.4Y) spinning like a glowing colored meteor comet ->
-        // dive-bombs diagonally straight down onto opponent -> massive shockwave + bounce back!
+        // Shoots high up (+2.5Y) spinning like a glowing colored meteor comet ->
+        // dive-bombs diagonally straight down onto opponent -> massive shockwave + debris + bounce back!
         // =====================================================================
         const apexX = THREE.MathUtils.lerp(f.homePos.x, anim.targetPos.x, 0.36);
         const slamX = anim.targetPos.x - f.facingDir * 0.52;
         actionFXActive = p >= 0.05 && p <= 0.66;
 
+        // Afterimages during meteor ascent & dive
+        if (p >= 0.05 && p <= 0.6) {
+          anim.afterimageTimer -= dt;
+          if (anim.afterimageTimer <= 0) {
+            anim.afterimageTimer = isUltimate ? 0.042 : 0.06;
+            this._spawnAfterimage(
+              f.group.position.x,
+              FLOOR_Y + motionGroup.position.y + 0.85,
+              f.group.position.z - 0.06,
+              vfx.primary,
+              f.facingDir,
+              isUltimate ? 1.1 : 0.88
+            );
+          }
+        }
+
         if (p < 0.32) {
-          // Phase 1: Shoots high up (+2.45Y) spinning like a glowing meteor comet!
+          // Phase 1: Shoots high up (+2.55Y) spinning like a glowing meteor comet!
           const upP = easeOutCubic(p / 0.32);
           posX = THREE.MathUtils.lerp(f.homePos.x, apexX, upP);
-          bobY = 2.45 * upP;
+          bobY = (isUltimate ? 2.7 : 2.48) * upP;
           pivotTiltZ = -f.facingDir * Math.PI * 4 * upP;
           pivotScaleX = 0.86 + Math.sin(upP * Math.PI) * 0.12;
-          pivotScaleY = 1.22 - Math.sin(upP * Math.PI) * 0.1;
-          auraScale = 1.15 + 0.55 * upP;
+          pivotScaleY = 1.24 - Math.sin(upP * Math.PI) * 0.1;
+          auraScale = 1.18 + (isUltimate ? 0.78 : 0.55) * upP;
           bodyTiltX = -0.24 * upP;
 
           if (!anim.windupFired) {
@@ -3053,9 +3996,12 @@ export class BattleArena {
               vfx.core,
               0.28
             );
+            if (isUltimate) {
+              this._spawnUltimateAuraBurst(f.homePos.x, FLOOR_Y + baseY + 1.0, f.homePos.z, vfx.primary, vfx.core);
+            }
             this._spawnFlightStreak(
               new THREE.Vector3(f.homePos.x, FLOOR_Y + 1.1, f.homePos.z - 0.06),
-              new THREE.Vector3(apexX, FLOOR_Y + 3.4, f.homePos.z - 0.06),
+              new THREE.Vector3(apexX, FLOOR_Y + 3.5, f.homePos.z - 0.06),
               vfx.primary,
               0.42
             );
@@ -3064,11 +4010,11 @@ export class BattleArena {
 
           anim.cometTrailTimer -= dt;
           if (anim.cometTrailTimer <= 0) {
-            anim.cometTrailTimer = 0.032;
+            anim.cometTrailTimer = 0.03;
             this._spawnTrailParticle(
               new THREE.Vector3(posX, FLOOR_Y + baseY + bobY + 0.9, posZ),
               vfx.primary,
-              0.12
+              isUltimate ? 0.15 : 0.12
             );
           }
         } else if (p < 0.6) {
@@ -3076,17 +4022,18 @@ export class BattleArena {
           const dp = (p - 0.32) / 0.28;
           const diveEase = dp * dp; // accelerating meteor gravity dive!
           posX = THREE.MathUtils.lerp(apexX, slamX, diveEase);
-          bobY = THREE.MathUtils.lerp(2.45, 0.02, diveEase);
+          bobY = THREE.MathUtils.lerp(isUltimate ? 2.7 : 2.48, 0.02, diveEase);
           pivotTiltZ = -f.facingDir * (Math.PI * 4 + Math.PI * 2 * dp);
-          pivotScaleX = 1.26;
-          pivotScaleY = 0.8;
-          auraScale = 1.65;
-          bodyTiltX = 0.42;
+          pivotScaleX = 1.28;
+          pivotScaleY = 0.78;
+          auraScale = isUltimate ? 1.9 : 1.65;
+          bodyTiltX = 0.44;
 
           if (!anim.diveFired) {
             anim.diveFired = true;
+            this._spawnSpeedLines(apexX, FLOOR_Y + 2.4, f.homePos.z, f.facingDir, vfx.primary, isUltimate ? 14 : 8, isUltimate);
             this._spawnFlightStreak(
-              new THREE.Vector3(apexX, FLOOR_Y + 3.45, f.homePos.z - 0.05),
+              new THREE.Vector3(apexX, FLOOR_Y + 3.55, f.homePos.z - 0.05),
               new THREE.Vector3(slamX, FLOOR_Y + 1.15, f.homePos.z - 0.05),
               vfx.primary,
               0.48
@@ -3095,28 +4042,47 @@ export class BattleArena {
 
           anim.cometTrailTimer -= dt;
           if (anim.cometTrailTimer <= 0 && dp < 0.9) {
-            anim.cometTrailTimer = 0.025;
+            anim.cometTrailTimer = 0.024;
             this._spawnTrailParticle(
               new THREE.Vector3(posX, FLOOR_Y + baseY + bobY + 0.85, posZ),
               vfx.primary,
-              0.135
+              isUltimate ? 0.16 : 0.135
             );
             this._spawnTrailParticle(
               new THREE.Vector3(posX, FLOOR_Y + baseY + bobY + 0.85, posZ + 0.04),
               vfx.core,
-              0.085
+              0.09
             );
           }
 
           if (!anim.impactFired && dp >= 0.86) {
             anim.impactFired = true;
-            this._triggerCameraShake(0.32);
-            this._spawnMeteorShockwave(anim.targetPos.x, anim.targetPos.z, vfx.primary, vfx.core);
-            this._spawnComicHitStarburst(anim.targetPos.x, FLOOR_Y + 1.25, anim.targetPos.z + 0.24);
+            this._triggerCameraShake(isUltimate ? 0.44 : 0.32);
+            this._triggerHitStop(isUltimate ? 0.085 : 0.06);
+            this._spawnMeteorShockwave(anim.targetPos.x, anim.targetPos.z, vfx.primary, vfx.core, powerScale);
+            this._spawnComicHitStarburst(
+              anim.targetPos.x,
+              FLOOR_Y + 1.25,
+              anim.targetPos.z + 0.24,
+              isUltimate ? 1.5 : 1.18,
+              isUltimate ? 0xff4d6d : 0xfacc15
+            );
             this._spawnImpactBurst(anim.targetPos.x, FLOOR_Y + 1.15, anim.targetPos.z + 0.1, [
               ...vfx.trail,
               0xfef08a,
             ]);
+            this._spawnDebrisSparks(
+              anim.targetPos.x,
+              FLOOR_Y + 0.5,
+              anim.targetPos.z + 0.1,
+              [...vfx.trail, 0xfef08a],
+              isUltimate ? 26 : 16,
+              isUltimate ? 1.45 : 1.1
+            );
+            if (isUltimate) {
+              this._triggerImpactFlash(vfx.primary, 4.2, 0.34);
+              this._spawnUltimateAuraBurst(anim.targetPos.x, FLOOR_Y + 1.1, anim.targetPos.z, vfx.primary, 0xfef08a);
+            }
           }
         } else {
           // Phase 3: Graceful acrobatic bounce back home!
@@ -3177,29 +4143,32 @@ export class BattleArena {
       }
     }
 
-    // 5. Juicy Hit: Elastic Squash-and-Stretch Wobble (0.76 / 1.26 decaying), Knockback Tilt & Flash
+    // 5. Dramatic Hit Recoil: Stronger knockback arc, wobble & red/white flash proportional to isCrit/damage
     if (f.hitTimer > 0) {
       f.hitTimer = Math.max(0, f.hitTimer - dt);
       const hp = f.hitTimer / f.hitDuration; // 1 -> 0
       const elapsedHit = f.hitDuration - f.hitTimer;
-      const knockback = Math.sin(hp * Math.PI) * 0.52;
-      const shake = Math.sin(hp * Math.PI * 10) * 0.09 * hp;
+      const hi = f.hitIntensity || 1;
+      const knockback = Math.sin(hp * Math.PI) * (0.62 * hi);
+      const shake = Math.sin(hp * Math.PI * 12) * (0.11 * hi) * hp;
 
-      // Damped elastic sine wobble starting at scaleX: 0.76, scaleY: 1.26
-      const wobble = Math.cos(elapsedHit * 26) * Math.exp(-elapsedHit * 5.2);
-      pivotScaleX *= 1 - 0.24 * wobble;
-      pivotScaleY *= 1 + 0.26 * wobble;
-      pivotTiltZ += f.facingDir * 0.36 * hp;
+      // Damped elastic sine wobble amplified on heavy/crit hits
+      const wobble = Math.cos(elapsedHit * 28) * Math.exp(-elapsedHit * 4.8);
+      pivotScaleX *= 1 - Math.min(0.34, 0.24 * hi) * wobble;
+      pivotScaleY *= 1 + Math.min(0.36, 0.26 * hi) * wobble;
+      pivotTiltZ += f.facingDir * Math.min(0.62, 0.42 * hi) * hp;
 
       posX -= f.facingDir * knockback;
       posZ += shake;
-      bodyTiltX -= 0.38 * hp;
-      bodyTiltZ += shake * 1.45;
-      bobY += Math.sin(hp * Math.PI) * 0.18;
+      bodyTiltX -= Math.min(0.6, 0.42 * hi) * hp;
+      bodyTiltZ += shake * 1.5;
+      bobY += Math.sin(hp * Math.PI) * (0.28 * hi);
 
       if (f.hitTimer > 0) {
-        this._applyHitFlash(f, hp);
+        this._applyHitFlash(f, Math.min(1, hp * (f.hitIsCrit ? 1.35 : 1.05)));
       } else {
+        f.hitIntensity = 1;
+        f.hitIsCrit = false;
         this._restoreFlashMaterials(f);
       }
     }
@@ -3348,14 +4317,34 @@ export class BattleArena {
     if (this.disposed) return;
     this._rafId = requestAnimationFrame(() => this._animate());
 
-    const dt = Math.min(this._clock.getDelta(), 0.05);
+    const rawDt = Math.min(this._clock.getDelta(), 0.05);
+
+    // Anime hit-stop freeze frame: hold fighters & VFX frozen briefly while camera micro-shakes
+    if (this._hitStopTimer > 0) {
+      this._hitStopTimer = Math.max(0, this._hitStopTimer - rawDt);
+      this._updateCameraAndFlash(rawDt);
+      this.renderer.render(this.scene, this.camera);
+      return;
+    }
+
+    // Brief dramatic slow-motion window on K.O.
+    let dt = rawDt;
+    if (this._slowMoTimer > 0) {
+      this._slowMoTimer = Math.max(0, this._slowMoTimer - rawDt);
+      dt = rawDt * this._slowMoScale;
+      if (this._slowMoTimer <= 0) {
+        this._slowMoScale = 1;
+      }
+    }
+
     this._elapsed += dt;
 
     this._updateEnvironment(dt);
+    this._updateSkirmish(dt);
     this._updateFighter(this.fighters.player, dt);
     this._updateFighter(this.fighters.bot, dt);
     this._updateEffects(dt);
-    this._updateCameraShake(dt);
+    this._updateCameraAndFlash(rawDt);
 
     this.renderer.render(this.scene, this.camera);
   }
